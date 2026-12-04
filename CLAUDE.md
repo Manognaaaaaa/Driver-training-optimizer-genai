@@ -143,7 +143,7 @@ Side path: Driver reminders (LLM) for drivers likely to miss a session.
 ```powershell
 # backend
 cd backend
-python -m venv .venv
+py -3.12 -m venv .venv               # "python" may be a newer version on this machine
 .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 Copy-Item .env.example .env
@@ -160,7 +160,7 @@ npm run dev                          # http://localhost:5173
 
 | # | Phase | Status |
 |---|---|---|
-| 0 | Foundation | Not started |
+| 0 | Foundation | Done |
 | 1 | LLM layer | Not started |
 | 2 | Synthetic data + simulator | Not started |
 | 3 | ERP pages | Not started |
