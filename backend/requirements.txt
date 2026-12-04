@@ -1,0 +1,14 @@
+fastapi==0.165.1
+uvicorn[standard]==0.55.0
+SQLAlchemy==2.1.9
+pydantic==2.14.4
+pydantic-settings==2.16.4
+httpx==0.29.0
+numpy==2.5.5
+ortools==9.15.6755
+rapidfuzz==3.14.7
+python-dotenv==1.2.4
+pytest==9.2.0
+pytest-asyncio==1.5.0
+google-api-python-client==2.203.0
+google-auth==2.63.3
