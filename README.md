@@ -289,9 +289,9 @@ LLM_CACHE_ENABLED=true
 
 Never commit `.env`.
 
-## Getting started (Planned)
+## Getting started
 
-These commands will work from Phase 0 onward. They do not work yet, because the repository is empty. They are written for Windows PowerShell.
+These commands work from Phase 0 onward. They are written for Windows PowerShell. You need Python 3.12 (`py -3.12`) and Node.js.
 
 Clone the repository:
 
@@ -303,9 +303,10 @@ Backend:
 
 ```powershell
 cd backend
-python -m venv .venv
+py -3.12 -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
+Copy-Item .env.example .env
 uvicorn app.main:app --reload
 ```
 
@@ -314,6 +315,7 @@ Frontend, in a second terminal:
 ```powershell
 cd frontend
 npm install
+Copy-Item .env.example .env
 npm run dev
 ```
 
