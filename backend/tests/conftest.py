@@ -2,6 +2,7 @@
 
 from collections.abc import Iterator
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
@@ -12,6 +13,18 @@ from sqlalchemy.pool import StaticPool
 import app.models  # noqa: F401  (registers every table)
 from app.database import Base, enable_sqlite_foreign_keys, get_db, get_engine
 from app.main import create_app
+
+
+@pytest.fixture(autouse=True)
+def block_network(monkeypatch: pytest.MonkeyPatch) -> None:
+    """CLAUDE.md rule 7: tests never call the network. Real httpx transports fail loudly.
+    httpx.MockTransport is unaffected, so provider tests can still fake HTTP replies."""
+
+    def _blocked(self, request):
+        raise RuntimeError(f"Network access blocked in tests: {request.method} {request.url}")
+
+    monkeypatch.setattr(httpx.HTTPTransport, "handle_request", _blocked)
+    monkeypatch.setattr(httpx.AsyncHTTPTransport, "handle_async_request", _blocked)
 
 
 @pytest.fixture
