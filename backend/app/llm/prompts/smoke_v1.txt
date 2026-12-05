@@ -1,0 +1,4 @@
+This is a connection test. Reply with only a JSON object and nothing else.
+The JSON object must have exactly two keys:
+- "ok": the boolean true
+- "echo": the string "{word}"
