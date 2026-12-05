@@ -126,15 +126,6 @@ def _driver_names(rng: random.Random, count: int) -> list[tuple[str, str]]:
     return out
 
 
-def _working_days(year: int) -> list[date]:
-    d, end, out = date(year, 1, 1), date(year, 12, 31), []
-    while d <= end:
-        if d.weekday() in rules.WORK_WEEKDAYS:
-            out.append(d)
-        d += timedelta(days=1)
-    return out
-
-
 def _hour_plan(rng: random.Random, n: int, shares: dict[int, float]) -> list[int]:
     counts = {h: round(n * s) for h, s in shares.items()}
     hours_sorted = sorted(shares, key=lambda h: -shares[h])
@@ -156,7 +147,7 @@ def _build_sessions(
     rooms: list[Room],
     year: int,
 ) -> list[TrainingSession]:
-    days = _working_days(year)
+    days = rules.working_days(year)
     busy: dict[tuple[str, int, date], list[tuple[datetime, datetime]]] = defaultdict(list)
     weekly_load: dict[tuple[int, int], int] = defaultdict(int)
     out: list[TrainingSession] = []

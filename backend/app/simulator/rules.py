@@ -8,7 +8,7 @@ careless manual scheduling the app is meant to fix. The Phase 5 checker and solv
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import time
+from datetime import date, time, timedelta
 
 from app.config import get_settings
 
@@ -43,6 +43,16 @@ SLOT_HOURS: tuple[int, ...] = (9, 14, 18)
 SATURDAY = 5
 # A new or changed session or booking must start at least this long after sim now.
 LEAD_TIME_HOURS = 48
+
+
+def working_days(year: int) -> list[date]:
+    """Every Sunday to Thursday date in the year."""
+    d, end, out = date(year, 1, 1), date(year, 12, 31), []
+    while d <= end:
+        if d.weekday() in WORK_WEEKDAYS:
+            out.append(d)
+        d += timedelta(days=1)
+    return out
 
 # ---- people -------------------------------------------------------------------------------
 
@@ -168,3 +178,19 @@ FALLBACK_ABSENCE_REASONS: tuple[tuple[str, str], ...] = (
     ("Vehicle breakdown on the way", "transport"),
     ("Personal matter", "other"),
 )
+
+# ---- forecast and alerts (Phase 4) --------------------------------------------------------
+
+EWMA_ALPHA = 0.3                 # weight of the latest week in the show-up and fill averages
+SHRINK_PRIOR = 20                # the fleet rate counts as this many observations
+DEFAULT_SHOW_UP = 0.75           # used only before any session has finished
+DEFAULT_FILL = 0.80
+Z90 = 1.645                      # 90% range from the normal approximation
+P_HIT_LOW = 0.8                  # p_hit above this is low risk
+P_HIT_HIGH = 0.5                 # p_hit below this is high risk
+MIN_COMPLETED_SESSIONS = 3       # fewer completed sessions than this is insufficient_data
+PACE_BAND = 0.05                 # within 5% of the target pace counts as on pace
+LOW_SHOW_UP_MARGIN = 0.05        # show-up this far below the fleet rate is a reason
+LOW_FILL = 0.70                  # fill rate below this is a reason
+STALE_SHIFT = 0.10               # a locked alert is stale when the projection moves by 10% of the target
+RESOLVE_WEEKS = 2                # weeks in a row at low or achieved before an alert auto-resolves
