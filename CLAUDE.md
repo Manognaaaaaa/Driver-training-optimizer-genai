@@ -164,7 +164,7 @@ npm run dev                          # http://localhost:5173
 | 1 | LLM layer | Done |
 | 2 | Synthetic data + simulator | Done |
 | 3 | ERP pages | Done |
-| 4 | Tracking + forecast | Not started |
+| 4 | Tracking + forecast | Done |
 | 5 | Constraint checker | Not started |
 | 6 | Solver | Not started |
 | 7 | Strategist agent | Not started |
