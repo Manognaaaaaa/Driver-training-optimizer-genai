@@ -9,12 +9,12 @@ from fastapi.responses import JSONResponse
 
 import app.models  # noqa: F401  (registers every table on Base.metadata)
 from app.database import Base, engine
-from app.routers import courses, depots, drivers, health, llm, rooms, sim, trainers
+from app.routers import calendar, courses, depots, drivers, enrollments, health, llm, rooms, sessions, sim, trainers
 from app.services.errors import DomainError
 from app.simulator.clock import SimNotSeededError
 
 ROUTERS = [health.router, llm.router, sim.router, depots.router, drivers.router, trainers.router, rooms.router,
-           courses.router]
+           courses.router, sessions.router, enrollments.router, calendar.router]
 
 FRONTEND_ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173"]
 
