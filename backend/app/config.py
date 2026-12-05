@@ -46,6 +46,8 @@ class Settings(BaseSettings):
     LLM_DEMO_MODE: bool = False
     GROQ_TPM_LIMIT: int = 8000
     GROQ_TPD_LIMIT: int = 200000
+    GEMINI_TPM_LIMIT: int = 0  # 0 = no limit
+    GEMINI_TPD_LIMIT: int = 0  # 0 = no limit
 
     # Google Calendar
     GOOGLE_SERVICE_ACCOUNT_FILE: str = "credentials/service_account.json"

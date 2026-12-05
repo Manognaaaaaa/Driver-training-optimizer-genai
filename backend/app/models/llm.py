@@ -21,6 +21,8 @@ class LLMCall(Base):
     provider: Mapped[str] = mapped_column(String(30))
     model: Mapped[str] = mapped_column(String(100))
     prompt_version: Mapped[str] = mapped_column(String(30))
+    # First 200 characters of the last user message. Full prompts are never stored.
+    prompt_preview: Mapped[str | None] = mapped_column(String(200), default=None)
     cache_hit: Mapped[bool] = mapped_column(Boolean, default=False)
     input_tokens: Mapped[int] = mapped_column(Integer, default=0)
     output_tokens: Mapped[int] = mapped_column(Integer, default=0)
