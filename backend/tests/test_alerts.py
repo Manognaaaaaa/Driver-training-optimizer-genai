@@ -135,6 +135,10 @@ def test_scenario_courses_are_at_risk_after_20_weeks(week20):
     assert by_code["FE"].risk_level in ("medium", "high") and by_code["FE"].shortfall_type == "attendance_gap"
     for code in ("DD", "CS", "EV"):
         assert by_code[code].risk_level not in ("medium", "high"), code
+    # Hazmat is tight on drivers: when it is at risk, the pool is the reason, never attendance
+    hz = by_code["HZ"]
+    if hz.risk_level in ("medium", "high"):
+        assert hz.shortfall_type == "pool_gap" and hz.reasons
 
 
 def test_weekly_hook_wrote_snapshots_and_alerts(week20):

@@ -16,60 +16,65 @@ Lower is better. Coverage is how often the true value fell inside the pipeline's
 
 | Checkpoint | Pipeline | Run-rate | Linear trend | 90% coverage |
 |---|---|---|---|---|
-| Week 10 | 13.8 | 31.6 | 34.2 | 61% |
-| Week 20 | 11.9 | 19.1 | 18.7 | 67% |
-| Week 30 | 7.3 | 15.2 | 14.7 | 67% |
-| Week 40 | 3.8 | 11.5 | 11.5 | 78% |
-| **All** | **9.2** | **19.3** | **19.8** | **68%** |
+| Week 10 | 13.8 | 31.6 | 34.2 | 89% |
+| Week 20 | 11.9 | 19.1 | 18.7 | 72% |
+| Week 30 | 7.3 | 15.2 | 14.7 | 83% |
+| Week 40 | 3.8 | 11.5 | 11.5 | 100% |
+| **All** | **9.2** | **19.3** | **19.8** | **86%** |
 
 Best method overall: **pipeline**. Pipeline vs run-rate: 9.2 vs
 19.3 completions. On "will the course hit its target" (p_hit of at least 0.5 vs the
 real outcome), the pipeline is right 94% of the time.
 
-## Why the range is too narrow
+## How the range is built
 
-The 90% range only counts the chance in each seat (each booking is a coin flip). It treats the show-up
-and fill rates as known, and it does not expect future sessions to be cancelled by disruptions. Both
-happen, so the true value lands outside the range more often than 10% of the time. That shows most
-on First Aid and Fuel Efficiency, where cancellations and weeks with very different show-up move the
-result. Widening the range by the uncertainty in the show-up rate would fix most of it.
+The 90% range has two parts. Each future seat is a coin flip (booked or not, shown up or not). On top
+of that the show-up and fill rates are uncertain: they move from week to week, and the course's rate
+is only estimated from the weeks so far. The spread of the weekly rates sets how wide that second
+part is. Without it the range covered only 68% of true values. With it, coverage is
+86%.
+
+What is still missing: the forecast expects every future session to run, but disruptions cancel
+some. That biases the forecast up, not just the range, and it shows most on First Aid and Fuel
+Efficiency, where run-rate has the lower error. Disruptions arrive in Phase 8, and the forecast can
+then count the sessions they cancel.
 
 ## By course
 
 | Course | Pipeline | Run-rate | Linear trend | 90% coverage |
 |---|---|---|---|---|
-| CS | 5.3 | 34.0 | 27.7 | 75% |
-| DD | 6.6 | 35.9 | 40.4 | 83% |
-| EV | 4.6 | 18.8 | 21.7 | 83% |
-| FA | 14.8 | 10.2 | 13.1 | 50% |
-| FE | 17.9 | 6.7 | 8.3 | 33% |
-| HZ | 6.0 | 10.5 | 7.4 | 83% |
+| CS | 5.3 | 34.0 | 27.7 | 100% |
+| DD | 6.6 | 35.9 | 40.4 | 100% |
+| EV | 4.6 | 18.8 | 21.7 | 100% |
+| FA | 14.8 | 10.2 | 13.1 | 67% |
+| FE | 17.9 | 6.7 | 8.3 | 58% |
+| HZ | 6.0 | 10.5 | 7.4 | 92% |
 
 ## Every forecast for seed 42
 
 | Course | Week | Target | Attended | Pipeline (90% range) | p_hit | Run-rate | Linear trend | True |
 |---|---|---|---|---|---|---|---|---|
-| CS | 10 | 200 | 61 | 294 (279 to 294) | 1.00 | 318 | 322 | 292 |
-| CS | 20 | 200 | 126 | 294 (281 to 294) | 1.00 | 328 | 293 | 292 |
-| CS | 30 | 200 | 189 | 294 (284 to 294) | 1.00 | 328 | 303 | 292 |
-| CS | 40 | 200 | 250 | 294 (286 to 294) | 1.00 | 326 | 316 | 292 |
-| DD | 10 | 240 | 50 | 294 (279 to 294) | 1.00 | 261 | 249 | 283 |
-| DD | 20 | 240 | 103 | 294 (282 to 294) | 1.00 | 269 | 254 | 283 |
-| DD | 30 | 240 | 154 | 294 (284 to 294) | 1.00 | 268 | 268 | 283 |
-| DD | 40 | 240 | 218 | 275 (267 to 283) | 1.00 | 284 | 275 | 283 |
-| EV | 10 | 120 | 47 | 192 (181 to 192) | 1.00 | 245 | 233 | 191 |
-| EV | 20 | 120 | 85 | 192 (182 to 192) | 1.00 | 222 | 231 | 191 |
-| EV | 30 | 120 | 126 | 192 (183 to 192) | 1.00 | 219 | 228 | 191 |
-| EV | 40 | 120 | 154 | 192 (186 to 192) | 1.00 | 201 | 214 | 191 |
-| FA | 10 | 260 | 28 | 161 (152 to 171) | 0.00 | 146 | 164 | 126 |
-| FA | 20 | 260 | 61 | 171 (164 to 178) | 0.00 | 159 | 185 | 126 |
-| FA | 30 | 260 | 68 | 125 (117 to 133) | 0.00 | 118 | 140 | 126 |
-| FA | 40 | 260 | 89 | 119 (114 to 125) | 0.00 | 116 | 114 | 126 |
-| FE | 10 | 140 | 20 | 126 (115 to 137) | 0.02 | 104 | 119 | 106 |
-| FE | 20 | 140 | 41 | 107 (97 to 116) | 0.00 | 107 | 116 | 106 |
-| FE | 30 | 140 | 65 | 124 (116 to 132) | 0.00 | 113 | 113 | 106 |
-| FE | 40 | 140 | 82 | 109 (103 to 114) | 0.00 | 107 | 112 | 106 |
-| HZ | 10 | 98 | 15 | 102 (94 to 102) | 0.82 | 78 | 97 | 100 |
-| HZ | 20 | 98 | 36 | 102 (95 to 102) | 0.84 | 94 | 92 | 100 |
-| HZ | 30 | 98 | 55 | 101 (94 to 102) | 0.80 | 96 | 96 | 100 |
-| HZ | 40 | 98 | 75 | 100 (95 to 102) | 0.79 | 98 | 100 | 100 |
+| CS | 10 | 200 | 61 | 294 (253 to 294) | 1.00 | 318 | 322 | 292 |
+| CS | 20 | 200 | 126 | 294 (270 to 294) | 1.00 | 328 | 293 | 292 |
+| CS | 30 | 200 | 189 | 294 (278 to 294) | 1.00 | 328 | 303 | 292 |
+| CS | 40 | 200 | 250 | 294 (282 to 294) | 1.00 | 326 | 316 | 292 |
+| DD | 10 | 240 | 50 | 294 (223 to 294) | 0.90 | 261 | 249 | 283 |
+| DD | 20 | 240 | 103 | 294 (258 to 294) | 0.99 | 269 | 254 | 283 |
+| DD | 30 | 240 | 154 | 294 (270 to 294) | 1.00 | 268 | 268 | 283 |
+| DD | 40 | 240 | 218 | 275 (262 to 288) | 1.00 | 284 | 275 | 283 |
+| EV | 10 | 120 | 47 | 192 (159 to 192) | 1.00 | 245 | 233 | 191 |
+| EV | 20 | 120 | 85 | 192 (173 to 192) | 1.00 | 222 | 231 | 191 |
+| EV | 30 | 120 | 126 | 192 (177 to 192) | 1.00 | 219 | 228 | 191 |
+| EV | 40 | 120 | 154 | 192 (183 to 192) | 1.00 | 201 | 214 | 191 |
+| FA | 10 | 260 | 28 | 161 (137 to 186) | 0.00 | 146 | 164 | 126 |
+| FA | 20 | 260 | 61 | 171 (158 to 183) | 0.00 | 159 | 185 | 126 |
+| FA | 30 | 260 | 68 | 125 (105 to 144) | 0.00 | 118 | 140 | 126 |
+| FA | 40 | 260 | 89 | 119 (109 to 130) | 0.00 | 116 | 114 | 126 |
+| FE | 10 | 140 | 20 | 126 (101 to 151) | 0.19 | 104 | 119 | 106 |
+| FE | 20 | 140 | 41 | 107 (90 to 123) | 0.00 | 107 | 116 | 106 |
+| FE | 30 | 140 | 65 | 124 (111 to 136) | 0.02 | 113 | 113 | 106 |
+| FE | 40 | 140 | 82 | 109 (101 to 116) | 0.00 | 107 | 112 | 106 |
+| HZ | 10 | 98 | 15 | 102 (88 to 102) | 0.71 | 78 | 97 | 100 |
+| HZ | 20 | 98 | 36 | 102 (92 to 102) | 0.77 | 94 | 92 | 100 |
+| HZ | 30 | 98 | 55 | 101 (93 to 102) | 0.75 | 96 | 96 | 100 |
+| HZ | 40 | 98 | 75 | 100 (93 to 102) | 0.73 | 98 | 100 | 100 |

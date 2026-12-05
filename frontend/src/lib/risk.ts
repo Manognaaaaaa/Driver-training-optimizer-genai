@@ -26,7 +26,7 @@ export const SHORTFALL_LABELS: Record<ShortfallType, string> = {
 export const SHORTFALL_HELP: Record<ShortfallType, string> = {
   capacity_gap: 'Even if every driver turned up, the seats left in the year are fewer than the completions still needed.',
   attendance_gap: 'There are enough seats, but too many booked drivers miss their session.',
-  pool_gap: 'Fewer eligible drivers are left than the completions still needed.',
+  pool_gap: 'Too few eligible drivers are left: more seats would not help, because almost every one of them must finish.',
 }
 
 export const ALERT_STATUS_LABELS: Record<AlertStatus, string> = {

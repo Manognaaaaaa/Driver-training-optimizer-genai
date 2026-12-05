@@ -18,6 +18,8 @@ export function reasonText(r: Reason): string {
       return `Only ${n(r, 'seats_left')} seats are left in the year for ${n(r, 'gap')} completions still needed.`
     case 'pool_short':
       return `Only ${n(r, 'pool_left')} eligible drivers have not done this course, for ${n(r, 'gap')} completions still needed.`
+    case 'pool_tight':
+      return `Only ${n(r, 'pool_left')} eligible drivers are left for ${n(r, 'gap')} completions still needed, so almost all of them must finish.`
     case 'low_show_up':
       return `Show-up is ${formatPercent(n(r, 'value'))}, against ${formatPercent(n(r, 'fleet'))} across all courses.`
     case 'low_fill':

@@ -142,13 +142,18 @@ Best method overall: **{best.replace('_', '-')}**. Pipeline vs run-rate: {mae(ro
 {mae(rows, 'run_rate'):.1f} completions. On "will the course hit its target" (p_hit of at least 0.5 vs the
 real outcome), the pipeline is right {hit_call(rows):.0%} of the time.
 
-## Why the range is too narrow
+## How the range is built
 
-The 90% range only counts the chance in each seat (each booking is a coin flip). It treats the show-up
-and fill rates as known, and it does not expect future sessions to be cancelled by disruptions. Both
-happen, so the true value lands outside the range more often than 10% of the time. That shows most
-on First Aid and Fuel Efficiency, where cancellations and weeks with very different show-up move the
-result. Widening the range by the uncertainty in the show-up rate would fix most of it.
+The 90% range has two parts. Each future seat is a coin flip (booked or not, shown up or not). On top
+of that the show-up and fill rates are uncertain: they move from week to week, and the course's rate
+is only estimated from the weeks so far. The spread of the weekly rates sets how wide that second
+part is. Without it the range covered only 68% of true values. With it, coverage is
+{coverage(rows):.0%}.
+
+What is still missing: the forecast expects every future session to run, but disruptions cancel
+some. That biases the forecast up, not just the range, and it shows most on First Aid and Fuel
+Efficiency, where run-rate has the lower error. Disruptions arrive in Phase 8, and the forecast can
+then count the sessions they cancel.
 
 ## By course
 

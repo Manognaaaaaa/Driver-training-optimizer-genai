@@ -47,6 +47,30 @@ def test_project_pool_cap():
     assert p.p_hit == 0.0
 
 
+def test_project_rate_uncertainty_widens_the_range():
+    # expected future completions = 0.8 x (20 + 40 x 0.5) = 32. Rate variance adds
+    # (20 + 40 x 0.5)^2 x 0.01 + (40 x 0.8)^2 x 0.02 = 16 + 20.48 to the seat variance of 12.8
+    base = fc.project(50, 82, 20, 40, show=0.8, fill=0.5)
+    wide = fc.project(50, 82, 20, 40, show=0.8, fill=0.5, show_var=0.01, fill_var=0.02)
+    assert wide.projected == base.projected
+    assert wide.sd == pytest.approx(math.sqrt(12.8 + 16 + 20.48))
+    assert wide.high - wide.low > base.high - base.low
+
+
+def test_rate_var_from_weekly_spread():
+    # rates 0.6, 0.8, 1.0: sample variance 0.04, times (1/3 seen + 1/7 left)
+    assert fc.rate_var([0.6, 0.8, 1.0], 0.8, weeks_left=7) == pytest.approx(0.04 * (1 / 3 + 1 / 7))
+    # under 2 weeks: a binomial guess at the prior
+    assert fc.rate_var([0.7], 0.7, weeks_left=30) == pytest.approx(0.7 * 0.3 / 20)
+    assert fc.rate_var([0.5, 0.5], 0.5, weeks_left=0) == 0.0
+
+
+def test_project_flags_the_pool_cap():
+    assert fc.project(50, 100, 20, 100, 0.9, 0.9, pool_left=30).pool_capped
+    assert not fc.project(50, 100, 20, 100, 0.9, 0.9, pool_left=500).pool_capped
+    assert not fc.project(50, 100, 20, 100, 0.9, 0.9).pool_capped
+
+
 def test_project_already_at_target():
     assert fc.project(100, 100, 0, 0, 0.8, 0.8).p_hit == 1.0
 
@@ -73,6 +97,22 @@ def test_risk_level(attended, completed, p_hit, expected):
 ])
 def test_shortfall_type(risk, gap, seats, pool, expected):
     assert fc.shortfall_type(risk, gap, seats, pool) == expected
+
+
+def test_pool_tight_reason_only_when_at_risk():
+    def facts(pool_left):
+        return CourseFacts(course_id=1, code="X", name="X", target=100, attended=40, completed_sessions=8, pace=40,
+                           future_sessions=10, booked_future=20, free_future=100, pool_size=200, pool_left=pool_left)
+    tight = fc.Projection(102, 92, 102, 0.77, 6.0, pool_capped=True)
+    safe = fc.Projection(200, 180, 200, 1.0, 6.0, pool_capped=True)
+    assert "pool_tight" in [r["code"] for r in fc.reasons_for(facts(62), 0.8, 0.9, 0.8, tight)]
+    assert "pool_tight" not in [r["code"] for r in fc.reasons_for(facts(160), 0.8, 0.9, 0.8, safe)]
+
+
+def test_shortfall_is_pool_when_the_forecast_sits_on_the_pool_cap():
+    # enough drivers and seats on paper, but the forecast is held at the cap
+    assert fc.shortfall_type("medium", 62, 100, 66) == "attendance_gap"
+    assert fc.shortfall_type("medium", 62, 100, 66, pool_capped=True) == "pool_gap"
 
 
 def _facts(**kw):

@@ -29,7 +29,11 @@ All the numbers live in `simulator/rules.py` under "forecast and alerts". `worki
 - **Show-up rate.** For each past week, take the share of finished bookings where the driver attended. Average the weeks with an EWMA (alpha 0.3), then shrink toward the fleet rate. The fleet rate counts as 20 bookings, so a course with few bookings stays close to the fleet.
 - **Fill rate.** The same method, applied to the booked share of seats in sessions held that week.
 - **Projection.** Projected = attended + booked seats × show-up + free seats × fill × show-up.
-- **Range.** Each future seat is one Bernoulli trial, so the variance is the sum of p(1 − p). The 90% range is the normal approximation. `p_hit` = P(final ≥ target), with a continuity correction.
+- **Range.** The variance has two parts:
+  - Each future seat is one Bernoulli trial, so it adds p(1 − p).
+  - The show-up and fill rates are uncertain too. The spread of the weekly rates gives their variance, times (1 / weeks seen + 1 / weeks left). The delta method adds (booked + free × fill)² × Var(show) + (free × show)² × Var(fill).
+
+  The 90% range is the normal approximation. `p_hit` = P(final ≥ target), with a continuity correction.
 - **Pool cap.** No more than attended + eligible drivers left can finish. When the seat formula goes past the cap, the projection sits on the cap and the range keeps its width below it. If the cap is under the target, `p_hit` is 0.
 - **Risk.** The checks run in this order:
   1. `achieved`: attended ≥ target
@@ -38,10 +42,10 @@ All the numbers live in `simulator/rules.py` under "forecast and alerts". `worki
   4. `medium`: p_hit of 0.8 or below
   5. `low`: otherwise
 - **Shortfall type** (medium and high only). The first match wins:
-  1. `pool_gap`: drivers left < gap. More seats would not help, so this is checked first.
+  1. `pool_gap`: drivers left < gap, or the forecast is held at the pool cap. More seats would not help, so this is checked first.
   2. `capacity_gap`: seats left < gap
   3. `attendance_gap`: otherwise
-- **Reasons.** A list of codes with numbers, for example `{"code": "low_show_up", "value": 0.5, "fleet": 0.72}`. The codes are: `behind_pace`, `ahead_of_pace`, `seats_short`, `pool_short`, `low_show_up`, `low_fill`, `projected_short`, `few_sessions` and `achieved`. The UI turns each one into a sentence (`lib/reasons.ts`).
+- **Reasons.** A list of codes with numbers, for example `{"code": "low_show_up", "value": 0.5, "fleet": 0.72}`. The codes are: `behind_pace`, `ahead_of_pace`, `seats_short`, `pool_short`, `pool_tight` (at the pool cap and at risk), `low_show_up`, `low_fill`, `projected_short`, `few_sessions` and `achieved`. The UI turns each one into a sentence (`lib/reasons.ts`).
 
 **Decision: a hard pool cap, not a smooth one.** I also tried a smooth version, where free seats reach fewer new drivers as the pool shrinks. It under-forecast healthy courses badly: Defensive Driving came out at 216 when the real result was 283, so it looked at risk when it was not. That happened because the simulator never books a driver who has already completed the course, so seats keep reaching new drivers until the pool runs out. The hard cap matches that, so I kept it.
 
@@ -90,27 +94,28 @@ The tracking endpoints compute live at sim now, so they always match the data. S
 | Mean absolute error | **9.2** | 19.3 | 19.8 |
 
 - **Accuracy.** The pipeline has about half the error of run-rate, and it gets better every checkpoint (13.8 at week 10, 3.8 at week 40). It also calls "will the course hit its target" correctly 94% of the time.
-- **Coverage.** The 90% range only contains the real result 68% of the time. The range counts only the chance in each seat. It treats the show-up and fill rates as known, and it does not expect future sessions to be cancelled. This shows most on First Aid and Fuel Efficiency. Widening the range by the uncertainty in the show-up rate would fix most of it. I have not done that yet, because the plan said to ask first.
-- **Per course.** Run-rate beats the pipeline on First Aid and Fuel Efficiency. On those two courses the pipeline expects every future seat to happen, but some sessions get cancelled.
+- **Coverage.** The 90% range contains the real result 86% of the time. The first version counted only the chance in each seat and covered 68%. After you approved it, I added the uncertainty in the show-up and fill rates. That widened the range and left the forecast itself, and so the error, unchanged.
+- **Per course.** Run-rate beats the pipeline on First Aid and Fuel Efficiency. On those two courses the pipeline expects every future session to run, but disruptions cancel some. That is a bias in the forecast, not only in the range, so a wider range cannot fix it. Phase 8 brings disruptions into the app, and the forecast can then count the sessions they cancel.
 
 ## Checks
 
 | Check | Result |
 |---|---|
-| `pytest -q` with the network blocked | 153 passed (38 new) |
+| `pytest -q` with the network blocked | 158 passed (43 new) |
 | `npm run test` | 16 passed (8 new: reasons, risk and chart band) |
 | `npm run build` | Passes |
 | Browser, dev DB reset to seed 42, advanced 20 weeks to Thu 21 May | All the steps below worked as expected |
 
 Steps checked in the browser:
-- **Dashboard.** It shows 2 of 6 courses at risk and 2 open alerts.
-  - First Aid: high risk, "Not enough seats", forecast 171 (164 to 178).
-  - Fuel Efficiency: high risk, "Low show-up", forecast 107 (97 to 116).
-  - Defensive Driving, Customer Service, EV Handling and Hazmat Awareness are on track.
+- **Dashboard.** It shows 3 of 6 courses at risk and 3 open alerts.
+  - First Aid: high risk, "Not enough seats", forecast 171 (158 to 183).
+  - Fuel Efficiency: high risk, "Low show-up", forecast 107 (90 to 124).
+  - Hazmat Awareness: medium risk, "Not enough drivers left", forecast 102 (92 to 102), 77% chance. The reason reads "Only 66 eligible drivers are left for 62 completions still needed, so almost all of them must finish."
+  - Defensive Driving, Customer Service and EV Handling are on track.
 - **Course detail for First Aid.** The band chart shows. The reasons read: behind pace (61 against 100), only 132 seats left for 199 still needed, and a forecast of 171 against the target of 260.
 - **Alerts.** Both alerts are listed, and the drawer opens from the course page link.
 - **Recompute.** It shows the success toast.
-- **Data.** The dev DB has 120 snapshots over 20 weeks. Audit rows with actor `system` are 2 `alert_opened` and 24 `alert_updated`.
+- **Data.** The dev DB has 120 snapshots over 20 weeks. Audit rows with actor `system` include `alert_opened` for First Aid and Fuel Efficiency from the weekly runs, `alert_updated` rows, and an `alert_opened` for Hazmat Awareness from the recompute after the range change.
 - **Console.** No errors from these pages.
 
 ## Notes for later phases
@@ -118,4 +123,4 @@ Steps checked in the browser:
 - **Phase 5 and 6.** `CourseFacts` already has seats, pool and show-up numbers that the impact digest can reuse. They are counts only, with no names or IDs.
 - **Phase 7.** Planning starts from an alert. Set its status to `planning` so the weekly forecast stops overwriting it. Check `details.stale` before showing plans.
 - **Phase 8.** Call `alerts.recompute_course(db, course_id)` after a disruption is applied.
-- **Hazmat Awareness** (the pool_gap scenario) shows as "On track" at week 20 on seed 42. Its 84% chance is honest: 102 eligible drivers for a target of 98 is tight but possible. In the backtest it went high risk later in the year on seeds 42 and 1.
+- **Hazmat Awareness** (the pool_gap scenario) shows as medium risk at week 20 on seed 42, with a 77% chance. The wider range caught it. Before that it showed as "On track" with 84%. Its forecast sits on the pool cap, so the shortfall type is `pool_gap`, not `attendance_gap`. On seed 42 it ended the year at 100 against a target of 98, so "tight but possible" is the right call.
