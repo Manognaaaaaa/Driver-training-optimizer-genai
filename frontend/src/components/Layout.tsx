@@ -26,7 +26,7 @@ function Sidebar() {
         <span className="text-sm font-semibold text-gray-900">Training Optimiser</span>
       </div>
       <nav className="flex-1 space-y-0.5 overflow-y-auto p-2" aria-label="Main">
-        {APP_ROUTES.map(({ path, label }) => (
+        {APP_ROUTES.filter((r) => !r.hidden).map(({ path, label }) => (
           <NavLink
             key={path}
             to={path}

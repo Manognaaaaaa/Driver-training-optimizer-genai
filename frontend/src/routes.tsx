@@ -2,6 +2,7 @@ import type { ComponentType } from 'react'
 import AlertsPage from './pages/AlertsPage'
 import AuditLogPage from './pages/AuditLogPage'
 import CalendarPage from './pages/CalendarPage'
+import CourseDetailPage from './pages/CourseDetailPage'
 import CoursesPage from './pages/CoursesPage'
 import DashboardPage from './pages/DashboardPage'
 import DisruptionsPage from './pages/DisruptionsPage'
@@ -15,12 +16,15 @@ export interface AppRoute {
   path: string
   label: string
   Component: ComponentType
+  /** Routable but not shown in the sidebar. */
+  hidden?: boolean
 }
 
 // Order here is the order in the sidebar.
 export const APP_ROUTES: AppRoute[] = [
   { path: '/', label: 'Dashboard', Component: DashboardPage },
   { path: '/courses', label: 'Courses', Component: CoursesPage },
+  { path: '/courses/:id', label: 'Course', Component: CourseDetailPage, hidden: true },
   { path: '/master-data', label: 'Master data', Component: MasterDataPage },
   { path: '/calendar', label: 'Calendar', Component: CalendarPage },
   { path: '/alerts', label: 'Alerts', Component: AlertsPage },
