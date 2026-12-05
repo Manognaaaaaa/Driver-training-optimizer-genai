@@ -167,7 +167,8 @@ class LLMRouter:
             self._write_cache(request, model, messages, provider.name, reply.text)
             return LLMResult(
                 parsed=parsed, raw_text=reply.text, provider=provider.name, model=model,
-                input_tokens=reply.input_tokens, output_tokens=reply.output_tokens, latency_ms=latency,
+                input_tokens=reply.input_tokens, output_tokens=reply.output_tokens,
+                tokens_estimated=reply.usage_estimated, latency_ms=latency,
             )
         return None
 

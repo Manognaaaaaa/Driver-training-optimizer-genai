@@ -7,9 +7,9 @@ from fastapi.middleware.cors import CORSMiddleware
 
 import app.models  # noqa: F401  (registers every table on Base.metadata)
 from app.database import Base, engine
-from app.routers import health
+from app.routers import health, llm
 
-ROUTERS = [health.router]
+ROUTERS = [health.router, llm.router]
 
 FRONTEND_ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173"]
 

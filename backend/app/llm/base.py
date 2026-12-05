@@ -68,6 +68,7 @@ class LLMResult(BaseModel):
     cache_hit: bool = False
     input_tokens: int = 0
     output_tokens: int = 0
+    tokens_estimated: bool = False  # True when the provider sent no usage and tokens are len/4
     latency_ms: int = 0
     fallback_used: bool = False
 
