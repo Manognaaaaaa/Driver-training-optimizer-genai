@@ -47,7 +47,8 @@ from app.simulator import rules
 from app.simulator.engine import GENERATED_DIR
 
 TASK = "synth"
-PROMPT_VERSION = 1
+# Prompt version per prompt file. Bump one when its file changes.
+PROMPT_VERSIONS = {"synth_absence_reasons": 1, "synth_driver_notes": 1, "synth_disruptions": 2}
 TEMPERATURE = 0.9
 MAX_TOKENS = 3000
 MAX_EXTRA_CALLS = 4
@@ -111,9 +112,9 @@ class Generator:
         self.calls += 1
         request = LLMRequest(
             task=TASK,
-            messages=[ChatMessage(role="user", content=load_prompt(name, PROMPT_VERSION, **values))],
+            messages=[ChatMessage(role="user", content=load_prompt(name, PROMPT_VERSIONS[name], **values))],
             response_schema=schema,
-            prompt_version=prompt_version(name, PROMPT_VERSION),
+            prompt_version=prompt_version(name, PROMPT_VERSIONS[name]),
             temperature=TEMPERATURE,
             max_tokens=MAX_TOKENS,
             cache_policy="use",
@@ -126,6 +127,16 @@ class Generator:
 
     def reject(self, kind: str) -> None:
         self.rejected[kind] = self.rejected.get(kind, 0) + 1
+
+
+_PUNCT = str.maketrans({"\u2010": "-", "\u2011": "-", "\u2012": "-", "\u2013": "-", "\u2014": "-",
+                        "\u2018": "'", "\u2019": "'", "\u201c": '"', "\u201d": '"',
+                        "\u00a0": " ", "\u202f": " ", "\u2009": " "})
+
+
+def clean_text(text: str) -> str:
+    """Plain ASCII dashes, quotes and spaces, single-spaced."""
+    return " ".join(text.translate(_PUNCT).split())
 
 
 def _normal(text: str) -> str:
@@ -146,7 +157,7 @@ def generate_absence_reasons(gen: Generator, count: int = ABSENCE_COUNT, batch: 
                         count=min(batch, count - len(items) + 2),
                         focus=ABSENCE_FOCUS[attempt % len(ABSENCE_FOCUS)], existing=existing)
         for it in reply.items:
-            text = " ".join(it.text.split())
+            text = clean_text(it.text)
             if leak_reason(text):
                 gen.reject("absence_reasons")
                 continue
@@ -194,7 +205,7 @@ def generate_driver_notes(gen: Generator, profiles: list[dict], batch: int = NOT
         for it in reply.items:
             if not 1 <= it.index <= len(chunk):
                 continue
-            note = " ".join(it.note.split())
+            note = clean_text(it.note)
             if leak_reason(note) or _normal(note) in seen:
                 gen.reject("driver_notes")
                 continue
@@ -246,8 +257,25 @@ HARD_HINTS = {
     "misspell": "Misspell the person's name slightly (one or two letters wrong).",
     "first_name": "Use only the person's first name.",
     "loose_room": "Refer to the room loosely, by its depot and a short or informal form of its name.",
-    "relative_date": "Give the date only relative to today, for example 'the day after tomorrow' or 'this Wednesday'.",
+    "relative_date": "Do not write the date. Write exactly '{phrase}' instead.",
 }
+
+
+def relative_phrase(day: date, today: date) -> str:
+    """Words that name `day` exactly, seen from `today` (weeks run Sunday to Saturday)."""
+    days = (day - today).days
+    weekday = day.strftime("%A")
+    if days == 1:
+        return "tomorrow"
+    if days == 2:
+        return "the day after tomorrow"
+    week_start = today - timedelta(days=(today.weekday() + 1) % 7)
+    weeks_ahead = (day - week_start).days // 7
+    if weeks_ahead == 0:
+        return f"this {weekday}"
+    if weeks_ahead == 1:
+        return f"{weekday} next week"
+    return f"{weekday} in {weeks_ahead} weeks"
 
 
 def build_disruption_cases(db: Session, seed: int, count: int = DISRUPTION_COUNT,
@@ -308,7 +336,9 @@ def build_disruption_cases(db: Session, seed: int, count: int = DISRUPTION_COUNT
                 name_toggle += 1
             else:
                 hint = "loose_room" if kind == "room_closed" else "relative_date"
-        cases.append(Case(events=[event(kind, hint)], hard_hint=HARD_HINTS[hint] if hint else None))
+        e = event(kind, hint)
+        text = HARD_HINTS[hint].format(phrase=relative_phrase(date.fromisoformat(e["start_date"]), today)) if hint else None
+        cases.append(Case(events=[e], hard_hint=text))
     for _ in range(two_fact):
         a, b = rng.sample(EVENT_TYPES, 2)
         cases.append(Case(events=[event(a, None), event(b, None)]))
@@ -331,7 +361,7 @@ def generate_disruption_messages(gen: Generator, cases: list[Case], batch: int =
         for it in reply.items:
             if not 1 <= it.case <= len(chunk):
                 continue
-            text = " ".join(it.message.split())
+            text = clean_text(it.message)
             if leak_reason(text) or _normal(text) in seen:
                 gen.reject("disruption_messages")
                 continue
@@ -361,7 +391,7 @@ def bigram_diversity(texts: list[str]) -> float:
 
 def write_json(path: Path, seed: int, prompt: str, items: list[dict], **extra) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    body = {"seed": seed, "prompt_version": prompt_version(prompt, PROMPT_VERSION), **extra,
+    body = {"seed": seed, "prompt_version": prompt_version(prompt, PROMPT_VERSIONS[prompt]), **extra,
             "count": len(items), "items": items}
     path.write_text(json.dumps(body, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
@@ -377,7 +407,8 @@ def synth_usage_since(db: Session, since: datetime) -> dict:
 
 
 def render_report(seed: int, absence: list[dict], notes: list[dict], disruptions: list[dict],
-                  gen: Generator, usage: dict) -> str:
+                  gen: Generator, usage: dict, total: dict | None = None) -> str:
+    total = total or usage
     def sample_rows(rows: list[str]) -> str:
         return "\n".join(f"{n}. {r}" for n, r in enumerate(rows[:10], start=1))
 
@@ -395,7 +426,7 @@ def render_report(seed: int, absence: list[dict], notes: list[dict], disruptions
 
     return f"""# Synthetic text report
 
-Generated by `python -m app.simulator.llm_text --seed {seed}` (task `synth`, prompt version v{PROMPT_VERSION}).
+Generated by `python -m app.simulator.llm_text --seed {seed}` (task `synth`, prompts {', '.join(prompt_version(k, v) for k, v in PROMPT_VERSIONS.items())}).
 Code chose every fact and every label. The LLM only wrote the wording. No database IDs or
 nationality were sent to the LLM, and every item passed a leak check (employee codes, the word
 "id", nationality words).
@@ -416,7 +447,8 @@ nationality were sent to the LLM, and every item passed a leak check (employee c
 
 - Calls this run: {gen.calls} (answered by: {providers}).
 - Logged attempts in `llm_calls`, including retries and cache hits: {usage['attempts']}.
-- Tokens: {usage['input_tokens']:,} in, {usage['output_tokens']:,} out. Cache hits: {usage['cache_hits']}.
+- Tokens this run: {usage['input_tokens']:,} in, {usage['output_tokens']:,} out. Cache hits: {usage['cache_hits']}.
+- All `synth` calls so far, including earlier runs and prompt versions: {total['attempts']} attempts, {total['input_tokens']:,} tokens in, {total['output_tokens']:,} out.
 - Items rejected by the leak or duplicate check and asked for again: {rejected}.
 
 ## Samples: absence reasons
@@ -446,9 +478,10 @@ def run(db: Session, gen: Generator, out_dir: Path = GENERATED_DIR, report_path:
     write_json(out_dir / "disruption_messages.json", gen.seed, "synth_disruptions", disruptions,
                today=DISRUPTION_TODAY.isoformat(), event_fields=list(EVENT_FIELDS))
     usage = synth_usage_since(db, started)
+    total = synth_usage_since(db, datetime(2000, 1, 1))
     if report_path is not None:
         report_path.parent.mkdir(parents=True, exist_ok=True)
-        report_path.write_text(render_report(gen.seed, absence, notes, disruptions, gen, usage), encoding="utf-8")
+        report_path.write_text(render_report(gen.seed, absence, notes, disruptions, gen, usage, total), encoding="utf-8")
     return {"absence_reasons": len(absence), "driver_notes": len(notes),
             "disruption_messages": len(disruptions), "calls": gen.calls, **usage}
 

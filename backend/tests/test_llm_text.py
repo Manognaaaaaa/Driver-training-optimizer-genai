@@ -2,6 +2,7 @@
 
 import json
 import re
+from datetime import date
 
 import pytest
 from sqlalchemy import select
@@ -19,8 +20,10 @@ from app.simulator.llm_text import (
     EVENT_FIELDS,
     Generator,
     build_disruption_cases,
+    clean_text,
     generate_absence_reasons,
     leak_reason,
+    relative_phrase,
 )
 from app.simulator.seed import seed_database
 
@@ -70,6 +73,21 @@ def make_gen(engine, provider, seed=42):
 ])
 def test_leak_reason(text, bad):
     assert (leak_reason(text) is not None) == bad
+
+
+@pytest.mark.parametrize("day, phrase", [
+    ("2026-03-02", "tomorrow"),
+    ("2026-03-03", "the day after tomorrow"),
+    ("2026-03-05", "this Thursday"),
+    ("2026-03-12", "Thursday next week"),
+    ("2026-03-15", "Sunday in 2 weeks"),
+])
+def test_relative_phrase_from_sunday_first_of_march(day, phrase):
+    assert relative_phrase(date.fromisoformat(day), date(2026, 3, 1)) == phrase
+
+
+def test_clean_text_makes_punctuation_plain():
+    assert clean_text("Sat 14 Mar‑Mon 16 Mar, won’t  be in") == "Sat 14 Mar-Mon 16 Mar, won't be in"
 
 
 def test_leaking_item_is_rejected_and_asked_for_again(engine):
