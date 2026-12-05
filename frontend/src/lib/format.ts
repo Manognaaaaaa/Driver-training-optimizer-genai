@@ -36,3 +36,25 @@ export function formatDateTime(iso: string): string {
   const p = parts(iso)
   return `${WEEKDAYS[p.weekday]} ${p.day} ${MONTHS[p.m - 1]}, ${p.hh}:${p.mm}`
 }
+
+/** "Sun 11 Jan" (accepts "2026-01-11" or a full date-time) */
+export function formatDate(iso: string): string {
+  const p = parts(iso)
+  return `${WEEKDAYS[p.weekday]} ${p.day} ${MONTHS[p.m - 1]}`
+}
+
+/** "09:00" */
+export function formatTime(iso: string): string {
+  const p = parts(iso)
+  return `${p.hh}:${p.mm}`
+}
+
+/** A date range for absences: "Sun 11 Jan" or "Sun 11 Jan to Tue 13 Jan" */
+export function formatDateRange(start: string, end: string): string {
+  return start === end ? formatDate(start) : `${formatDate(start)} to ${formatDate(end)}`
+}
+
+/** Naive local date-time for the API from a date ("2026-01-11") and an hour: "2026-01-11T09:00:00" */
+export function toApiDateTime(date: string, hour: number): string {
+  return `${date}T${String(hour).padStart(2, '0')}:00:00`
+}
