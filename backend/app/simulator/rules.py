@@ -194,3 +194,11 @@ LOW_SHOW_UP_MARGIN = 0.05        # show-up this far below the fleet rate is a re
 LOW_FILL = 0.70                  # fill rate below this is a reason
 STALE_SHIFT = 0.10               # a locked alert is stale when the projection moves by 10% of the target
 RESOLVE_WEEKS = 2                # weeks in a row at low or achieved before an alert auto-resolves
+
+# ---- constraint checker (Phase 5) ---------------------------------------------------------
+
+MAX_PLAN_ACTIONS = 60            # a plan has at most this many actions
+MAX_NEW_SESSIONS = 4             # add_session temp refs run "new:1" to "new:4"
+NEW_SESSION_MIN_DRIVERS = 4      # a new session needs this many drivers booked by the same plan
+MIN_REST_HOURS = 12              # from the end of one session to the start of the next, same driver
+MAX_SESSIONS_PER_DAY = 1         # per driver
