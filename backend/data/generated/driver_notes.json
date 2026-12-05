@@ -1,0 +1,247 @@
+{
+  "seed": 42,
+  "prompt_version": "synth_driver_notes_v1",
+  "count": 40,
+  "items": [
+    {
+      "shift": "night",
+      "depot": "Jebel Ali",
+      "years_of_service": 11,
+      "note": "Veteran night driver at Jebel Ali consistently meets tight delivery windows, but should refresh pre-shift vehicle inspection routine."
+    },
+    {
+      "shift": "rotating",
+      "depot": "Al Quoz",
+      "years_of_service": 1,
+      "note": "Rotating Al Quoz driver, one year in service, shows eagerness learning complex routes yet needs to improve time-management during peak hours."
+    },
+    {
+      "shift": "rotating",
+      "depot": "Jebel Ali",
+      "years_of_service": 13,
+      "note": "Seasoned rotating driver at Jebel Ali, thirteen years, receives excellent customer feedback, but reports fatigue during night-week assignments requiring rest breaks."
+    },
+    {
+      "shift": "day",
+      "depot": "Jebel Ali",
+      "years_of_service": 1,
+      "note": "Day-shift Jebel Ali driver, first year, consistently starts routes on time, yet should develop technique for handling heavier cargo safely."
+    },
+    {
+      "shift": "day",
+      "depot": "Al Quoz",
+      "years_of_service": 8,
+      "note": "Day driver at Al Quoz, eight years, demonstrates thorough route knowledge and reliability, though minor paperwork errors still appear occasionally."
+    },
+    {
+      "shift": "night",
+      "depot": "Jebel Ali",
+      "years_of_service": 7,
+      "note": "Night-shift Jebel Ali driver with seven years experience maintains excellent fuel efficiency, but should update navigation software to avoid outdated routes."
+    },
+    {
+      "shift": "rotating",
+      "depot": "Jebel Ali",
+      "years_of_service": 8,
+      "note": "Rotating Jebel Ali driver, eight years, upholds strong safety record; however, occasional tardiness occurs during day-week schedules."
+    },
+    {
+      "shift": "night",
+      "depot": "Jebel Ali",
+      "years_of_service": 1,
+      "note": "Night driver at Jebel Ali, first year, quickly learning night routes and maintains clear communication with dispatch despite limited experience."
+    },
+    {
+      "shift": "night",
+      "depot": "Al Qusais",
+      "years_of_service": 3,
+      "note": "Night-shift driver in Al Qusais, three years, consistently delivers on time yet occasionally omits post-shift vehicle checks."
+    },
+    {
+      "shift": "rotating",
+      "depot": "Al Qusais",
+      "years_of_service": 9,
+      "note": "Rotating Al Qusais driver, nine years, excels at mentoring newcomers and maintaining route standards, though break time variance should be tightened."
+    },
+    {
+      "shift": "day",
+      "depot": "Al Qusais",
+      "years_of_service": 6,
+      "note": "Consistently meets morning delivery windows, efficiently navigates Al Qusais routes, but should improve vehicle inspection documentation."
+    },
+    {
+      "shift": "rotating",
+      "depot": "Al Quoz",
+      "years_of_service": 11,
+      "note": "Adaptable to rotating schedule, excels in handling high-volume loads at Al Quoz, yet needs punctuality during night swaps."
+    },
+    {
+      "shift": "day",
+      "depot": "Jebel Ali",
+      "years_of_service": 13,
+      "note": "Veteran driver maintains excellent on-time record for Jebel Ali daytime routes; focus on reducing fuel consumption during peak traffic."
+    },
+    {
+      "shift": "rotating",
+      "depot": "Jebel Ali",
+      "years_of_service": 12,
+      "note": "Seasoned with rotating shifts, demonstrates strong customer communication on Jebel Ali routes, but should attend refresher safety module soon."
+    },
+    {
+      "shift": "rotating",
+      "depot": "Jebel Ali",
+      "years_of_service": 7,
+      "note": "Handles mixed day-night assignments well, reliable with parcel sorting; improvement needed in documenting mileage for audits."
+    },
+    {
+      "shift": "rotating",
+      "depot": "Al Quoz",
+      "years_of_service": 5,
+      "note": "Shows enthusiasm on rotating shifts, adept at navigating Al Quoz industrial zones, yet occasional lateness to depot start."
+    },
+    {
+      "shift": "day",
+      "depot": "Al Qusais",
+      "years_of_service": 1,
+      "note": "New driver quickly learning Al Qusais daytime routes, maintains courteous service; needs more practice with manual load securing."
+    },
+    {
+      "shift": "night",
+      "depot": "Al Qusais",
+      "years_of_service": 13,
+      "note": "Night-shift veteran consistently meets tight delivery deadlines across Al Qusais, but should update navigation app for new road changes."
+    },
+    {
+      "shift": "day",
+      "depot": "Jebel Ali",
+      "years_of_service": 6,
+      "note": "Steady performer on day routes, efficiently manages Jebel Ali warehouse pickups, though occasional overspeeding alerts require monitoring."
+    },
+    {
+      "shift": "night",
+      "depot": "Jebel Ali",
+      "years_of_service": 10,
+      "note": "Experienced night driver delivers consistently, adept at handling late-hour traffic; recommend refresher on cargo weight distribution."
+    },
+    {
+      "shift": "day",
+      "depot": "Al Quoz",
+      "years_of_service": 3,
+      "note": "Consistently completes the Al Quoz-to-Dubai Marina route within the 06:00-14:00 window, demonstrating punctuality but needs to improve load securing."
+    },
+    {
+      "shift": "rotating",
+      "depot": "Al Quoz",
+      "years_of_service": 1,
+      "note": "Adapts well to weekly day-night switches, familiarising with Al Quoz-to-Barsha corridors, yet requires further defensive-driving practice."
+    },
+    {
+      "shift": "day",
+      "depot": "Al Quoz",
+      "years_of_service": 10,
+      "note": "Leverages a decade of experience to mentor newcomers on Al Quoz routes, though occasional fatigue slows late-day deliveries."
+    },
+    {
+      "shift": "rotating",
+      "depot": "Jebel Ali",
+      "years_of_service": 13,
+      "note": "Expertly handles heavy-load night runs from Jebel Ali, but recent GPS errors suggest a refresher on electronic navigation."
+    },
+    {
+      "shift": "day",
+      "depot": "Jebel Ali",
+      "years_of_service": 5,
+      "note": "Maintains steady timing on Jebel Ali-to-Business Bay deliveries; encourages better fuel-efficiency by reducing idle periods."
+    },
+    {
+      "shift": "day",
+      "depot": "Jebel Ali",
+      "years_of_service": 6,
+      "note": "Shows strong customer communication during peak daytime traffic, yet should attend refresher on cargo weight distribution."
+    },
+    {
+      "shift": "rotating",
+      "depot": "Al Quoz",
+      "years_of_service": 13,
+      "note": "Veteran driver efficiently alternates between day and night Al Quoz routes, but needs updated training on new safety protocols."
+    },
+    {
+      "shift": "rotating",
+      "depot": "Al Quoz",
+      "years_of_service": 1,
+      "note": "Quickly learning Al Quoz shift patterns; demonstrates enthusiasm, though still polishing lane-changing precision during night legs."
+    },
+    {
+      "shift": "night",
+      "depot": "Jebel Ali",
+      "years_of_service": 10,
+      "note": "Reliably completes overnight Jebel Ali deliveries, maintaining excellent vehicle checks; could benefit from occasional rest-break scheduling to avoid monotony."
+    },
+    {
+      "shift": "rotating",
+      "depot": "Al Quoz",
+      "years_of_service": 0,
+      "note": "New recruit shows promise on Al Quoz routes, but requires supervised practice to master both day and night shift demands."
+    },
+    {
+      "shift": "day",
+      "depot": "Jebel Ali",
+      "years_of_service": 12,
+      "note": "Seasoned driver consistently completes Jebel Ali day routes on time, but should refresh GPS navigation skills regularly."
+    },
+    {
+      "shift": "night",
+      "depot": "Jebel Ali",
+      "years_of_service": 4,
+      "note": "Night driver reliably handles Jebel Ali deliveries, yet occasional fatigue suggests stricter adherence to scheduled rest breaks."
+    },
+    {
+      "shift": "night",
+      "depot": "Jebel Ali",
+      "years_of_service": 1,
+      "note": "Recent recruit adapts quickly to Jebel Ali night runs, demonstrating keen attitude but needs more practice with heavy-load handling."
+    },
+    {
+      "shift": "rotating",
+      "depot": "Al Qusais",
+      "years_of_service": 2,
+      "note": "Rotating driver at Al Qusais maintains solid customer feedback, though occasional schedule adjustments cause minor on-time variances."
+    },
+    {
+      "shift": "day",
+      "depot": "Al Qusais",
+      "years_of_service": 2,
+      "note": "Day-shift driver consistently meets Al Qusais delivery windows, yet paperwork accuracy requires focused coaching sessions."
+    },
+    {
+      "shift": "rotating",
+      "depot": "Jebel Ali",
+      "years_of_service": 9,
+      "note": "Veteran rotating driver expertly navigates Jebel Ali routes, but shows resistance to adopting the latest telematics system."
+    },
+    {
+      "shift": "rotating",
+      "depot": "Al Qusais",
+      "years_of_service": 4,
+      "note": "Rotating Al Qusais driver maintains excellent safety record; focusing on smoother acceleration could improve fuel efficiency noticeably."
+    },
+    {
+      "shift": "night",
+      "depot": "Jebel Ali",
+      "years_of_service": 12,
+      "note": "Night-shift veteran at Jebel Ali mentors newcomers effectively, though prolonged hours sometimes lead to late-night fatigue."
+    },
+    {
+      "shift": "night",
+      "depot": "Jebel Ali",
+      "years_of_service": 1,
+      "note": "New night driver shows strong enthusiasm on Jebel Ali routes, yet requires additional training on hazardous material protocols."
+    },
+    {
+      "shift": "night",
+      "depot": "Al Quoz",
+      "years_of_service": 1,
+      "note": "Night-shift rookie at Al Quoz consistently arrives on time, but must enhance pre-trip vehicle inspection thoroughness."
+    }
+  ]
+}

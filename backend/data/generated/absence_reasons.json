@@ -1,0 +1,247 @@
+{
+  "seed": 42,
+  "prompt_version": "synth_absence_reasons_v1",
+  "count": 60,
+  "items": [
+    {
+      "text": "High fever and chills, advised to stay home",
+      "category": "health"
+    },
+    {
+      "text": "Severe migraine, unable to focus on routes",
+      "category": "health"
+    },
+    {
+      "text": "Stomach flu symptoms, doctor recommended rest",
+      "category": "health"
+    },
+    {
+      "text": "Back pain from lifting heavy packages",
+      "category": "health"
+    },
+    {
+      "text": "Child's school closed unexpectedly, need to care for them",
+      "category": "family"
+    },
+    {
+      "text": "Wife's postpartum recovery, need to assist at home",
+      "category": "family"
+    },
+    {
+      "text": "Elderly parent fell, required immediate assistance",
+      "category": "family"
+    },
+    {
+      "text": "Family emergency, urgent travel required",
+      "category": "family"
+    },
+    {
+      "text": "Spouse's surgery postponed, need to stay for support",
+      "category": "family"
+    },
+    {
+      "text": "Kid's fever overnight, staying home to monitor",
+      "category": "family"
+    },
+    {
+      "text": "Vehicle maintenance scheduled, cannot operate delivery truck",
+      "category": "transport"
+    },
+    {
+      "text": "Road closure due to construction, no alternate route",
+      "category": "transport"
+    },
+    {
+      "text": "Company system outage, training session cancelled",
+      "category": "work"
+    },
+    {
+      "text": "Shift overlap caused scheduling conflict, missed training",
+      "category": "work"
+    },
+    {
+      "text": "Unexpected inventory audit, assigned to warehouse duties",
+      "category": "work"
+    },
+    {
+      "text": "Power outage at home, unable to attend virtual session",
+      "category": "other"
+    },
+    {
+      "text": "Internet connectivity issues, cannot join online training",
+      "category": "other"
+    },
+    {
+      "text": "Medical appointment for chronic condition, rescheduled later",
+      "category": "health"
+    },
+    {
+      "text": "Dental emergency, severe toothache this morning",
+      "category": "health"
+    },
+    {
+      "text": "Family member's birthday celebration, required presence",
+      "category": "family"
+    },
+    {
+      "text": "Urgent warehouse inventory reconciliation required immediate attention",
+      "category": "work"
+    },
+    {
+      "text": "Unexpected staff shortage forced reassignment to loading dock",
+      "category": "work"
+    },
+    {
+      "text": "Last-minute client pickup request overridden scheduled training",
+      "category": "work"
+    },
+    {
+      "text": "Supervisor assigned to emergency parcel reroute task",
+      "category": "work"
+    },
+    {
+      "text": "Critical equipment calibration delayed, unable to leave site",
+      "category": "work"
+    },
+    {
+      "text": "High-priority express shipment required driver presence",
+      "category": "work"
+    },
+    {
+      "text": "Shift extended due to delayed outbound truck",
+      "category": "work"
+    },
+    {
+      "text": "Mandatory safety drill occupied entire shift",
+      "category": "work"
+    },
+    {
+      "text": "Traffic accident on E11 caused significant delay",
+      "category": "transport"
+    },
+    {
+      "text": "Metro line failure forced alternative route, missed start time",
+      "category": "transport"
+    },
+    {
+      "text": "Truck tire puncture en route, waiting for roadside assistance",
+      "category": "transport"
+    },
+    {
+      "text": "Heavy fog reduced visibility, route postponed",
+      "category": "transport"
+    },
+    {
+      "text": "Road flood after rain made main highway impassable",
+      "category": "transport"
+    },
+    {
+      "text": "Detour through residential area added two hours travel",
+      "category": "transport"
+    },
+    {
+      "text": "Unexpected border checkpoint inspection delayed departure",
+      "category": "transport"
+    },
+    {
+      "text": "Fuel pump malfunction at depot, vehicle stranded",
+      "category": "transport"
+    },
+    {
+      "text": "Sudden allergic reaction, required medical attention",
+      "category": "health"
+    },
+    {
+      "text": "Acute sinus infection, advised rest for a day",
+      "category": "health"
+    },
+    {
+      "text": "Spouse needed assistance after minor car accident",
+      "category": "family"
+    },
+    {
+      "text": "System upgrade on handheld device prevented logging in",
+      "category": "other"
+    },
+    {
+      "text": "Phone battery died, could not receive dispatch",
+      "category": "other"
+    },
+    {
+      "text": "Unexpected power surge damaged handheld device",
+      "category": "other"
+    },
+    {
+      "text": "Client requested signature verification, delayed start",
+      "category": "other"
+    },
+    {
+      "text": "Warehouse software glitch prevented package scanning",
+      "category": "other"
+    },
+    {
+      "text": "Delivery app crash during route planning",
+      "category": "other"
+    },
+    {
+      "text": "Unexpected fire alarm evacuation at depot",
+      "category": "other"
+    },
+    {
+      "text": "Cleaning crew locked loading bay, access denied",
+      "category": "other"
+    },
+    {
+      "text": "Security lockdown due to suspicious package",
+      "category": "other"
+    },
+    {
+      "text": "Rainstorm caused depot flooding, unable to load",
+      "category": "other"
+    },
+    {
+      "text": "Unexpected VIP event blocked loading dock",
+      "category": "other"
+    },
+    {
+      "text": "Mild asthma attack, required inhaler and rest",
+      "category": "health"
+    },
+    {
+      "text": "Eye irritation from dust, advised to rest eyes",
+      "category": "health"
+    },
+    {
+      "text": "Sudden dizziness, unable to operate vehicle safely",
+      "category": "health"
+    },
+    {
+      "text": "Allergic reaction to bee sting, needed medical attention",
+      "category": "health"
+    },
+    {
+      "text": "Grandchild's school play required driver attendance",
+      "category": "family"
+    },
+    {
+      "text": "Spouse swapped shift, needed childcare for toddlers",
+      "category": "family"
+    },
+    {
+      "text": "Relative's passport renewal appointment, driver required presence",
+      "category": "family"
+    },
+    {
+      "text": "Last-minute inventory count assigned by manager",
+      "category": "work"
+    },
+    {
+      "text": "Emergency IT maintenance required driver assistance on site",
+      "category": "work"
+    },
+    {
+      "text": "Unexpected traffic police checkpoint held vehicle for inspection",
+      "category": "transport"
+    }
+  ]
+}

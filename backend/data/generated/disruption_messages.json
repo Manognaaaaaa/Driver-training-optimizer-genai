@@ -1,0 +1,1318 @@
+{
+  "seed": 42,
+  "prompt_version": "synth_disruptions_v2",
+  "today": "2026-03-01",
+  "event_fields": [
+    "event_type",
+    "trainer_name",
+    "room_name",
+    "course_name",
+    "driver_name",
+    "start_date",
+    "end_date",
+    "time_of_day"
+  ],
+  "count": 60,
+  "items": [
+    {
+      "case": 1,
+      "message": "Al Quoz Room A out of service Tue 17 Mar through Wed 18 Mar.",
+      "today": "2026-03-01",
+      "hard": false,
+      "hard_hint": null,
+      "two_facts": false,
+      "events": [
+        {
+          "event_type": "room_closed",
+          "trainer_name": null,
+          "room_name": "Al Quoz Room A",
+          "course_name": null,
+          "driver_name": null,
+          "start_date": "2026-03-17",
+          "end_date": "2026-03-18",
+          "time_of_day": null
+        }
+      ]
+    },
+    {
+      "case": 2,
+      "message": "Cancel EV Handling Mon 9 Mar 14:00.",
+      "today": "2026-03-01",
+      "hard": false,
+      "hard_hint": null,
+      "two_facts": false,
+      "events": [
+        {
+          "event_type": "session_cancelled",
+          "trainer_name": null,
+          "room_name": null,
+          "course_name": "EV Handling",
+          "driver_name": null,
+          "start_date": "2026-03-09",
+          "end_date": "2026-03-09",
+          "time_of_day": "afternoon"
+        }
+      ]
+    },
+    {
+      "case": 3,
+      "message": "Defensive Driving Tue 10 Mar 18:00 off. Nadeem Malik off Sat 14 Mar-Mon 16 Mar.",
+      "today": "2026-03-01",
+      "hard": false,
+      "hard_hint": null,
+      "two_facts": true,
+      "events": [
+        {
+          "event_type": "session_cancelled",
+          "trainer_name": null,
+          "room_name": null,
+          "course_name": "Defensive Driving",
+          "driver_name": null,
+          "start_date": "2026-03-10",
+          "end_date": "2026-03-10",
+          "time_of_day": "evening"
+        },
+        {
+          "event_type": "driver_absent",
+          "trainer_name": null,
+          "room_name": null,
+          "course_name": null,
+          "driver_name": "Nadeem Malik",
+          "start_date": "2026-03-14",
+          "end_date": "2026-03-16",
+          "time_of_day": null
+        }
+      ]
+    },
+    {
+      "case": 4,
+      "message": "Al Quoz Room B locked Sun 8 Mar-Mon 9 Mar.",
+      "today": "2026-03-01",
+      "hard": false,
+      "hard_hint": null,
+      "two_facts": false,
+      "events": [
+        {
+          "event_type": "room_closed",
+          "trainer_name": null,
+          "room_name": "Al Quoz Room B",
+          "course_name": null,
+          "driver_name": null,
+          "start_date": "2026-03-08",
+          "end_date": "2026-03-09",
+          "time_of_day": null
+        }
+      ]
+    },
+    {
+      "case": 5,
+      "message": "Al Quoz Room B unavailable Fri 13 Mar-Sat 14 Mar.",
+      "today": "2026-03-01",
+      "hard": false,
+      "hard_hint": null,
+      "two_facts": false,
+      "events": [
+        {
+          "event_type": "room_closed",
+          "trainer_name": null,
+          "room_name": "Al Quoz Room B",
+          "course_name": null,
+          "driver_name": null,
+          "start_date": "2026-03-13",
+          "end_date": "2026-03-14",
+          "time_of_day": null
+        }
+      ]
+    },
+    {
+      "case": 6,
+      "message": "Samir Aziz out Fri 6 Mar-Sun 8 Mar.",
+      "today": "2026-03-01",
+      "hard": false,
+      "hard_hint": null,
+      "two_facts": false,
+      "events": [
+        {
+          "event_type": "trainer_absent",
+          "trainer_name": "Samir Aziz",
+          "room_name": null,
+          "course_name": null,
+          "driver_name": null,
+          "start_date": "2026-03-06",
+          "end_date": "2026-03-08",
+          "time_of_day": null
+        }
+      ]
+    },
+    {
+      "case": 7,
+      "message": "Priya Menon off Mon 2 Mar.",
+      "today": "2026-03-01",
+      "hard": false,
+      "hard_hint": null,
+      "two_facts": false,
+      "events": [
+        {
+          "event_type": "trainer_absent",
+          "trainer_name": "Priya Menon",
+          "room_name": null,
+          "course_name": null,
+          "driver_name": null,
+          "start_date": "2026-03-02",
+          "end_date": "2026-03-02",
+          "time_of_day": null
+        }
+      ]
+    },
+    {
+      "case": 8,
+      "message": "Samir Aziz away Wed 4 Mar. Al Quoz Room B closed Fri 20 Mar-Sun 22 Mar.",
+      "today": "2026-03-01",
+      "hard": false,
+      "hard_hint": null,
+      "two_facts": true,
+      "events": [
+        {
+          "event_type": "trainer_absent",
+          "trainer_name": "Samir Aziz",
+          "room_name": null,
+          "course_name": null,
+          "driver_name": null,
+          "start_date": "2026-03-04",
+          "end_date": "2026-03-04",
+          "time_of_day": null
+        },
+        {
+          "event_type": "room_closed",
+          "trainer_name": null,
+          "room_name": "Al Quoz Room B",
+          "course_name": null,
+          "driver_name": null,
+          "start_date": "2026-03-20",
+          "end_date": "2026-03-22",
+          "time_of_day": null
+        }
+      ]
+    },
+    {
+      "case": 9,
+      "message": "Al Qusais Classroom shut Sat 7 Mar-Mon 9 Mar.",
+      "today": "2026-03-01",
+      "hard": false,
+      "hard_hint": null,
+      "two_facts": false,
+      "events": [
+        {
+          "event_type": "room_closed",
+          "trainer_name": null,
+          "room_name": "Al Qusais Classroom",
+          "course_name": null,
+          "driver_name": null,
+          "start_date": "2026-03-07",
+          "end_date": "2026-03-09",
+          "time_of_day": null
+        }
+      ]
+    },
+    {
+      "case": 10,
+      "message": "Fuel Efficiency cancelled Thu 12 Mar 09:00.",
+      "today": "2026-03-01",
+      "hard": false,
+      "hard_hint": null,
+      "two_facts": false,
+      "events": [
+        {
+          "event_type": "session_cancelled",
+          "trainer_name": null,
+          "room_name": null,
+          "course_name": "Fuel Efficiency",
+          "driver_name": null,
+          "start_date": "2026-03-12",
+          "end_date": "2026-03-12",
+          "time_of_day": "morning"
+        }
+      ]
+    },
+    {
+      "case": 11,
+      "message": "Tariq Qureshi absent Sun 15 Mar.",
+      "today": "2026-03-01",
+      "hard": false,
+      "hard_hint": null,
+      "two_facts": false,
+      "events": [
+        {
+          "event_type": "driver_absent",
+          "trainer_name": null,
+          "room_name": null,
+          "course_name": null,
+          "driver_name": "Tariq Qureshi",
+          "start_date": "2026-03-15",
+          "end_date": "2026-03-15",
+          "time_of_day": null
+        }
+      ]
+    },
+    {
+      "case": 12,
+      "message": "Anita Rao out Sat 7 Mar through Mon 9 Mar. Also cancel Customer Service session Wed 18 Mar at 18:00 (evening).",
+      "today": "2026-03-01",
+      "hard": false,
+      "hard_hint": null,
+      "two_facts": true,
+      "events": [
+        {
+          "event_type": "trainer_absent",
+          "trainer_name": "Anita Rao",
+          "room_name": null,
+          "course_name": null,
+          "driver_name": null,
+          "start_date": "2026-03-07",
+          "end_date": "2026-03-09",
+          "time_of_day": null
+        },
+        {
+          "event_type": "session_cancelled",
+          "trainer_name": null,
+          "room_name": null,
+          "course_name": "Customer Service",
+          "driver_name": null,
+          "start_date": "2026-03-18",
+          "end_date": "2026-03-18",
+          "time_of_day": "evening"
+        }
+      ]
+    },
+    {
+      "case": 13,
+      "message": "Faisal Malik not available Fri 13 Mar - Sun 15 Mar.",
+      "today": "2026-03-01",
+      "hard": false,
+      "hard_hint": null,
+      "two_facts": false,
+      "events": [
+        {
+          "event_type": "driver_absent",
+          "trainer_name": null,
+          "room_name": null,
+          "course_name": null,
+          "driver_name": "Faisal Malik",
+          "start_date": "2026-03-13",
+          "end_date": "2026-03-15",
+          "time_of_day": null
+        }
+      ]
+    },
+    {
+      "case": 14,
+      "message": "Quoz A room closed Sat 14 Mar to Mon 16 Mar.",
+      "today": "2026-03-01",
+      "hard": true,
+      "hard_hint": "Refer to the room loosely, by its depot and a short or informal form of its name.",
+      "two_facts": false,
+      "events": [
+        {
+          "event_type": "room_closed",
+          "trainer_name": null,
+          "room_name": "Al Quoz Room A",
+          "course_name": null,
+          "driver_name": null,
+          "start_date": "2026-03-14",
+          "end_date": "2026-03-16",
+          "time_of_day": null
+        }
+      ]
+    },
+    {
+      "case": 15,
+      "message": "Priya Menon off Tue 10 Mar through Thu 12 Mar. Plus Quoz A room shut Mon 2 Mar - Tue 3 Mar.",
+      "today": "2026-03-01",
+      "hard": false,
+      "hard_hint": null,
+      "two_facts": true,
+      "events": [
+        {
+          "event_type": "trainer_absent",
+          "trainer_name": "Priya Menon",
+          "room_name": null,
+          "course_name": null,
+          "driver_name": null,
+          "start_date": "2026-03-10",
+          "end_date": "2026-03-12",
+          "time_of_day": null
+        },
+        {
+          "event_type": "room_closed",
+          "trainer_name": null,
+          "room_name": "Al Quoz Room A",
+          "course_name": null,
+          "driver_name": null,
+          "start_date": "2026-03-02",
+          "end_date": "2026-03-03",
+          "time_of_day": null
+        }
+      ]
+    },
+    {
+      "case": 16,
+      "message": "Defensive Driving session Thu 19 Mar at 09:00 (morning) cancelled.",
+      "today": "2026-03-01",
+      "hard": false,
+      "hard_hint": null,
+      "two_facts": false,
+      "events": [
+        {
+          "event_type": "session_cancelled",
+          "trainer_name": null,
+          "room_name": null,
+          "course_name": "Defensive Driving",
+          "driver_name": null,
+          "start_date": "2026-03-19",
+          "end_date": "2026-03-19",
+          "time_of_day": "morning"
+        }
+      ]
+    },
+    {
+      "case": 17,
+      "message": "Tariq Butt absent Sun 8 Mar.",
+      "today": "2026-03-01",
+      "hard": false,
+      "hard_hint": null,
+      "two_facts": false,
+      "events": [
+        {
+          "event_type": "driver_absent",
+          "trainer_name": null,
+          "room_name": null,
+          "course_name": null,
+          "driver_name": "Tariq Butt",
+          "start_date": "2026-03-08",
+          "end_date": "2026-03-08",
+          "time_of_day": null
+        }
+      ]
+    },
+    {
+      "case": 18,
+      "message": "Quoz A room shut Sun 15 Mar - Mon 16 Mar.",
+      "today": "2026-03-01",
+      "hard": false,
+      "hard_hint": null,
+      "two_facts": false,
+      "events": [
+        {
+          "event_type": "room_closed",
+          "trainer_name": null,
+          "room_name": "Al Quoz Room A",
+          "course_name": null,
+          "driver_name": null,
+          "start_date": "2026-03-15",
+          "end_date": "2026-03-16",
+          "time_of_day": null
+        }
+      ]
+    },
+    {
+      "case": 19,
+      "message": "Lahiru Perera away Wed 18 Mar to Fri 20 Mar.",
+      "today": "2026-03-01",
+      "hard": false,
+      "hard_hint": null,
+      "two_facts": false,
+      "events": [
+        {
+          "event_type": "driver_absent",
+          "trainer_name": null,
+          "room_name": null,
+          "course_name": null,
+          "driver_name": "Lahiru Perera",
+          "start_date": "2026-03-18",
+          "end_date": "2026-03-20",
+          "time_of_day": null
+        }
+      ]
+    },
+    {
+      "case": 20,
+      "message": "Al Qusais Classroom closed Mon 9 Mar - Wed 11 Mar. Ahmed Fathy absent Sat 21 Mar to Sun 22 Mar.",
+      "today": "2026-03-01",
+      "hard": false,
+      "hard_hint": null,
+      "two_facts": true,
+      "events": [
+        {
+          "event_type": "room_closed",
+          "trainer_name": null,
+          "room_name": "Al Qusais Classroom",
+          "course_name": null,
+          "driver_name": null,
+          "start_date": "2026-03-09",
+          "end_date": "2026-03-11",
+          "time_of_day": null
+        },
+        {
+          "event_type": "driver_absent",
+          "trainer_name": null,
+          "room_name": null,
+          "course_name": null,
+          "driver_name": "Ahmed Fathy",
+          "start_date": "2026-03-21",
+          "end_date": "2026-03-22",
+          "time_of_day": null
+        }
+      ]
+    },
+    {
+      "case": 21,
+      "message": "Bilal Malik won't be driving Mon 16 Mar through Tue 17 Mar.",
+      "today": "2026-03-01",
+      "hard": false,
+      "hard_hint": null,
+      "two_facts": false,
+      "events": [
+        {
+          "event_type": "driver_absent",
+          "trainer_name": null,
+          "room_name": null,
+          "course_name": null,
+          "driver_name": "Bilal Malik",
+          "start_date": "2026-03-16",
+          "end_date": "2026-03-17",
+          "time_of_day": null
+        }
+      ]
+    },
+    {
+      "case": 22,
+      "message": "Layla is off Fri 6 Mar to Sun 8 Mar.",
+      "today": "2026-03-01",
+      "hard": true,
+      "hard_hint": "Use only the person's first name.",
+      "two_facts": false,
+      "events": [
+        {
+          "event_type": "trainer_absent",
+          "trainer_name": "Layla Karim",
+          "room_name": null,
+          "course_name": null,
+          "driver_name": null,
+          "start_date": "2026-03-06",
+          "end_date": "2026-03-08",
+          "time_of_day": null
+        }
+      ]
+    },
+    {
+      "case": 23,
+      "message": "Al Quoz A is shut on Sat 7 Mar.",
+      "today": "2026-03-01",
+      "hard": true,
+      "hard_hint": "Refer to the room loosely, by its depot and a short or informal form of its name.",
+      "two_facts": false,
+      "events": [
+        {
+          "event_type": "room_closed",
+          "trainer_name": null,
+          "room_name": "Al Quoz Room A",
+          "course_name": null,
+          "driver_name": null,
+          "start_date": "2026-03-07",
+          "end_date": "2026-03-07",
+          "time_of_day": null
+        }
+      ]
+    },
+    {
+      "case": 24,
+      "message": "Jebel Ali training is closed Wed 18 Mar - Thu 19 Mar.",
+      "today": "2026-03-01",
+      "hard": true,
+      "hard_hint": "Refer to the room loosely, by its depot and a short or informal form of its name.",
+      "two_facts": false,
+      "events": [
+        {
+          "event_type": "room_closed",
+          "trainer_name": null,
+          "room_name": "Jebel Ali Training Room",
+          "course_name": null,
+          "driver_name": null,
+          "start_date": "2026-03-18",
+          "end_date": "2026-03-19",
+          "time_of_day": null
+        }
+      ]
+    },
+    {
+      "case": 25,
+      "message": "Santosh Karki absent Sun 15 Mar through Tue 17 Mar.",
+      "today": "2026-03-01",
+      "hard": false,
+      "hard_hint": null,
+      "two_facts": false,
+      "events": [
+        {
+          "event_type": "driver_absent",
+          "trainer_name": null,
+          "room_name": null,
+          "course_name": null,
+          "driver_name": "Santosh Karki",
+          "start_date": "2026-03-15",
+          "end_date": "2026-03-17",
+          "time_of_day": null
+        }
+      ]
+    },
+    {
+      "case": 26,
+      "message": "Customer Service session Wed 18 Mar at 18:00 is cancelled.",
+      "today": "2026-03-01",
+      "hard": false,
+      "hard_hint": null,
+      "two_facts": false,
+      "events": [
+        {
+          "event_type": "session_cancelled",
+          "trainer_name": null,
+          "room_name": null,
+          "course_name": "Customer Service",
+          "driver_name": null,
+          "start_date": "2026-03-18",
+          "end_date": "2026-03-18",
+          "time_of_day": "evening"
+        }
+      ]
+    },
+    {
+      "case": 27,
+      "message": "Saman Silva off Sat 21 Mar - Sun 22 Mar.",
+      "today": "2026-03-01",
+      "hard": false,
+      "hard_hint": null,
+      "two_facts": false,
+      "events": [
+        {
+          "event_type": "driver_absent",
+          "trainer_name": null,
+          "room_name": null,
+          "course_name": null,
+          "driver_name": "Saman Silva",
+          "start_date": "2026-03-21",
+          "end_date": "2026-03-22",
+          "time_of_day": null
+        }
+      ]
+    },
+    {
+      "case": 28,
+      "message": "Al Quoz B closed Thu 12 Mar to Sat 14 Mar.",
+      "today": "2026-03-01",
+      "hard": false,
+      "hard_hint": null,
+      "two_facts": false,
+      "events": [
+        {
+          "event_type": "room_closed",
+          "trainer_name": null,
+          "room_name": "Al Quoz Room B",
+          "course_name": null,
+          "driver_name": null,
+          "start_date": "2026-03-12",
+          "end_date": "2026-03-14",
+          "time_of_day": null
+        }
+      ]
+    },
+    {
+      "case": 29,
+      "message": "Anita Rao not available Mon 16 Mar - Tue 17 Mar.",
+      "today": "2026-03-01",
+      "hard": false,
+      "hard_hint": null,
+      "two_facts": false,
+      "events": [
+        {
+          "event_type": "trainer_absent",
+          "trainer_name": "Anita Rao",
+          "room_name": null,
+          "course_name": null,
+          "driver_name": null,
+          "start_date": "2026-03-16",
+          "end_date": "2026-03-17",
+          "time_of_day": null
+        }
+      ]
+    },
+    {
+      "case": 30,
+      "message": "Grace Dsouza out Mon 16 Mar through Wed 18 Mar.",
+      "today": "2026-03-01",
+      "hard": false,
+      "hard_hint": null,
+      "two_facts": false,
+      "events": [
+        {
+          "event_type": "trainer_absent",
+          "trainer_name": "Grace Dsouza",
+          "room_name": null,
+          "course_name": null,
+          "driver_name": null,
+          "start_date": "2026-03-16",
+          "end_date": "2026-03-18",
+          "time_of_day": null
+        }
+      ]
+    },
+    {
+      "case": 31,
+      "message": "Priya Menon out Sat 21 Mar.",
+      "today": "2026-03-01",
+      "hard": false,
+      "hard_hint": null,
+      "two_facts": false,
+      "events": [
+        {
+          "event_type": "trainer_absent",
+          "trainer_name": "Priya Menon",
+          "room_name": null,
+          "course_name": null,
+          "driver_name": null,
+          "start_date": "2026-03-21",
+          "end_date": "2026-03-21",
+          "time_of_day": null
+        }
+      ]
+    },
+    {
+      "case": 32,
+      "message": "Layla Karim off Thu 5 Mar - Fri 6 Mar.",
+      "today": "2026-03-01",
+      "hard": false,
+      "hard_hint": null,
+      "two_facts": false,
+      "events": [
+        {
+          "event_type": "trainer_absent",
+          "trainer_name": "Layla Karim",
+          "room_name": null,
+          "course_name": null,
+          "driver_name": null,
+          "start_date": "2026-03-05",
+          "end_date": "2026-03-06",
+          "time_of_day": null
+        }
+      ]
+    },
+    {
+      "case": 33,
+      "message": "Suman Tamang not available Thu 12 Mar.",
+      "today": "2026-03-01",
+      "hard": false,
+      "hard_hint": null,
+      "two_facts": false,
+      "events": [
+        {
+          "event_type": "driver_absent",
+          "trainer_name": null,
+          "room_name": null,
+          "course_name": null,
+          "driver_name": "Suman Tamang",
+          "start_date": "2026-03-12",
+          "end_date": "2026-03-12",
+          "time_of_day": null
+        }
+      ]
+    },
+    {
+      "case": 34,
+      "message": "Fuel Efficiency 09:00 Thu 12 Mar cancelled.",
+      "today": "2026-03-01",
+      "hard": false,
+      "hard_hint": null,
+      "two_facts": false,
+      "events": [
+        {
+          "event_type": "session_cancelled",
+          "trainer_name": null,
+          "room_name": null,
+          "course_name": "Fuel Efficiency",
+          "driver_name": null,
+          "start_date": "2026-03-12",
+          "end_date": "2026-03-12",
+          "time_of_day": "morning"
+        }
+      ]
+    },
+    {
+      "case": 35,
+      "message": "Fuel Efficiency session at 09:00 cancelled - Thursday next week.",
+      "today": "2026-03-01",
+      "hard": true,
+      "hard_hint": "Do not write the date. Write exactly 'Thursday next week' instead.",
+      "two_facts": false,
+      "events": [
+        {
+          "event_type": "session_cancelled",
+          "trainer_name": null,
+          "room_name": null,
+          "course_name": "Fuel Efficiency",
+          "driver_name": null,
+          "start_date": "2026-03-12",
+          "end_date": "2026-03-12",
+          "time_of_day": "morning"
+        }
+      ]
+    },
+    {
+      "case": 36,
+      "message": "Grace Dsouza away Sat 7 Mar through Sun 8 Mar.",
+      "today": "2026-03-01",
+      "hard": false,
+      "hard_hint": null,
+      "two_facts": false,
+      "events": [
+        {
+          "event_type": "trainer_absent",
+          "trainer_name": "Grace Dsouza",
+          "room_name": null,
+          "course_name": null,
+          "driver_name": null,
+          "start_date": "2026-03-07",
+          "end_date": "2026-03-08",
+          "time_of_day": null
+        }
+      ]
+    },
+    {
+      "case": 37,
+      "message": "First Aid 18:00 Thu 12 Mar cancelled.",
+      "today": "2026-03-01",
+      "hard": false,
+      "hard_hint": null,
+      "two_facts": false,
+      "events": [
+        {
+          "event_type": "session_cancelled",
+          "trainer_name": null,
+          "room_name": null,
+          "course_name": "First Aid",
+          "driver_name": null,
+          "start_date": "2026-03-12",
+          "end_date": "2026-03-12",
+          "time_of_day": "evening"
+        }
+      ]
+    },
+    {
+      "case": 38,
+      "message": "Al Qusais Classroom closed Sun 15 Mar - Tue 17 Mar.",
+      "today": "2026-03-01",
+      "hard": false,
+      "hard_hint": null,
+      "two_facts": false,
+      "events": [
+        {
+          "event_type": "room_closed",
+          "trainer_name": null,
+          "room_name": "Al Qusais Classroom",
+          "course_name": null,
+          "driver_name": null,
+          "start_date": "2026-03-15",
+          "end_date": "2026-03-17",
+          "time_of_day": null
+        }
+      ]
+    },
+    {
+      "case": 39,
+      "message": "Defensive Driving 18:00 Tue 10 Mar cancelled.",
+      "today": "2026-03-01",
+      "hard": false,
+      "hard_hint": null,
+      "two_facts": false,
+      "events": [
+        {
+          "event_type": "session_cancelled",
+          "trainer_name": null,
+          "room_name": null,
+          "course_name": "Defensive Driving",
+          "driver_name": null,
+          "start_date": "2026-03-10",
+          "end_date": "2026-03-10",
+          "time_of_day": "evening"
+        }
+      ]
+    },
+    {
+      "case": 40,
+      "message": "Manoj Varma absent Sat 7 Mar to Sun 8 Mar.",
+      "today": "2026-03-01",
+      "hard": false,
+      "hard_hint": null,
+      "two_facts": false,
+      "events": [
+        {
+          "event_type": "driver_absent",
+          "trainer_name": null,
+          "room_name": null,
+          "course_name": null,
+          "driver_name": "Manoj Varma",
+          "start_date": "2026-03-07",
+          "end_date": "2026-03-08",
+          "time_of_day": null
+        }
+      ]
+    },
+    {
+      "case": 41,
+      "message": "Daniel Joseph absent Fri 20 Mar 2026. EV Handling session Mon 9 Mar 2026 at 14:00 cancelled.",
+      "today": "2026-03-01",
+      "hard": false,
+      "hard_hint": null,
+      "two_facts": true,
+      "events": [
+        {
+          "event_type": "trainer_absent",
+          "trainer_name": "Daniel Joseph",
+          "room_name": null,
+          "course_name": null,
+          "driver_name": null,
+          "start_date": "2026-03-20",
+          "end_date": "2026-03-20",
+          "time_of_day": null
+        },
+        {
+          "event_type": "session_cancelled",
+          "trainer_name": null,
+          "room_name": null,
+          "course_name": "EV Handling",
+          "driver_name": null,
+          "start_date": "2026-03-09",
+          "end_date": "2026-03-09",
+          "time_of_day": "afternoon"
+        }
+      ]
+    },
+    {
+      "case": 42,
+      "message": "Customer Service session Monday next week at 09:00 cancelled.",
+      "today": "2026-03-01",
+      "hard": true,
+      "hard_hint": "Do not write the date. Write exactly 'Monday next week' instead.",
+      "two_facts": false,
+      "events": [
+        {
+          "event_type": "session_cancelled",
+          "trainer_name": null,
+          "room_name": null,
+          "course_name": "Customer Service",
+          "driver_name": null,
+          "start_date": "2026-03-09",
+          "end_date": "2026-03-09",
+          "time_of_day": "morning"
+        }
+      ]
+    },
+    {
+      "case": 43,
+      "message": "Jebel Ali Training Room closed Wed 18 Mar 2026.",
+      "today": "2026-03-01",
+      "hard": false,
+      "hard_hint": null,
+      "two_facts": false,
+      "events": [
+        {
+          "event_type": "room_closed",
+          "trainer_name": null,
+          "room_name": "Jebel Ali Training Room",
+          "course_name": null,
+          "driver_name": null,
+          "start_date": "2026-03-18",
+          "end_date": "2026-03-18",
+          "time_of_day": null
+        }
+      ]
+    },
+    {
+      "case": 44,
+      "message": "Kiran Joshi off Sat 21 Mar 2026-Sun 22 Mar 2026.",
+      "today": "2026-03-01",
+      "hard": false,
+      "hard_hint": null,
+      "two_facts": false,
+      "events": [
+        {
+          "event_type": "driver_absent",
+          "trainer_name": null,
+          "room_name": null,
+          "course_name": null,
+          "driver_name": "Kiran Joshi",
+          "start_date": "2026-03-21",
+          "end_date": "2026-03-22",
+          "time_of_day": null
+        }
+      ]
+    },
+    {
+      "case": 45,
+      "message": "Al Quoz Room B closed Fri 20 Mar 2026.",
+      "today": "2026-03-01",
+      "hard": false,
+      "hard_hint": null,
+      "two_facts": false,
+      "events": [
+        {
+          "event_type": "room_closed",
+          "trainer_name": null,
+          "room_name": "Al Quoz Room B",
+          "course_name": null,
+          "driver_name": null,
+          "start_date": "2026-03-20",
+          "end_date": "2026-03-20",
+          "time_of_day": null
+        }
+      ]
+    },
+    {
+      "case": 46,
+      "message": "Defensive Driving session Tue 10 Mar 2026 at 18:00 cancelled.",
+      "today": "2026-03-01",
+      "hard": false,
+      "hard_hint": null,
+      "two_facts": false,
+      "events": [
+        {
+          "event_type": "session_cancelled",
+          "trainer_name": null,
+          "room_name": null,
+          "course_name": "Defensive Driving",
+          "driver_name": null,
+          "start_date": "2026-03-10",
+          "end_date": "2026-03-10",
+          "time_of_day": "evening"
+        }
+      ]
+    },
+    {
+      "case": 47,
+      "message": "First Aid session Thursday next week at 18:00 cancelled.",
+      "today": "2026-03-01",
+      "hard": true,
+      "hard_hint": "Do not write the date. Write exactly 'Thursday next week' instead.",
+      "two_facts": false,
+      "events": [
+        {
+          "event_type": "session_cancelled",
+          "trainer_name": null,
+          "room_name": null,
+          "course_name": "First Aid",
+          "driver_name": null,
+          "start_date": "2026-03-12",
+          "end_date": "2026-03-12",
+          "time_of_day": "evening"
+        }
+      ]
+    },
+    {
+      "case": 48,
+      "message": "Anita Rao absent Sat 7 Mar 2026; Manoj Varma absent Sun 8 Mar 2026.",
+      "today": "2026-03-01",
+      "hard": false,
+      "hard_hint": null,
+      "two_facts": true,
+      "events": [
+        {
+          "event_type": "trainer_absent",
+          "trainer_name": "Anita Rao",
+          "room_name": null,
+          "course_name": null,
+          "driver_name": null,
+          "start_date": "2026-03-07",
+          "end_date": "2026-03-07",
+          "time_of_day": null
+        },
+        {
+          "event_type": "driver_absent",
+          "trainer_name": null,
+          "room_name": null,
+          "course_name": null,
+          "driver_name": "Manoj Varma",
+          "start_date": "2026-03-08",
+          "end_date": "2026-03-08",
+          "time_of_day": null
+        }
+      ]
+    },
+    {
+      "case": 49,
+      "message": "Sohel Rahman absent Fri 20 Mar 2026-Sat 21 Mar 2026.",
+      "today": "2026-03-01",
+      "hard": false,
+      "hard_hint": null,
+      "two_facts": false,
+      "events": [
+        {
+          "event_type": "driver_absent",
+          "trainer_name": null,
+          "room_name": null,
+          "course_name": null,
+          "driver_name": "Sohel Rahman",
+          "start_date": "2026-03-20",
+          "end_date": "2026-03-21",
+          "time_of_day": null
+        }
+      ]
+    },
+    {
+      "case": 50,
+      "message": "Al Qusais Classroom closed Sat 14 Mar 2026-Sun 15 Mar 2026; Shakil Islam absent Sun 15 Mar 2026-Mon 16 Mar 2026.",
+      "today": "2026-03-01",
+      "hard": false,
+      "hard_hint": null,
+      "two_facts": true,
+      "events": [
+        {
+          "event_type": "room_closed",
+          "trainer_name": null,
+          "room_name": "Al Qusais Classroom",
+          "course_name": null,
+          "driver_name": null,
+          "start_date": "2026-03-14",
+          "end_date": "2026-03-15",
+          "time_of_day": null
+        },
+        {
+          "event_type": "driver_absent",
+          "trainer_name": null,
+          "room_name": null,
+          "course_name": null,
+          "driver_name": "Shakil Islam",
+          "start_date": "2026-03-15",
+          "end_date": "2026-03-16",
+          "time_of_day": null
+        }
+      ]
+    },
+    {
+      "case": 51,
+      "message": "Samir Aziz out Thu 12 Mar through Sat 14 Mar.",
+      "today": "2026-03-01",
+      "hard": false,
+      "hard_hint": null,
+      "two_facts": false,
+      "events": [
+        {
+          "event_type": "trainer_absent",
+          "trainer_name": "Samir Aziz",
+          "room_name": null,
+          "course_name": null,
+          "driver_name": null,
+          "start_date": "2026-03-12",
+          "end_date": "2026-03-14",
+          "time_of_day": null
+        }
+      ]
+    },
+    {
+      "case": 52,
+      "message": "Ahmed Saleh off on Fri 6 Mar.",
+      "today": "2026-03-01",
+      "hard": false,
+      "hard_hint": null,
+      "two_facts": false,
+      "events": [
+        {
+          "event_type": "trainer_absent",
+          "trainer_name": "Ahmed Saleh",
+          "room_name": null,
+          "course_name": null,
+          "driver_name": null,
+          "start_date": "2026-03-06",
+          "end_date": "2026-03-06",
+          "time_of_day": null
+        }
+      ]
+    },
+    {
+      "case": 53,
+      "message": "Danel Joseph not coming Sat 21 Mar.",
+      "today": "2026-03-01",
+      "hard": true,
+      "hard_hint": "Misspell the person's name slightly (one or two letters wrong).",
+      "two_facts": false,
+      "events": [
+        {
+          "event_type": "trainer_absent",
+          "trainer_name": "Daniel Joseph",
+          "room_name": null,
+          "course_name": null,
+          "driver_name": null,
+          "start_date": "2026-03-21",
+          "end_date": "2026-03-21",
+          "time_of_day": null
+        }
+      ]
+    },
+    {
+      "case": 54,
+      "message": "Nadeem Khan away Sat 21 Mar - Sun 22 Mar.",
+      "today": "2026-03-01",
+      "hard": false,
+      "hard_hint": null,
+      "two_facts": false,
+      "events": [
+        {
+          "event_type": "driver_absent",
+          "trainer_name": null,
+          "room_name": null,
+          "course_name": null,
+          "driver_name": "Nadeem Khan",
+          "start_date": "2026-03-21",
+          "end_date": "2026-03-22",
+          "time_of_day": null
+        }
+      ]
+    },
+    {
+      "case": 55,
+      "message": "AQ B closed Fri 13 Mar.",
+      "today": "2026-03-01",
+      "hard": true,
+      "hard_hint": "Refer to the room loosely, by its depot and a short or informal form of its name.",
+      "two_facts": false,
+      "events": [
+        {
+          "event_type": "room_closed",
+          "trainer_name": null,
+          "room_name": "Al Quoz Room B",
+          "course_name": null,
+          "driver_name": null,
+          "start_date": "2026-03-13",
+          "end_date": "2026-03-13",
+          "time_of_day": null
+        }
+      ]
+    },
+    {
+      "case": 56,
+      "message": "EV Handling cancelled Sunday in 3 weeks at 14:00 (afternoon).",
+      "today": "2026-03-01",
+      "hard": true,
+      "hard_hint": "Do not write the date. Write exactly 'Sunday in 3 weeks' instead.",
+      "two_facts": false,
+      "events": [
+        {
+          "event_type": "session_cancelled",
+          "trainer_name": null,
+          "room_name": null,
+          "course_name": "EV Handling",
+          "driver_name": null,
+          "start_date": "2026-03-22",
+          "end_date": "2026-03-22",
+          "time_of_day": "afternoon"
+        }
+      ]
+    },
+    {
+      "case": 57,
+      "message": "Priya Menon off Wed 4 Mar.",
+      "today": "2026-03-01",
+      "hard": false,
+      "hard_hint": null,
+      "two_facts": false,
+      "events": [
+        {
+          "event_type": "trainer_absent",
+          "trainer_name": "Priya Menon",
+          "room_name": null,
+          "course_name": null,
+          "driver_name": null,
+          "start_date": "2026-03-04",
+          "end_date": "2026-03-04",
+          "time_of_day": null
+        }
+      ]
+    },
+    {
+      "case": 58,
+      "message": "Deepak Sharma out Thu 5 Mar; Ahmed Saleh also off Sun 15 Mar.",
+      "today": "2026-03-01",
+      "hard": false,
+      "hard_hint": null,
+      "two_facts": true,
+      "events": [
+        {
+          "event_type": "driver_absent",
+          "trainer_name": null,
+          "room_name": null,
+          "course_name": null,
+          "driver_name": "Deepak Sharma",
+          "start_date": "2026-03-05",
+          "end_date": "2026-03-05",
+          "time_of_day": null
+        },
+        {
+          "event_type": "trainer_absent",
+          "trainer_name": "Ahmed Saleh",
+          "room_name": null,
+          "course_name": null,
+          "driver_name": null,
+          "start_date": "2026-03-15",
+          "end_date": "2026-03-15",
+          "time_of_day": null
+        }
+      ]
+    },
+    {
+      "case": 59,
+      "message": "Al Quoz Room A closed Fri 13 Mar-Sat 14 Mar. Defensive Driving cancelled Tue 10 Mar at 18:00.",
+      "today": "2026-03-01",
+      "hard": false,
+      "hard_hint": null,
+      "two_facts": true,
+      "events": [
+        {
+          "event_type": "room_closed",
+          "trainer_name": null,
+          "room_name": "Al Quoz Room A",
+          "course_name": null,
+          "driver_name": null,
+          "start_date": "2026-03-13",
+          "end_date": "2026-03-14",
+          "time_of_day": null
+        },
+        {
+          "event_type": "session_cancelled",
+          "trainer_name": null,
+          "room_name": null,
+          "course_name": "Defensive Driving",
+          "driver_name": null,
+          "start_date": "2026-03-10",
+          "end_date": "2026-03-10",
+          "time_of_day": "evening"
+        }
+      ]
+    },
+    {
+      "case": 60,
+      "message": "Layla Karim away Sat 7 Mar through Mon 9 Mar.",
+      "today": "2026-03-01",
+      "hard": false,
+      "hard_hint": null,
+      "two_facts": false,
+      "events": [
+        {
+          "event_type": "trainer_absent",
+          "trainer_name": "Layla Karim",
+          "room_name": null,
+          "course_name": null,
+          "driver_name": null,
+          "start_date": "2026-03-07",
+          "end_date": "2026-03-09",
+          "time_of_day": null
+        }
+      ]
+    }
+  ]
+}
