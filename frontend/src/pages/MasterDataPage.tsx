@@ -1,11 +1,33 @@
-import { PlaceholderPage } from '../components/PlaceholderPage'
+import { useState } from 'react'
+import { PageHeader } from '../components/PageHeader'
+import { Tabs } from '../components/ui'
+import { CoursesTab } from './master/CoursesTab'
+import { DriversTab } from './master/DriversTab'
+import { RoomsTab } from './master/RoomsTab'
+import { SessionsTab } from './master/SessionsTab'
+import { TrainersTab } from './master/TrainersTab'
+
+type TabId = 'drivers' | 'trainers' | 'rooms' | 'courses' | 'sessions'
+
+const TABS: { id: TabId; label: string }[] = [
+  { id: 'drivers', label: 'Drivers' },
+  { id: 'trainers', label: 'Trainers' },
+  { id: 'rooms', label: 'Rooms' },
+  { id: 'courses', label: 'Courses' },
+  { id: 'sessions', label: 'Sessions' },
+]
 
 export default function MasterDataPage() {
+  const [tab, setTab] = useState<TabId>('drivers')
   return (
-    <PlaceholderPage
-      title="Master data"
-      description="Drivers, trainers, rooms, depots and courses, with add and edit forms."
-      phase="Phase 3"
-    />
+    <div>
+      <PageHeader title="Master data" description="Drivers, trainers, rooms, courses and sessions. Every change is recorded in the audit log." />
+      <Tabs tabs={TABS} value={tab} onChange={setTab} />
+      {tab === 'drivers' && <DriversTab />}
+      {tab === 'trainers' && <TrainersTab />}
+      {tab === 'rooms' && <RoomsTab />}
+      {tab === 'courses' && <CoursesTab />}
+      {tab === 'sessions' && <SessionsTab />}
+    </div>
   )
 }

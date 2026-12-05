@@ -41,6 +41,8 @@ NIGHT_SHIFT = (time(22, 0), time(6, 0))
 WORK_WEEKDAYS: tuple[int, ...] = (6, 0, 1, 2, 3)
 SLOT_HOURS: tuple[int, ...] = (9, 14, 18)
 SATURDAY = 5
+# A new or changed session or booking must start at least this long after sim now.
+LEAD_TIME_HOURS = 48
 
 # ---- people -------------------------------------------------------------------------------
 
