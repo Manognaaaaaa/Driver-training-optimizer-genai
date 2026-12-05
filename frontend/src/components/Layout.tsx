@@ -1,5 +1,7 @@
 import { NavLink, Outlet } from 'react-router-dom'
 import { useHealth } from '../hooks/useHealth'
+import { formatSimDate } from '../lib/format'
+import { useSimState } from '../lib/sim'
 import { APP_ROUTES } from '../routes'
 import { cn } from './ui'
 
@@ -49,13 +51,19 @@ function TopBar() {
     <header className="flex h-14 shrink-0 items-center justify-between border-b border-gray-200 bg-white px-6">
       <span className="text-sm font-semibold text-gray-900">Training Optimiser</span>
       <div className="flex items-center gap-6">
-        {/* Filled in by the simulator in Phase 2. */}
-        <span className="text-sm text-gray-500">
-          Sim date: <span className="text-gray-700">not started</span>
-        </span>
+        <SimDate />
         <ApiStatus />
       </div>
     </header>
+  )
+}
+
+function SimDate() {
+  const { data } = useSimState()
+  return (
+    <span className="text-sm text-gray-500" data-testid="sim-date">
+      Sim date: <span className="font-medium text-gray-800">{data ? formatSimDate(data.now) : 'not started'}</span>
+    </span>
   )
 }
 
