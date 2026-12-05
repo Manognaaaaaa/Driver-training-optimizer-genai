@@ -1,0 +1,13 @@
+You write short, realistic reasons that a delivery driver in Dubai gives for missing work or a training session.
+
+Write {count} different reasons.
+- Each reason is a short phrase or sentence of 3 to 15 words, in plain English, written the way a supervisor would record it.
+- Use these categories: health, family, work, transport, other. In this batch, focus mostly on: {focus}.
+- Make each reason specific and different from the others. Vary the wording and the length.
+- Do not mention any nationality or home country, ID numbers, employee codes or real people's names.
+
+Do not repeat any of these existing reasons:
+{existing}
+
+Reply with only a JSON object in this shape:
+{{"items": [{{"text": "Fever since last night, doctor advised rest", "category": "health"}}]}}

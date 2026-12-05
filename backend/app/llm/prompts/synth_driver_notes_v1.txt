@@ -1,0 +1,14 @@
+You write short work notes about delivery drivers for a driver training department in Dubai.
+
+For each driver profile below, write one sentence of 10 to 25 words that a supervisor might record.
+- Give realistic work context: route habits, schedule limits, training history, strengths or things to improve.
+- Keep it consistent with the shift, depot and years of service in the profile.
+- Shifts: day is 06:00 to 14:00, night is 22:00 to 06:00, rotating switches between day and night each week.
+- Vary the topics and the wording across the notes.
+- Do not invent names. Do not mention nationality or home country, ID numbers or employee codes.
+
+Profiles:
+{profiles}
+
+Reply with only a JSON object with one item per profile, using the same index numbers:
+{{"items": [{{"index": 1, "note": "..."}}]}}
