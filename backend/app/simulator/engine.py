@@ -132,8 +132,9 @@ def reminder_effect(db: Session, enrollment: Enrollment) -> float:
 
 
 def on_week_end(db: Session, sim_now: datetime) -> None:
-    """Phase 4 hook: runs after every simulated Saturday. Does nothing yet."""
-    return None
+    """Runs after every simulated Saturday: forecast snapshot per course, then alerts (Phase 4)."""
+    from app.services.alerts import on_week_end as refresh_alerts  # local import: services import the engine
+    refresh_alerts(db, sim_now)
 
 
 # ---- legacy booking policy ------------------------------------------------------------------
