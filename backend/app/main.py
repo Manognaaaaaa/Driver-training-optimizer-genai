@@ -10,6 +10,7 @@ from fastapi.responses import JSONResponse
 import app.models  # noqa: F401  (registers every table on Base.metadata)
 from app.database import Base, engine
 from app.routers import health, llm, sim
+from app.services.errors import DomainError
 from app.simulator.clock import SimNotSeededError
 
 ROUTERS = [health.router, llm.router, sim.router]
@@ -37,6 +38,10 @@ def _sim_not_seeded(_request: Request, exc: SimNotSeededError) -> JSONResponse:
     return JSONResponse(status_code=409, content={"detail": str(exc), "code": "sim_not_seeded"})
 
 
+def _domain_error(_request: Request, exc: DomainError) -> JSONResponse:
+    return JSONResponse(status_code=exc.status, content={"detail": exc.detail, "code": exc.code})
+
+
 def create_app(create_tables: bool = True) -> FastAPI:
     """Build the app. Tests pass create_tables=False and use their own in-memory engine."""
     application = FastAPI(
@@ -53,6 +58,7 @@ def create_app(create_tables: bool = True) -> FastAPI:
     )
     application.add_exception_handler(RequestValidationError, _validation_error)
     application.add_exception_handler(SimNotSeededError, _sim_not_seeded)
+    application.add_exception_handler(DomainError, _domain_error)
     for router in ROUTERS:
         application.include_router(router, prefix="/api")
     return application
