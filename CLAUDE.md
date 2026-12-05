@@ -161,7 +161,7 @@ npm run dev                          # http://localhost:5173
 | # | Phase | Status |
 |---|---|---|
 | 0 | Foundation | Done |
-| 1 | LLM layer | Not started |
+| 1 | LLM layer | Done |
 | 2 | Synthetic data + simulator | Not started |
 | 3 | ERP pages | Not started |
 | 4 | Tracking + forecast | Not started |
