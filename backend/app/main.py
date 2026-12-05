@@ -2,14 +2,17 @@
 
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 import app.models  # noqa: F401  (registers every table on Base.metadata)
 from app.database import Base, engine
-from app.routers import health, llm
+from app.routers import health, llm, sim
+from app.simulator.clock import SimNotSeededError
 
-ROUTERS = [health.router, llm.router]
+ROUTERS = [health.router, llm.router, sim.router]
 
 FRONTEND_ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173"]
 
@@ -18,6 +21,20 @@ FRONTEND_ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173"]
 async def lifespan(_app: FastAPI):
     Base.metadata.create_all(engine)
     yield
+
+
+def _validation_error(_request: Request, exc: RequestValidationError) -> JSONResponse:
+    """Validation errors follow the {"detail": str, "code": str} convention."""
+    parts = []
+    for err in exc.errors():
+        field = ".".join(str(p) for p in err.get("loc", ()) if p != "body")
+        parts.append(f"{field}: {err.get('msg')}" if field else str(err.get("msg")))
+    return JSONResponse(status_code=422, content={"detail": "; ".join(parts) or "Invalid request.",
+                                                  "code": "validation_error"})
+
+
+def _sim_not_seeded(_request: Request, exc: SimNotSeededError) -> JSONResponse:
+    return JSONResponse(status_code=409, content={"detail": str(exc), "code": "sim_not_seeded"})
 
 
 def create_app(create_tables: bool = True) -> FastAPI:
@@ -34,6 +51,8 @@ def create_app(create_tables: bool = True) -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
+    application.add_exception_handler(RequestValidationError, _validation_error)
+    application.add_exception_handler(SimNotSeededError, _sim_not_seeded)
     for router in ROUTERS:
         application.include_router(router, prefix="/api")
     return application

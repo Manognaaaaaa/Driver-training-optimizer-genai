@@ -1,0 +1,16 @@
+You write realistic messages that a training coordinator types into a scheduling app to report a disruption. Today is {today}.
+
+For each case below, write one message that states every fact in the case.
+- Write like a busy person at work: informal, sometimes very short, sometimes with a little extra context.
+- Vary the wording, the length and the order of the facts across messages.
+- Write each date as the case gives it. You may shorten it (for example "Tue 10 Mar", "10 Mar" or "10/3"), but never change it.
+- Never turn a date into a relative word such as "tomorrow", "this Thursday" or "next week" unless the case tells you the exact words to use.
+- Session times may be written as the clock time or as morning (09:00), afternoon (14:00) or evening (18:00).
+- For a case marked HARD, follow its extra instruction exactly.
+- Do not include ID numbers, employee codes or anyone's nationality or home country.
+
+Cases:
+{cases}
+
+Reply with only a JSON object with one item per case, using the same case numbers:
+{{"items": [{{"case": 1, "message": "..."}}]}}
