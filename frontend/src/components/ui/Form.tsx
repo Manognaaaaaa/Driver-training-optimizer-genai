@@ -2,8 +2,13 @@ import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from 'react
 import { cn } from './cn'
 
 const control =
-  'block w-full rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-900 shadow-xs ' +
+  'block rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-900 shadow-xs ' +
   'focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 disabled:bg-gray-50 disabled:text-gray-500'
+
+/** Full width unless the caller gives a width class (cn does not merge conflicting classes). */
+function width(className?: string) {
+  return className && /(^|\s)w-/.test(className) ? undefined : 'w-full'
+}
 
 export function Field({ label, hint, children, className }: { label: string; hint?: ReactNode; children: ReactNode; className?: string }) {
   return (
@@ -16,12 +21,12 @@ export function Field({ label, hint, children, className }: { label: string; hin
 }
 
 export function Input({ className, ...rest }: InputHTMLAttributes<HTMLInputElement>) {
-  return <input className={cn(control, className)} {...rest} />
+  return <input className={cn(control, width(className), className)} {...rest} />
 }
 
 export function Select({ className, children, ...rest }: SelectHTMLAttributes<HTMLSelectElement>) {
   return (
-    <select className={cn(control, 'pr-8', className)} {...rest}>
+    <select className={cn(control, 'pr-8', width(className), className)} {...rest}>
       {children}
     </select>
   )
