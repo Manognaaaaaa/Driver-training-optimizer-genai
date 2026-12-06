@@ -315,7 +315,9 @@ def solve(db: Session, alert: Alert, spec: StrategySpec, seed: int = 0, candidat
         m.AddHint(v, int((d, ref) in hint_pairs))
     for ref, v in opened.items():
         m.AddHint(v, int(ref in hint_open))
-    prm.repair_hint = True
+    # No repair_hint: with interleave_search it aborted the process ("heuristics.fixed_search != nullptr")
+    # in about half of the stress runs on seed 42. The hint alone gives the same plans.
+    prm.repair_hint = False
     status = solver.Solve(m)
     name = solver.StatusName(status)
     stats = {"status": name, "objective": solver.ObjectiveValue() if status in (cp_model.OPTIMAL, cp_model.FEASIBLE)
