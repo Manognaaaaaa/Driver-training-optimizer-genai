@@ -166,7 +166,7 @@ npm run dev                          # http://localhost:5173
 | 3 | ERP pages | Done |
 | 4 | Tracking + forecast | Done |
 | 5 | Constraint checker | Done |
-| 6 | Solver | Not started |
+| 6 | Solver | Done |
 | 7 | Strategist agent | Not started |
 | 8 | Disruption parser | Not started |
 | 9 | Ranking + explainer + alerts inbox | Not started |
