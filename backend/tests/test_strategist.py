@@ -119,7 +119,7 @@ def test_happy_path_two_rounds(db, planner):
     assert [x["name"] for x in rounds[1]["replacements"]] == ["Evening push", "Night focus"]
     calls = db.scalars(select(LLMCall).where(LLMCall.related_type == "planner_run",
                                              LLMCall.related_id == run.id)).all()
-    assert len(calls) == 2 and {c.prompt_version for c in calls} == {"strategist_v1", "strategist_refine_v1"}
+    assert len(calls) == 2 and {c.prompt_version for c in calls} == {"strategist_v2", "strategist_refine_v2"}
 
 
 def test_invalid_spec_dropped_and_near_duplicate_flagged(db, planner):

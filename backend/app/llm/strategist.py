@@ -47,7 +47,7 @@ from app.solver.showup import ShowUpModel, build_showup
 from app.solver.specs import EVAL_SPECS
 
 TASK = "strategist"
-ROUND1, ROUND2 = ("strategist", 1), ("strategist_refine", 1)
+ROUND1, ROUND2 = ("strategist", 2), ("strategist_refine", 2)
 TEMPERATURE = 0.8
 MAX_TOKENS = 4000          # Groq counts reasoning tokens against this
 N_SPECS = 5
@@ -136,7 +136,12 @@ class Run:
 
 # ---- LLM calls --------------------------------------------------------------------------------
 
-def _ask(r: Run, which: tuple[str, int], schema, user: dict[str, Any]) -> tuple[Any, dict[str, Any]]:
+REFINE_DIGEST_KEYS = ("course", "target", "attended", "gap", "forecast", "max_useful_gain", "drivers",
+                      "levers_possible")
+
+
+def _ask(r: Run, which: tuple[str, int], schema, user: dict[str, Any],
+         effort: str | None = None) -> tuple[Any, dict[str, Any]]:
     name, version = which
     request = LLMRequest(
         task=TASK,
@@ -145,7 +150,7 @@ def _ask(r: Run, which: tuple[str, int], schema, user: dict[str, Any]) -> tuple[
         response_schema=schema, prompt_version=prompt_version(name, version), temperature=TEMPERATURE,
         max_tokens=MAX_TOKENS, cache_policy="use",
         sample_nonce=f"run:{r.run.id}:{r.run.created_at.isoformat() if r.run.created_at else ''}",
-        related_type="planner_run", related_id=r.run.id,
+        related_type="planner_run", related_id=r.run.id, reasoning_effort=effort,
     )
     r.llm_calls += 1
     try:
@@ -273,9 +278,11 @@ def _round1(r: Run) -> tuple[list[Solved], bool]:
 
 def _round2(r: Run, solved: list[Solved]) -> list[Solved]:
     r.save(stage="refining", round=2, solved=0, total=0)
-    user = {"digest": r.digest, "strategies": [s.spec.model_dump(mode="json") for s in solved],
+    # Round 2 judges results, so it gets the short digest and low reasoning effort (keeps a run near 7,000 tokens).
+    user = {"digest": {k: r.digest[k] for k in REFINE_DIGEST_KEYS},
+            "strategies": [s.spec.model_dump(mode="json", exclude={"rationale"}) for s in solved],
             "results": [_score_row(s) for s in solved]}
-    reply, info = _ask(r, ROUND2, RefineReply, user)
+    reply, info = _ask(r, ROUND2, RefineReply, user, effort="low")
     if reply is None:
         info["kept_round1"] = True
         r.trace["rounds"].append({"round": 2, **info})

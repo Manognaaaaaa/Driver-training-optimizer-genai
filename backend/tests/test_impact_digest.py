@@ -66,3 +66,16 @@ def test_digest_matches_what_the_solver_can_do(world):
         assert set(d["levers_possible"]) == {"fill_free_seats", "move_to_fitting_shift_slot", "add_sessions",
                                              "larger_sessions", "use_evening_slots", "prefer_high_show_up"}
         assert d["reasons"] and all(isinstance(r, str) for r in d["reasons"])
+
+
+def test_levers_that_only_work_with_new_sessions_say_so(world):
+    db = world
+    for alert in active_alerts(db, "all"):
+        d = build_digest(db, alert)
+        levers = d["levers_possible"]
+        for name in ("larger_sessions", "use_evening_slots"):
+            if levers[name]["possible"]:
+                assert levers[name]["needs"] == "add_sessions"
+        move = levers["move_to_fitting_shift_slot"]
+        if move["possible"] and d["drivers"]["movable_into_existing_sessions"] == 0:
+            assert move["needs"] == "add_sessions"

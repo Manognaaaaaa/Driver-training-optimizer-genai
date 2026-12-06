@@ -62,6 +62,7 @@ def build_digest(db: Session, alert: Alert, candidates: Candidates | None = None
     # drivers: not booked (by shift and depot), placeable, and booked into a slot that clashes
     enroll_drivers = {q.driver_id for q in c.pairs if q.kind == "enroll"}
     move_drivers = {q.driver_id for q in c.pairs if q.kind == "move" and q.gain > 0}
+    move_existing = {q.driver_id for q in c.pairs if q.kind == "move" and q.gain > 0 and not isinstance(q.ref, str)}
     by_shift: Counter = Counter()
     by_depot: Counter = Counter()
     booked_clash = 0
@@ -94,8 +95,10 @@ def build_digest(db: Session, alert: Alert, candidates: Candidates | None = None
         show_by_slot[shift] = {f"{h:02d}:00": _r(sum(slot_rate(w, h) for w in worked) / len(worked))
                                for h in (14, 18)}
 
-    def lever(ok: bool, why: str) -> dict[str, Any]:
-        return {"possible": True} if ok else {"possible": False, "why": why}
+    def lever(ok: bool, why: str, needs: str | None = None) -> dict[str, Any]:
+        if not ok:
+            return {"possible": False, "why": why}
+        return {"possible": True, "needs": needs} if needs else {"possible": True}
 
     if not existing_fill:
         fill_why = "no existing session in the planning window has a free seat"
@@ -132,7 +135,8 @@ def build_digest(db: Session, alert: Alert, candidates: Candidates | None = None
             "by_shift": dict(sorted(by_shift.items())),
             "by_depot": dict(sorted(by_depot.items())),
             "booked_in_clashing_slot": booked_clash,
-            "movable_to_better_slot": len(move_drivers),
+            "movable_into_existing_sessions": len(move_existing),
+            "movable_only_into_new_sessions": len(move_drivers - move_existing),
         },
         "show_up": {
             "course_rate": _r(base.show),
@@ -151,10 +155,11 @@ def build_digest(db: Session, alert: Alert, candidates: Candidates | None = None
         },
         "levers_possible": {
             "fill_free_seats": lever(bool(fillable), fill_why),
-            "move_to_fitting_shift_slot": lever(bool(move_drivers), "no booked driver gains from a move"),
+            "move_to_fitting_shift_slot": lever(bool(move_drivers), "no booked driver gains from a move",
+                                                None if move_existing else "add_sessions"),
             "add_sessions": lever(bool(c.new), "no free trainer and room at a slot with 4 or more drivers"),
-            "larger_sessions": lever(larger, "no room is larger than the default session size"),
-            "use_evening_slots": lever(evening_new > 0, "no free evening slot"),
+            "larger_sessions": lever(larger, "no room is larger than the default session size", "add_sessions"),
+            "use_evening_slots": lever(evening_new > 0, "no free evening slot", "add_sessions"),
             "prefer_high_show_up": lever(True, ""),
         },
     }
