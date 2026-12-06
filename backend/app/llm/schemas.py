@@ -3,7 +3,7 @@
 Later phases add their schemas here (strategy specs, parsed disruptions, alert text, ...).
 """
 
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field, model_validator
 
@@ -101,3 +101,16 @@ class StrategySpec(BaseModel):
         if len(set(self.priority)) != len(self.priority):
             raise ValueError("priority must not repeat")
         return self
+
+
+# ---- strategist replies (Phase 7) ------------------------------------------------------------
+# Specs arrive as loose dicts so one bad spec never fails the whole call: each one is validated
+# with StrategySpec on its own, and invalid ones are stored and dropped.
+
+class StrategiesReply(BaseModel):
+    strategies: list[dict[str, Any]] = Field(min_length=1, max_length=10)
+
+
+class RefineReply(BaseModel):
+    keep: list[str] = Field(default_factory=list, max_length=10)
+    replace: list[dict[str, Any]] = Field(default_factory=list, max_length=10)

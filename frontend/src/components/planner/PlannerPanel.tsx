@@ -1,0 +1,101 @@
+import { useState } from 'react'
+import { formatMs, formatNumber } from '../../lib/format'
+import { isRunning, progressText, useAlertRuns, usePlannerRun, useStartRun, type PlannerRun } from '../../lib/planner'
+import type { Alert } from '../../lib/tracking'
+import { Badge, Button, Card, CardBody, CardHeader, ErrorState, LoadingState } from '../ui'
+import { PlanSummary, StrategyCard } from './StrategyCard'
+
+const PLANNABLE = ['open', 'rejected', 'no_valid_plans', 'plans_ready']
+
+export function PlannerPanel({ alert }: { alert: Alert }) {
+  const runs = useAlertRuns(alert.id)
+  const [started, setStarted] = useState<number | null>(null)
+  const runId = started ?? runs.data?.[0]?.id ?? null    // the run just started, else the latest one
+  const run = usePlannerRun(runId)
+  const start = useStartRun(alert.id)
+
+  const busy = start.isPending || isRunning(run.data) || alert.status === 'planning'
+  const canStart = PLANNABLE.includes(alert.status) && !busy
+
+  return (
+    <Card>
+      <CardHeader
+        title="Plans"
+        description="The AI suggests five different strategies, an exact solver turns each into a schedule change, and every change is checked against the booking rules. The AI then sees the results and improves its strategies once."
+        actions={
+          <Button disabled={!canStart} onClick={() => start.mutate(undefined, { onSuccess: (r) => setStarted(r.id) })}>
+            {busy ? 'Generating...' : runId ? 'Generate again' : 'Generate plans'}
+          </Button>
+        }
+      />
+      <CardBody className="space-y-4">
+        {start.isError && <ErrorState title="Could not start" message={start.error.message} />}
+        {!PLANNABLE.includes(alert.status) && alert.status !== 'planning' && (
+          <p className="text-sm text-gray-500">Plans cannot be generated for an alert that is {alert.status.replace(/_/g, ' ')}.</p>
+        )}
+        {runId === null ? (
+          runs.isPending ? <LoadingState message="Loading earlier runs..." /> : <p className="text-sm text-gray-500">No plans yet for this alert.</p>
+        ) : run.isPending ? (
+          <LoadingState message="Loading the run..." />
+        ) : run.isError ? (
+          <ErrorState title="Could not load the run" message={run.error.message} onRetry={() => run.refetch()} />
+        ) : (
+          <RunView run={run.data} />
+        )}
+      </CardBody>
+    </Card>
+  )
+}
+
+function RunView({ run }: { run: PlannerRun }) {
+  if (isRunning(run)) {
+    const p = run.progress
+    const pct = p.total ? Math.round(((p.solved ?? 0) / p.total) * 100) : 0
+    return (
+      <div className="space-y-2" aria-live="polite">
+        <p className="text-sm text-gray-700">{progressText(run)}</p>
+        <div className="h-2 rounded bg-gray-100"><div className="h-2 rounded bg-indigo-500 transition-all" style={{ width: `${pct}%` }} /></div>
+      </div>
+    )
+  }
+  if (run.status === 'failed') {
+    return <ErrorState title="Plan generation failed" message={run.error ?? 'Something went wrong.'} />
+  }
+  const fallback = run.trace.some((t) => t.fallback)
+  const providers = [...new Set(run.trace.map((t) => t.provider).filter(Boolean))].join(', ')
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center gap-2 text-sm text-gray-600">
+        <Badge tone={run.n_plans_valid > 0 ? 'success' : 'warning'}>{run.n_plans_valid} valid plan{run.n_plans_valid === 1 ? '' : 's'}</Badge>
+        <span>{run.llm_calls} AI call{run.llm_calls === 1 ? '' : 's'}</span>
+        <span>{formatNumber(run.total_tokens)} tokens</span>
+        {run.duration_ms !== null && <span>{formatMs(run.duration_ms)}</span>}
+        {providers && <span>by {providers}</span>}
+        {fallback && <Badge tone="warning">AI unavailable: built-in strategies used</Badge>}
+      </div>
+      {run.outcome?.status === 'no_valid_plans' && (
+        <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">No valid plans. {run.outcome.reason}</p>
+      )}
+      {run.trace.find((t) => t.round === 2 && t.error) && (
+        <p className="text-sm text-gray-500">The AI could not improve the strategies this time, so the first round stands.</p>
+      )}
+      {run.rounds.map((g) => (
+        <section key={g.round} className="space-y-3">
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+            {g.round === 1 ? 'Round 1: first strategies' : 'Round 2: replacements after seeing the results'}
+          </h3>
+          <div className="grid gap-3 lg:grid-cols-2">
+            {g.specs.map((s) => <StrategyCard key={s.id} s={s} round={g.round} />)}
+          </div>
+        </section>
+      ))}
+      {run.greedy && (
+        <section className="space-y-2">
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-500">Simple fill (for comparison)</h3>
+          <p className="text-sm text-gray-600">Fills free seats with the drivers most likely to attend, then opens up to 2 sessions. No AI.</p>
+          <PlanSummary plan={run.greedy} />
+        </section>
+      )}
+    </div>
+  )
+}

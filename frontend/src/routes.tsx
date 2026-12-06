@@ -1,4 +1,5 @@
 import type { ComponentType } from 'react'
+import AlertDetailPage from './pages/AlertDetailPage'
 import AlertsPage from './pages/AlertsPage'
 import AuditLogPage from './pages/AuditLogPage'
 import CalendarPage from './pages/CalendarPage'
@@ -28,6 +29,7 @@ export const APP_ROUTES: AppRoute[] = [
   { path: '/master-data', label: 'Master data', Component: MasterDataPage },
   { path: '/calendar', label: 'Calendar', Component: CalendarPage },
   { path: '/alerts', label: 'Alerts', Component: AlertsPage },
+  { path: '/alerts/:id', label: 'Alert', Component: AlertDetailPage, hidden: true },
   { path: '/disruptions', label: 'Disruptions', Component: DisruptionsPage },
   { path: '/reminders', label: 'Reminders', Component: RemindersPage },
   { path: '/fairness', label: 'Fairness', Component: FairnessPage },
