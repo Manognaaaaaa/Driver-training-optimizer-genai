@@ -8,15 +8,16 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 import app.models  # noqa: F401  (registers every table on Base.metadata)
-from app.database import Base, engine, ensure_columns
+from app.database import Base, SessionLocal, engine, ensure_columns
+from app.services.planner_runs import fail_stale_runs
 from app.routers import (alerts, calendar, constraints, courses, depots, drivers, enrollments, health, llm, rooms,
-                         sessions, sim, solver, tracking, trainers)
+                         planner, sessions, sim, solver, tracking, trainers)
 from app.services.errors import DomainError
 from app.simulator.clock import SimNotSeededError
 
 ROUTERS = [health.router, llm.router, sim.router, depots.router, drivers.router, trainers.router, rooms.router,
            courses.router, sessions.router, enrollments.router, calendar.router,
-           tracking.router, alerts.router, constraints.router, solver.router]
+           tracking.router, alerts.router, constraints.router, solver.router, planner.router]
 
 FRONTEND_ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173"]
 
@@ -25,6 +26,8 @@ FRONTEND_ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173"]
 async def lifespan(_app: FastAPI):
     Base.metadata.create_all(engine)
     ensure_columns(engine)
+    with SessionLocal() as db:
+        fail_stale_runs(db)
     yield
 
 
