@@ -239,3 +239,12 @@ def test_execute_run_failure_releases_the_alert(db, engine, planner):
 def test_llm_error_kinds_do_not_break_the_run(db, planner):
     fake, run, alert = planner["start"]({"strategist": [LLMError("http_error", "down"), LLMError("http_error", "down")]})
     assert all(s.source == "fallback" for s in specs_of(db, run)) and alert.status == "plans_ready"
+
+
+def test_spec_text_is_cleaned_to_plain_punctuation(db, planner):
+    odd = [dict(s) for s in FIVE]
+    odd[0] = dict(odd[0], name="Shift‑fit “moves”", rationale="Fit‑first — then add.")
+    fake, run, _ = planner["start"]({"strategist": [{"strategies": odd}, refine(["Shift-fit \"moves\""], [])]})
+    first = specs_of(db, run, 1)[0]
+    assert first.spec["name"] == 'Shift-fit "moves"' and first.spec["rationale"] == "Fit-first - then add."
+    assert first.status == "kept"

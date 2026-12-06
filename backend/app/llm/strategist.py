@@ -38,6 +38,7 @@ from app.models import StrategySpec as SpecRow
 from app.services import audit
 from app.services.common import sim_now
 from app.services.impact_digest import build_digest
+from app.simulator.llm_text import clean_text
 from app.solver.candidates import Candidates, build_candidates
 from app.solver.cp_model import solve
 from app.solver.greedy import greedy
@@ -165,6 +166,9 @@ def _ask(r: Run, which: tuple[str, int], schema, user: dict[str, Any]) -> tuple[
 def _store_spec(r: Run, round_no: int, index: int, raw: dict[str, Any], source: str) -> tuple[SpecRow, Spec | None]:
     """Validate one spec dict and store it. Returns the row and the spec (None if invalid)."""
     data = {k: v for k, v in raw.items() if k not in ("reason", "replaces")}
+    for key in ("name", "rationale"):          # models like non-breaking hyphens and curly quotes
+        if isinstance(data.get(key), str):
+            data[key] = clean_text(data[key])
     try:
         spec = Spec.model_validate(data)
     except ValidationError as exc:
@@ -175,7 +179,8 @@ def _store_spec(r: Run, round_no: int, index: int, raw: dict[str, Any], source: 
         return row, None
     spec = spec.model_copy(update={"name": r.unique_name(spec.name)})
     row = SpecRow(run_id=r.run.id, round=round_no, index=index, spec=spec.model_dump(mode="json"), is_valid=True,
-                  is_duplicate=False, source=source, status="active", note=raw.get("reason") or None)
+                  is_duplicate=False, source=source, status="active",
+                  note=clean_text(str(raw["reason"]))[:300] if raw.get("reason") else None)
     r.db.add(row)
     r.db.flush()
     return row, spec
