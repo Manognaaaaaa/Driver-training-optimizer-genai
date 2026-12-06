@@ -20,6 +20,7 @@ DISRUPTION_SOURCES = ("simulator", "typed")
 DISRUPTION_STATUSES = ("parsed", "needs_confirmation", "applied", "rejected", "failed")
 PLANNER_RUN_STATUSES = ("queued", "running", "done", "failed")
 SPEC_SOURCES = ("llm", "fallback")
+SPEC_STATUSES = ("active", "kept", "replaced", "dropped", "invalid", "duplicate")
 PLAN_SOURCES = ("solver", "greedy")
 PLAN_STATUSES = ("proposed", "approved", "rejected", "superseded")
 REMINDER_GROUPS = ("treatment", "control")
@@ -93,6 +94,8 @@ class PlannerRun(Base):
     total_tokens: Mapped[int] = mapped_column(Integer, default=0)
     duration_ms: Mapped[int | None] = mapped_column(Integer, default=None)
     error: Mapped[str | None] = mapped_column(Text, default=None)
+    # Phase 7: trace per round (LLM call, tokens, kept or replaced and why) and live progress.
+    details: Mapped[dict[str, Any] | None] = mapped_column(JSON, default=dict)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=wall_clock_now)
 
 
@@ -108,6 +111,10 @@ class StrategySpec(Base):
     is_valid: Mapped[bool] = mapped_column(Boolean, default=False)
     is_duplicate: Mapped[bool] = mapped_column(Boolean, default=False)
     source: Mapped[str] = mapped_column(String(20), default="llm")
+    # Phase 7: active | kept | replaced | dropped | invalid | duplicate, and why (validation error or
+    # the strategist's reason for a replacement).
+    status: Mapped[str | None] = mapped_column(String(20), default="active")
+    note: Mapped[str | None] = mapped_column(Text, default=None)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=wall_clock_now)
 
 

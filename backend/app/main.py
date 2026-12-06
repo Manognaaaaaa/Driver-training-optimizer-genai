@@ -8,7 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 import app.models  # noqa: F401  (registers every table on Base.metadata)
-from app.database import Base, engine
+from app.database import Base, engine, ensure_columns
 from app.routers import (alerts, calendar, constraints, courses, depots, drivers, enrollments, health, llm, rooms,
                          sessions, sim, solver, tracking, trainers)
 from app.services.errors import DomainError
@@ -24,6 +24,7 @@ FRONTEND_ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173"]
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     Base.metadata.create_all(engine)
+    ensure_columns(engine)
     yield
 
 
