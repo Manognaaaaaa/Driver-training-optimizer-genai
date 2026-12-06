@@ -1,12 +1,11 @@
 import { Link, useSearchParams } from 'react-router-dom'
 import { PageHeader } from '../components/PageHeader'
+import { AlertFacts } from '../components/tracking/AlertFacts'
 import { AlertStatusBadge, RiskBadge, ShortfallLabel } from '../components/tracking/Badges'
 import { Badge, Card, CardBody, Drawer, ErrorState, LoadingState, Pagination, Select, Table, TBody, TD, TH, THead, TR } from '../components/ui'
-import { formatDate, formatPercent } from '../lib/format'
-import { reasonText } from '../lib/reasons'
-import { ALERT_STATUS_LABELS, RISK_LABELS, SHORTFALL_HELP } from '../lib/risk'
+import { formatDate } from '../lib/format'
+import { ALERT_STATUS_LABELS, RISK_LABELS } from '../lib/risk'
 import { useAlert, useAlerts, type Alert } from '../lib/tracking'
-import { Facts, Section } from './master/shared'
 
 const PAGE_SIZE = 20
 
@@ -110,38 +109,13 @@ function AlertDrawer({ id, onClose }: { id: number | null; onClose: () => void }
 }
 
 function AlertBody({ a }: { a: Alert }) {
-  const d = a.details
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center gap-2">
-        <RiskBadge level={a.risk_level} />
-        <AlertStatusBadge status={a.status} />
-        {a.stale && <Badge tone="warning">Numbers changed</Badge>}
+      <AlertFacts a={a} />
+      <div className="flex flex-wrap gap-4 text-sm">
+        <Link to={`/alerts/${a.id}`} className="font-medium text-indigo-600 hover:underline">Open planning</Link>
+        <Link to={`/courses/${a.course_id}`} className="text-indigo-600 hover:underline">Open the course</Link>
       </div>
-      <Facts
-        items={[
-          ['Main problem', <ShortfallLabel key="s" type={a.shortfall_type} />],
-          ['Completed', `${d.attended ?? '-'} of ${d.target ?? '-'}`],
-          ['Forecast for 31 Dec', d.projected !== undefined ? `${Math.round(d.projected)} (${Math.round(d.low ?? 0)} to ${Math.round(d.high ?? 0)})` : '-'],
-          ['Chance to hit target', d.p_hit !== undefined ? formatPercent(d.p_hit) : '-'],
-          ['Opened', formatDate(a.opened_at)],
-          ['Last updated', formatDate(a.updated_at)],
-          ...(a.resolved_at ? [['Resolved', formatDate(a.resolved_at)] as [string, string]] : []),
-        ]}
-      />
-      <p className="text-sm text-gray-600">{SHORTFALL_HELP[a.shortfall_type]}</p>
-      {a.stale && d.latest && (
-        <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
-          Since planning started, the forecast moved to {Math.round(d.latest.projected)} completions ({RISK_LABELS[d.latest.risk_level].toLowerCase()}).
-        </p>
-      )}
-      <Section title="Why">
-        <ul className="list-disc space-y-1 pl-5 text-sm text-gray-700">
-          {(d.reasons ?? []).map((r, i) => <li key={i}>{reasonText(r)}</li>)}
-        </ul>
-      </Section>
-      <p className="text-sm text-gray-500">Planning options for this alert arrive in a later phase.</p>
-      <Link to={`/courses/${a.course_id}`} className="text-sm text-indigo-600 hover:underline">Open the course</Link>
     </div>
   )
 }
