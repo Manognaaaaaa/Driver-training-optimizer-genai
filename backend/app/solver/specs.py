@@ -20,10 +20,11 @@ FILL_SEATS = _spec(
     ["high_show_up_first", "earliest_session_first"], rationale="Use seats that already exist before adding any.")
 
 FIT_SHIFTS = _spec(
-    "Move to fitting slots", ["move_to_fitting_shift_slot", "fill_free_seats"],
-    {"gap_closed": 0.5, "p_hit": 0.2, "changes": 0.2, "trainer_load": 0.0, "fairness": 0.1},
-    {"max_new_sessions": 0, "max_moves_per_driver": 1, "max_group_share": 1.0},
-    ["high_show_up_first"], rationale="Move drivers out of sessions that clash with their shift.")
+    "Move to fitting slots", ["move_to_fitting_shift_slot", "fill_free_seats", "add_sessions"],
+    {"gap_closed": 0.5, "p_hit": 0.2, "changes": 0.2, "trainer_load": 0.1, "fairness": 0.0},
+    {"max_new_sessions": 2, "max_moves_per_driver": 1, "max_group_share": 1.0},
+    ["high_show_up_first"],
+    rationale="Move drivers out of sessions that clash with their shift, adding up to 2 sessions to move them to.")
 
 ADD_SESSIONS = _spec(
     "Add sessions", ["add_sessions", "fill_free_seats"],
