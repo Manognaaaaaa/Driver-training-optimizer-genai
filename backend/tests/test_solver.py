@@ -196,3 +196,22 @@ def test_the_solver_writes_nothing(db, world):
     assert not db.new and not db.dirty and not db.deleted
     db.commit()
     assert {t.name: db.scalar(select(func.count()).select_from(t)) for t in Base.metadata.sorted_tables} == before
+
+
+def test_greedy_is_valid_and_simple(db, world):
+    from app.solver.greedy import greedy
+    g = greedy(db, world["alert"], now=NOW)
+    assert g.status == "ok" and g.check.is_valid, g.check.violations
+    k = kinds(g.plan)
+    assert k["MoveDriver"] == 0 and k["AddSession"] <= 2 and k["EnrollDriver"] >= 4
+    final_state(db, g.plan)
+    assert abs(g.solver_gain - score_plan(db, world["alert"], g.plan, NOW).expected_gain) <= 0.05
+    assert greedy(db, world["alert"], now=NOW).plan == g.plan
+
+
+def test_solver_beats_or_matches_greedy(db, world):
+    from app.solver.greedy import greedy
+    from app.solver.specs import GAP_FOCUS
+    s = solve(db, world["alert"], GAP_FOCUS, seed=1, now=NOW)
+    g = greedy(db, world["alert"], now=NOW)
+    assert s.scores["expected_gain"] >= g.scores["expected_gain"] - 1e-6
