@@ -1,11 +1,143 @@
-import { PlaceholderPage } from '../components/PlaceholderPage'
+import { useState, type FormEvent } from 'react'
+import { DisruptionCard } from '../components/disruptions/DisruptionCard'
+import { ManualForm } from '../components/disruptions/ManualForm'
+import { PageHeader } from '../components/PageHeader'
+import {
+  Badge, Button, Card, CardBody, CardHeader, ErrorState, LoadingState, Pagination, Select, Table, TBody, TD, TH, THead,
+  TR, Tabs,
+} from '../components/ui'
+import {
+  STATUS_INFO, disruptionSummary, sourceLabel, useDisruptions, useParse, type Disruption, type DisruptionStatus,
+} from '../lib/disruptions'
+import { formatDateTime } from '../lib/format'
+
+type Tab = 'describe' | 'manual'
+const PAGE_SIZE = 15
+const EXAMPLES = ['Ahmed is off sick from next Sunday to Wednesday', 'Quoz A room is closed this Thursday',
+  'Cancel the First Aid session next Monday at 09:00']
 
 export default function DisruptionsPage() {
+  const [tab, setTab] = useState<Tab>('describe')
+  const [current, setCurrent] = useState<Disruption | null>(null)
+
   return (
-    <PlaceholderPage
-      title="Disruptions"
-      description="Type a disruption in plain English, check what was understood, and see its effect."
-      phase="Phase 8"
-    />
+    <div className="space-y-6">
+      <PageHeader
+        title="Disruptions"
+        description="Tell the app what happened in plain English. The AI reads it, the app finds the trainer, room, session or driver and shows what would change. Nothing changes until you confirm."
+      />
+      <Card>
+        <CardBody>
+          <Tabs<Tab>
+            tabs={[{ id: 'describe', label: 'Describe what happened' }, { id: 'manual', label: 'Manual form' }]}
+            value={tab}
+            onChange={setTab}
+          />
+          {tab === 'describe' ? <DescribeBox onParsed={setCurrent} /> : <ManualForm onCreated={setCurrent} />}
+        </CardBody>
+      </Card>
+      {current && (
+        <DisruptionCard key={current.id} d={current} onChange={setCurrent} onUseManual={() => setTab('manual')} />
+      )}
+      <History onOpen={setCurrent} />
+    </div>
+  )
+}
+
+function DescribeBox({ onParsed }: { onParsed: (d: Disruption) => void }) {
+  const [text, setText] = useState('')
+  const parse = useParse()
+  const submit = (e: FormEvent) => {
+    e.preventDefault()
+    if (text.trim()) parse.mutate(text.trim(), { onSuccess: onParsed })
+  }
+  return (
+    <form className="space-y-3" onSubmit={submit}>
+      <label className="block space-y-1">
+        <span className="text-xs font-medium text-gray-700">Message</span>
+        <textarea
+          className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-xs focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+          rows={3}
+          maxLength={2000}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          placeholder="For example: Ahmed is off sick from next Sunday to Wednesday"
+        />
+      </label>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button type="submit" disabled={!text.trim() || parse.isPending}>{parse.isPending ? 'Reading...' : 'Read message'}</Button>
+        <span className="text-xs text-gray-500">Try:</span>
+        {EXAMPLES.map((x) => (
+          <button key={x} type="button" className="text-xs text-indigo-600 hover:underline" onClick={() => setText(x)}>{x}</button>
+        ))}
+      </div>
+      {parse.isError && <ErrorState title="Could not read the message" message={parse.error.message} />}
+    </form>
+  )
+}
+
+function History({ onOpen }: { onOpen: (d: Disruption) => void }) {
+  const [status, setStatus] = useState('')
+  const [source, setSource] = useState('')
+  const [offset, setOffset] = useState(0)
+  const { data, isPending, isError, error, refetch } = useDisruptions({
+    status: status || undefined, source: source || undefined, limit: PAGE_SIZE, offset,
+  })
+  return (
+    <Card>
+      <CardHeader
+        title="History"
+        description="Typed messages, manual entries and the disruptions the simulator creates. Click a row that needs checking to open it."
+        actions={
+          <div className="flex gap-2">
+            <Select className="w-44" aria-label="Status" value={status} onChange={(e) => { setStatus(e.target.value); setOffset(0) }}>
+              <option value="">Any status</option>
+              {(Object.keys(STATUS_INFO) as DisruptionStatus[]).map((s) => <option key={s} value={s}>{STATUS_INFO[s].label}</option>)}
+            </Select>
+            <Select className="w-36" aria-label="Source" value={source} onChange={(e) => { setSource(e.target.value); setOffset(0) }}>
+              <option value="">Any source</option>
+              <option value="typed">Typed or manual</option>
+              <option value="simulator">Simulator</option>
+            </Select>
+          </div>
+        }
+      />
+      <CardBody className="p-0">
+        {isPending ? (
+          <LoadingState message="Loading disruptions..." />
+        ) : isError ? (
+          <ErrorState title="Could not load disruptions" message={error.message} onRetry={() => refetch()} />
+        ) : (
+          <>
+            <Table>
+              <THead>
+                <tr><TH>Reported</TH><TH>Source</TH><TH>What happened</TH><TH>Status</TH></tr>
+              </THead>
+              <TBody>
+                {data.items.map((d) => {
+                  const info = STATUS_INFO[d.status]
+                  const open = d.status === 'parsed' || d.status === 'needs_confirmation' || d.source === 'typed'
+                  return (
+                    <TR key={d.id} className={open ? 'cursor-pointer' : undefined} onClick={open ? () => onOpen(d) : undefined}>
+                      <TD className="whitespace-nowrap">{d.sim_time ? formatDateTime(d.sim_time) : '-'}</TD>
+                      <TD>{sourceLabel(d)}</TD>
+                      <TD className="max-w-xl">
+                        {d.raw_text && <p className="text-xs text-gray-500">"{d.raw_text}"</p>}
+                        <p>{disruptionSummary(d)}</p>
+                      </TD>
+                      <TD><Badge tone={info.tone}>{info.label}</Badge></TD>
+                    </TR>
+                  )
+                })}
+              </TBody>
+            </Table>
+            {data.items.length === 0 && <p className="py-6 text-center text-sm text-gray-500">No disruptions yet.</p>}
+            <div className="px-4 pb-3">
+              <Pagination total={data.total} limit={PAGE_SIZE} offset={offset} onChange={setOffset} />
+            </div>
+          </>
+        )}
+      </CardBody>
+    </Card>
   )
 }

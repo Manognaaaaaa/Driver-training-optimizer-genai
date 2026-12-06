@@ -353,7 +353,7 @@ def resolve_event(db: Session, ev: EventInput, index: int, now: datetime) -> Res
     return r
 
 
-def _plural(n: int, word: str) -> str:
+def plural(n: int, word: str) -> str:
     return f"{n} {word}{'' if n == 1 else 's'}"
 
 
@@ -361,20 +361,20 @@ def _texts(r: Resolved, name: str, span: str) -> tuple[str, str]:
     e = r.input.event_type
     n, b = len(r.sessions), r.bookings
     if e == "trainer_absent":
-        return (f"Trainer: {name}, off {span}, {_plural(n, 'session')} affected, {_plural(b, 'booking')}",
-                f"Cancels {_plural(n, 'session')} and {_plural(b, 'booking')}. {name} cannot be given new "
+        return (f"Trainer: {name}, off {span}, {plural(n, 'session')} affected, {plural(b, 'booking')}",
+                f"Cancels {plural(n, 'session')} and {plural(b, 'booking')}. {name} cannot be given new "
                 f"sessions {span}.")
     if e == "room_closed":
-        return (f"Room: {name}, closed {span}, {_plural(n, 'session')} affected, {_plural(b, 'booking')}",
-                f"Cancels {_plural(n, 'session')} and {_plural(b, 'booking')}. {name} cannot be used for new "
+        return (f"Room: {name}, closed {span}, {plural(n, 'session')} affected, {plural(b, 'booking')}",
+                f"Cancels {plural(n, 'session')} and {plural(b, 'booking')}. {name} cannot be used for new "
                 f"sessions {span}.")
     if e == "driver_absent":
-        return (f"Driver: {name}, away {span}, {_plural(b, 'booking')} affected",
-                f"Records the absence and cancels {_plural(b, 'booking')}.")
+        return (f"Driver: {name}, away {span}, {plural(b, 'booking')} affected",
+                f"Records the absence and cancels {plural(b, 'booking')}.")
     if r.sessions:
         labels = "; ".join(s["label"] for s in r.sessions)
-        return (f"Session: {labels}, {_plural(b, 'booking')}",
-                f"Cancels {_plural(n, 'session')} and {_plural(b, 'booking')}.")
+        return (f"Session: {labels}, {plural(b, 'booking')}",
+                f"Cancels {plural(n, 'session')} and {plural(b, 'booking')}.")
     return (f"Session: {name}, {span}", "")
 
 

@@ -239,7 +239,7 @@ def _record_disruption(db: Session, now: datetime, event_type: str, payload: dic
                       session_ids=[s.id for s in sessions], **(owner or {}))
     result = apply_events(db, event, [item], actor="simulator", recompute=False)
     event.resolution = {"cancelled_sessions": result.cancelled_sessions,
-                        "cancelled_bookings": result.cancelled_bookings}
+                        "cancelled_bookings": result.cancelled_bookings, "sim_time": now.isoformat(timespec="minutes")}
 
 
 def _sample_disruptions(db: Session, seed: int, day: date, now: datetime) -> int:

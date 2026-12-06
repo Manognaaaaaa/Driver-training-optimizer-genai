@@ -31,7 +31,7 @@ from app.services.common import sim_now
 from app.services.disruption_apply import apply_events
 from app.services.errors import DomainError, conflict, not_found
 from app.services.planner_runs import ensure_no_active_run
-from app.services.resolver import READY, EventInput, Resolved, overall_status, resolve, span_text
+from app.services.resolver import READY, EventInput, Resolved, overall_status, plural, resolve, span_text
 
 PENDING = ("parsed", "needs_confirmation")
 LLMCall = Callable[[LLMRequest], LLMResult]
@@ -72,8 +72,8 @@ def _simulator_events(row: DisruptionEvent) -> list[dict[str, Any]]:
         out.append({"index": i, "event_type": e.get("event_type"), "status": "resolved", "summary": kind,
                     "n_sessions": res.get("cancelled_sessions", 0), "n_bookings": res.get("cancelled_bookings", 0),
                     "sessions": [], "session_candidates": [], "warnings": [], "match": None, "entity": None,
-                    "effect": f"Cancelled {res.get('cancelled_sessions', 0)} sessions and "
-                              f"{res.get('cancelled_bookings', 0)} bookings.",
+                    "effect": f"Cancelled {plural(res.get('cancelled_sessions', 0), 'session')} and "
+                              f"{plural(res.get('cancelled_bookings', 0), 'booking')}.",
                     "start_date": first or None, "end_date": last or None, "message": None})
     return out
 
