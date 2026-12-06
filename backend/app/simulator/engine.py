@@ -37,6 +37,7 @@ from app.models import (
     TrainingSession,
 )
 from app.simulator import rules
+from app.services.disruption_apply import ApplyEvent, apply_events
 from app.simulator.clock import get_sim_state, set_sim_now
 
 GENERATED_DIR = BACKEND_DIR / "data" / "generated"
@@ -224,27 +225,21 @@ class AdvanceResult:
     weeks_ended: list[date] = field(default_factory=list)
 
 
-def _cancel_sessions(db: Session, sessions: list[TrainingSession]) -> int:
-    cancelled = 0
-    for s in sessions:
-        s.status = "cancelled"
-        for e in db.scalars(select(Enrollment).where(Enrollment.session_id == s.id, Enrollment.status == "booked")):
-            e.status = "cancelled"
-            cancelled += 1
-    return cancelled
-
-
-def _record_disruption(db: Session, now: datetime, event_type: str, payload: dict, sessions: list[TrainingSession]) -> None:
-    cancelled_bookings = _cancel_sessions(db, sessions)
-    event = DisruptionEvent(
-        source="simulator", event_type=event_type, status="applied",
-        payload=payload,
-        resolution={"cancelled_sessions": len(sessions), "cancelled_bookings": cancelled_bookings},
-    )
+def _record_disruption(db: Session, now: datetime, event_type: str, payload: dict, sessions: list[TrainingSession],
+                       owner: dict | None = None) -> None:
+    """Store a simulator disruption and apply it through the same path typed disruptions use."""
+    event = DisruptionEvent(source="simulator", event_type=event_type, status="applied",
+                            payload={"events": [{"event_type": event_type, **payload}]})
     db.add(event)
     db.flush()
-    audit(db, "disruption_applied", now, "disruption_event", event.id, event_type=event_type,
-          cancelled_sessions=len(sessions), cancelled_bookings=cancelled_bookings, **payload)
+    day = now.date()
+    start = date.fromisoformat(payload.get("start_date", day.isoformat()))
+    end = date.fromisoformat(payload.get("end_date", start.isoformat()))
+    item = ApplyEvent(event_type=event_type, start_date=start, end_date=end,
+                      session_ids=[s.id for s in sessions], **(owner or {}))
+    result = apply_events(db, event, [item], actor="simulator", recompute=False)
+    event.resolution = {"cancelled_sessions": result.cancelled_sessions,
+                        "cancelled_bookings": result.cancelled_bookings}
 
 
 def _sample_disruptions(db: Session, seed: int, day: date, now: datetime) -> int:
@@ -268,7 +263,8 @@ def _sample_disruptions(db: Session, seed: int, day: date, now: datetime) -> int
         trainer = db.get(Trainer, anchor.trainer_id)
         hit = in_range("trainer_id", anchor.trainer_id, first, last)
         _record_disruption(db, now, "trainer_absent",
-                           {"trainer_name": trainer.name, "start_date": first.isoformat(), "end_date": last.isoformat()}, hit)
+                           {"trainer_name": trainer.name, "start_date": first.isoformat(), "end_date": last.isoformat()}, hit,
+                           {"trainer_id": trainer.id})
         count += 1
 
     if upcoming and rng.random() < rules.ROOM_CLOSED_RATE:
@@ -278,7 +274,8 @@ def _sample_disruptions(db: Session, seed: int, day: date, now: datetime) -> int
         room = db.get(Room, anchor.room_id)
         hit = in_range("room_id", anchor.room_id, first, last)
         _record_disruption(db, now, "room_closed",
-                           {"room_name": room.name, "start_date": first.isoformat(), "end_date": last.isoformat()}, hit)
+                           {"room_name": room.name, "start_date": first.isoformat(), "end_date": last.isoformat()}, hit,
+                           {"room_id": room.id})
         count += 1
 
     remaining = [s for s in upcoming if s.status == "scheduled"]
@@ -286,7 +283,9 @@ def _sample_disruptions(db: Session, seed: int, day: date, now: datetime) -> int
         s = rng.choice(remaining)
         course = db.get(Course, s.course_id)
         _record_disruption(db, now, "session_cancelled",
-                           {"course_name": course.name, "start": s.start.isoformat(timespec="minutes")}, [s])
+                           {"course_name": course.name, "start_date": s.start.date().isoformat(),
+                            "end_date": s.start.date().isoformat(),
+                            "time_of_day": rules.time_of_day(s.start.hour)}, [s])
         count += 1
     return count
 

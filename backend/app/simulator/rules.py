@@ -40,6 +40,13 @@ NIGHT_SHIFT = (time(22, 0), time(6, 0))
 # Sunday to Thursday (Python weekday numbers: Mon=0 ... Sun=6).
 WORK_WEEKDAYS: tuple[int, ...] = (6, 0, 1, 2, 3)
 SLOT_HOURS: tuple[int, ...] = (9, 14, 18)
+# Names for the three slots. Disruptions use them ("cancel the evening session").
+SLOT_TIME_OF_DAY: dict[int, str] = {9: "morning", 14: "afternoon", 18: "evening"}
+
+
+def time_of_day(hour: int) -> str:
+    """morning before 12:00, afternoon before 17:00, evening after."""
+    return "morning" if hour < 12 else "afternoon" if hour < 17 else "evening"
 SATURDAY = 5
 # A new or changed session or booking must start at least this long after sim now.
 LEAD_TIME_HOURS = 48

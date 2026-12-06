@@ -1,13 +1,14 @@
 """Alerts: open, update, mark stale or auto-resolve one alert per course from the forecast.
 
 Runs from the simulator's weekly hook (with a forecast snapshot per course) and from
-recompute_course / recompute_all (Phase 8 disruptions), which never write snapshots, so a manual
+recompute_courses / recompute_course / recompute_all (Phase 8 disruptions), which never write snapshots, so a manual
 recompute is never counted as one of the "weeks in a row" needed to auto-resolve.
 Every change is audited with actor "system" (CLAUDE.md rule 9).
 """
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -126,8 +127,21 @@ def recompute_all(db: Session) -> dict[int, CourseForecast]:
     return forecasts
 
 
+def recompute_courses(db: Session, course_ids: Iterable[int]) -> dict[int, str | None]:
+    """Disruption hook (Phase 8): refresh the alerts of these courses from one fresh forecast, then
+    commit. Returns what happened to each course's alert (opened, updated, resolved or None)."""
+    now = sim_now(db)
+    forecasts = forecast_all(db, now)
+    ids = sorted(set(course_ids))
+    if any(cid not in forecasts for cid in ids):
+        raise not_found("Course")
+    actions = {cid: apply_forecast(db, cid, forecasts[cid], now, weekly=False) for cid in ids}
+    db.commit()
+    return actions
+
+
 def recompute_course(db: Session, course_id: int) -> CourseForecast:
-    """Disruption hook (Phase 8): refresh one course's alert from a fresh forecast."""
+    """Refresh one course's alert from a fresh forecast."""
     now = sim_now(db)
     forecasts = forecast_all(db, now)
     if course_id not in forecasts:

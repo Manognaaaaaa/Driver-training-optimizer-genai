@@ -1,4 +1,4 @@
-"""Scheduling: sessions, enrollments, driver absences and the simulated clock."""
+"""Scheduling: sessions, enrollments, driver absences, trainer and room blocks, and the simulated clock."""
 
 from datetime import date, datetime
 
@@ -11,6 +11,8 @@ from app.models._common import one_of, wall_clock_now
 SESSION_STATUSES = ("scheduled", "completed", "cancelled")
 SESSION_SOURCES = ("seed", "plan", "manual")
 ENROLLMENT_STATUSES = ("booked", "attended", "no_show", "cancelled")
+BLOCK_KINDS = ("trainer", "room")
+BLOCK_TIMES = ("morning", "afternoon", "evening")   # None means the whole day
 
 
 class TrainingSession(Base):
@@ -59,6 +61,29 @@ class DriverAbsence(Base):
     start_date: Mapped[date] = mapped_column(Date)
     end_date: Mapped[date] = mapped_column(Date)
     reason: Mapped[str] = mapped_column(String(255))
+
+
+class ResourceBlock(Base):
+    """A trainer who is away, or a room that is closed, on a date range (Phase 8 disruptions).
+    New sessions cannot use a blocked trainer or room. time_of_day None blocks the whole day."""
+
+    __tablename__ = "resource_blocks"
+    __table_args__ = (
+        one_of("kind", BLOCK_KINDS, "ck_resource_blocks_kind"),
+        CheckConstraint("time_of_day IS NULL OR time_of_day IN ('morning', 'afternoon', 'evening')",
+                        name="ck_resource_blocks_time_of_day"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    kind: Mapped[str] = mapped_column(String(10))
+    trainer_id: Mapped[int | None] = mapped_column(ForeignKey("trainers.id"), index=True, default=None)
+    room_id: Mapped[int | None] = mapped_column(ForeignKey("rooms.id"), index=True, default=None)
+    start_date: Mapped[date] = mapped_column(Date)
+    end_date: Mapped[date] = mapped_column(Date)
+    time_of_day: Mapped[str | None] = mapped_column(String(10), default=None)
+    disruption_id: Mapped[int | None] = mapped_column(ForeignKey("disruption_events.id"), index=True, default=None)
+    reason: Mapped[str] = mapped_column(String(255), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=wall_clock_now)
 
 
 class SimState(Base):

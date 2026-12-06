@@ -2,7 +2,7 @@
 
 Creating or editing a session checks every new-session rule in CLAUDE.md section 6 and raises a
 409 with its own code: off_grid_slot, lead_time, trainer_inactive, trainer_not_qualified,
-trainer_busy, trainer_weekly_limit, room_busy, room_too_small.
+trainer_away, trainer_busy, trainer_weekly_limit, room_closed, room_busy, room_too_small.
 """
 
 from __future__ import annotations
@@ -12,7 +12,8 @@ from datetime import datetime, timedelta
 from sqlalchemy import exists, func, select
 from sqlalchemy.orm import Session
 
-from app.models import Course, Depot, Driver, Enrollment, Room, Trainer, TrainerCourse, TrainingSession
+from app.models import (Course, Depot, Driver, Enrollment, ResourceBlock, Room, Trainer, TrainerCourse,
+                        TrainingSession)
 from app.schemas.scheduling import RosterRow, SessionDetail, SessionIn, SessionOut, SessionPatch
 from app.services import audit
 from app.services.common import get_or_404, sim_now
@@ -103,6 +104,13 @@ def calendar_events(db: Session, start: datetime, end: datetime, course_id: int 
 
 # ---- validation ---------------------------------------------------------------------------------
 
+def _blocked(db: Session, owner, start: datetime) -> bool:
+    """A trainer or room block (Phase 8 disruptions) that covers this start."""
+    day = start.date()
+    return any(b.time_of_day in (None, rules.time_of_day(start.hour)) for b in db.scalars(
+        select(ResourceBlock).where(owner, ResourceBlock.start_date <= day, ResourceBlock.end_date >= day)))
+
+
 def validate_session(db: Session, course: Course, trainer: Trainer, room: Room, start: datetime,
                      capacity: int, exclude_id: int | None = None) -> None:
     """Raise a 409 DomainError for the first new-session rule this session breaks."""
@@ -121,6 +129,10 @@ def validate_session(db: Session, course: Course, trainer: Trainer, room: Room, 
                                                 TrainerCourse.course_id == course.id)))
     if not qualified:
         raise conflict("trainer_not_qualified", f"{trainer.name} is not qualified to teach {course.name}.")
+    if _blocked(db, ResourceBlock.trainer_id == trainer.id, start):
+        raise conflict("trainer_away", f"{trainer.name} is away on {_fmt(start)}.")
+    if _blocked(db, ResourceBlock.room_id == room.id, start):
+        raise conflict("room_closed", f"{room.name} is closed on {_fmt(start)}.")
 
     end = start + timedelta(hours=course.duration_hours)
     others = select(TrainingSession).where(TrainingSession.status == "scheduled",

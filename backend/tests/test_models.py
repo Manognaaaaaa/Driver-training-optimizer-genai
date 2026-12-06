@@ -24,6 +24,7 @@ from app.models import (
     Plan,
     PlannerRun,
     Reminder,
+    ResourceBlock,
     Room,
     SimState,
     StrategySpec,
@@ -74,6 +75,9 @@ def seed_one_of_each(db) -> dict[str, object]:
     rows["enrollments"] = Enrollment(driver_id=driver.id, session_id=session.id)
     rows["driver_absences"] = DriverAbsence(
         driver_id=driver.id, start_date=date(2026, 2, 1), end_date=date(2026, 2, 3), reason="Sick leave",
+    )
+    rows["resource_blocks"] = ResourceBlock(
+        kind="trainer", trainer_id=trainer.id, start_date=date(2026, 2, 1), end_date=date(2026, 2, 2), reason="Sick",
     )
     rows["sim_state"] = SimState(id=1, now=T0, started_at=T0, seed=42)
 

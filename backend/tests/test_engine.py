@@ -12,6 +12,7 @@ from app.models import (
     DisruptionEvent,
     Driver,
     Enrollment,
+    ResourceBlock,
     TrainingSession,
 )
 from app.simulator import rules
@@ -77,6 +78,10 @@ def test_disruptions_cancel_sessions_and_bookings_and_are_audited(seeded, monkey
                          .where(Enrollment.session_id == s.id, Enrollment.status == "booked")) == 0
     audits = db.scalars(select(AuditLog).where(AuditLog.action == "disruption_applied")).all()
     assert len(audits) == 3 and all(a.actor == "simulator" for a in audits)
+    blocks = db.scalars(select(ResourceBlock)).all()
+    assert sorted(b.kind for b in blocks) == ["room", "trainer"]
+    assert all(b.disruption_id in {e.id for e in events} for b in blocks)
+    assert all(e.payload["events"][0]["event_type"] == e.event_type for e in events)
 
 
 def test_saturday_booking_books_only_eligible_drivers(seeded):
