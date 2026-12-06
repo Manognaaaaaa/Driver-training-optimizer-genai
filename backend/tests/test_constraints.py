@@ -300,3 +300,15 @@ def test_trainer_and_room_helpers(db, w):
     assert [v.code for v in cc.trainer_can_run(snap, w.t2, slot)] == ["TRAINER_WEEKLY_LOAD"]
     assert [v.code for v in cc.room_can_host(snap, w.big, slot, 20)] == ["ROOM_DOUBLE_BOOKED", "ROOM_CAPACITY"]
     assert [v.code for v in cc.trainer_can_run(snap, 9999, slot)] == ["UNKNOWN_TRAINER"]
+
+
+def test_move_allowed_matches_check_plan_and_leaves_the_snapshot_alone(db, w):
+    snap = cc.load_context(db, NOW, driver_ids={w.booked, w.day, w.f1}, session_ids={w.s_a, w.s_b, w.s_d, w.s_c})
+    seats_before = {k: set(v) for k, v in snap.seats.items()}
+    for driver, src, dst in [(w.booked, w.s_a, w.s_d), (w.day, w.s_a, w.s_d), (w.f1, w.s_b, w.s_c),
+                             (w.booked, w.s_a, w.s_b)]:
+        helper = [v.code for v in cc.move_allowed(snap, driver, src, dst, w.dd, index=0)]
+        full = [v.code for v in cc.check_plan(db, plan(w.dd, move(driver, src, dst)), NOW).violations]
+        assert helper == full, (driver, src, dst)
+    assert {k: set(v) for k, v in snap.seats.items()} == seats_before
+    assert snap.drivers[w.booked].bookings[w.s_a] == "booked"

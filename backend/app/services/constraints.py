@@ -555,22 +555,46 @@ def _apply_move(snap: Snapshot, a: MoveDriver, i: int, course_id: int | None, la
     out += _resolve(snap, a.from_session_id, set(), i) + _resolve(snap, a.to_session_ref, later, i)
     if out:
         return out
-    driver, src, dst = snap.drivers[a.driver_id], snap.sessions[a.from_session_id], snap.sessions[a.to_session_ref]
+    out = move_allowed(snap, a.driver_id, a.from_session_id, a.to_session_ref, course_id, i)
+    if _is_booked(snap, a.driver_id, a.from_session_id):
+        snap.free(a.driver_id, a.from_session_id)
+    snap.book(a.driver_id, a.to_session_ref)
+    return out
+
+
+def _is_booked(snap: Snapshot, driver_id: int, ref: SessionRef) -> bool:
+    s = snap.sessions.get(ref)
+    return snap.drivers[driver_id].bookings.get(ref) == "booked" and s is not None and s.status == "scheduled"
+
+
+def move_allowed(snap: Snapshot, driver_id: int, from_ref: SessionRef, to_ref: SessionRef,
+                 plan_course_id: int | None = None, index: int | None = None) -> list[Violation]:
+    """Every violation for moving this driver from one session to another, against the snapshot as it
+    stands. The from-seat is freed only while the to-side is checked, then restored: the snapshot is
+    left unchanged. check_plan applies moves through this, so the solver can rely on it."""
+    driver, src, dst = snap.drivers.get(driver_id), snap.sessions.get(from_ref), snap.sessions.get(to_ref)
+    if driver is None or src is None or dst is None:
+        return driver_can_book(snap, driver_id, to_ref if src is not None else from_ref, plan_course_id, index)
+    out: list[Violation] = []
     label = snap.session_label(src)
-    if driver.bookings.get(src.ref) != "booked" or src.status != "scheduled":
-        out.append(violation("MOVE_NOT_BOOKED", f"{driver.label} is not booked on {label}.", i, "driver",
+    booked = _is_booked(snap, driver_id, from_ref)
+    if not booked:
+        out.append(violation("MOVE_NOT_BOOKED", f"{driver.label} is not booked on {label}.", index, "driver",
                              driver.id))
     else:
-        out += _timing((src, i), snap, label)
+        out += _timing((src, index), snap, label)
     if src.course_id != dst.course_id:
         out.append(violation("WRONG_COURSE", f"A move must stay in the same course: {label} and "
-                                             f"{snap.session_label(dst)} are different courses.", i, "session",
+                                             f"{snap.session_label(dst)} are different courses.", index, "session",
                              dst.ref))
-    if not any(v.code == "MOVE_NOT_BOOKED" for v in out):
-        snap.free(driver.id, src.ref)
-    out += [v for v in driver_can_book(snap, driver.id, dst.ref, course_id, i)
-            if not (v.code == "WRONG_COURSE" and any(o.code == "WRONG_COURSE" for o in out))]
-    snap.book(driver.id, dst.ref)
+    if booked:
+        snap.free(driver_id, from_ref)
+    try:
+        out += [v for v in driver_can_book(snap, driver_id, to_ref, plan_course_id, index)
+                if not (v.code == "WRONG_COURSE" and any(o.code == "WRONG_COURSE" for o in out))]
+    finally:
+        if booked:
+            snap.book(driver_id, from_ref)
     return out
 
 
