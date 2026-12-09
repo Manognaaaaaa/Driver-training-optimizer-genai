@@ -50,6 +50,13 @@ def get_run(run_id: int, db: Session = Depends(get_db)) -> dict[str, Any]:
     return svc.run_view(db, run_id)
 
 
+@router.get("/runs/{run_id}/timeline")
+def get_timeline(run_id: int, db: Session = Depends(get_db)) -> dict[str, Any]:
+    """The run step by step: alert, digest, LLM rounds, solver, reviewer, ranking, message, decision."""
+    from app.services.audit_views import run_timeline
+    return run_timeline(db, run_id)
+
+
 @router.get("/metrics")
 def get_metrics(db: Session = Depends(get_db)) -> dict[str, Any]:
     return svc.metrics(db)

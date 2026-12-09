@@ -156,6 +156,7 @@ export const STAGE_LABELS: Record<string, string> = {
   preparing: 'Reading the situation',
   asking: 'Asking the AI for strategies',
   solving: 'Building and checking plans',
+  reviewing: 'An AI reviewer is checking the best plans',
   refining: 'Asking the AI to improve the strategies',
   ranking: 'Picking the best plans',
   explaining: 'Writing the summary',

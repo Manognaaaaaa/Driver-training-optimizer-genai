@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { formatMs, formatNumber } from '../../lib/format'
 import { isRunning, progressText, useAlertRuns, usePlannerRun, useStartRun, type PlannerRun } from '../../lib/planner'
 import type { Alert } from '../../lib/tracking'
@@ -80,6 +81,7 @@ function RunView({ run }: { run: PlannerRun }) {
         {run.duration_ms !== null && <span>{formatMs(run.duration_ms)}</span>}
         {providers && <span>by {providers}</span>}
         {fallback && <Badge tone="warning">AI unavailable: built-in strategies used</Badge>}
+        <Link className="text-indigo-600 hover:underline" to={`/audit-log?run=${run.id}`}>Step-by-step timeline</Link>
         {run.explainer && (
           <span>
             Summary: {run.explainer.source === 'llm' ? `AI, ${formatNumber(run.explainer.tokens)} tokens` : 'template'}

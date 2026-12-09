@@ -172,5 +172,5 @@ npm run dev                          # http://localhost:5173
 | 9 | Ranking + explainer + alerts inbox | Done |
 | 10 | Driver reminders | Done |
 | 11 | Calendar sync + live updates | Done |
-| 12 | Responsible AI | Not started |
+| 12 | Responsible AI | Done |
 | 13 | Evaluation + deploy | Not started |
