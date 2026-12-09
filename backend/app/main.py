@@ -47,7 +47,7 @@ def _sim_not_seeded(_request: Request, exc: SimNotSeededError) -> JSONResponse:
 
 
 def _domain_error(_request: Request, exc: DomainError) -> JSONResponse:
-    return JSONResponse(status_code=exc.status, content={"detail": exc.detail, "code": exc.code})
+    return JSONResponse(status_code=exc.status, content={**exc.extra, "detail": exc.detail, "code": exc.code})
 
 
 def create_app(create_tables: bool = True) -> FastAPI:

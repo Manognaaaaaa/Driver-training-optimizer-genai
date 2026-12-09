@@ -14,7 +14,7 @@ from app.models import Alert, AuditLog, PlannerRun, SimState
 from app.routers.planner import get_llm_call
 from app.services.planner_runs import fail_stale_runs
 from tests.test_solver import NOW, world  # noqa: F401  (fixture)
-from tests.test_strategist import FIVE, r2_replacements, refine
+from tests.test_strategist import FIVE, r2_replacements, refine, strategist_calls
 
 
 def use_fake(client, engine, script, available=True):
@@ -46,7 +46,7 @@ def test_start_then_read_a_run(client, engine, db, world):  # noqa: F811
     assert len(out["rounds"][0]["specs"]) == 5 and len(out["rounds"][1]["specs"]) == 2
     assert out["greedy"]["source"] == "greedy"
     kept = [s for s in out["rounds"][0]["specs"] if s["status"] == "kept"]
-    assert kept and all(s["plan"]["status"] == "proposed" for s in kept)
+    assert kept and all(s["plan"]["status"] in ("proposed", "superseded") for s in kept)   # ranking picks <= 3
     some = next(s["plan"] for g in out["rounds"] for s in g["specs"] if s["plan"] and s["plan"]["actions"])
     a = next(x for x in some["actions"] if x["type"] != "add_session")
     assert a["driver"]["employee_code"] and "driver_id" not in a
@@ -55,7 +55,7 @@ def test_start_then_read_a_run(client, engine, db, world):  # noqa: F811
         assert s.get(Alert, world["alert"].id).status == "plans_ready"
     runs = client.get("/api/planner/runs", params={"alert_id": world["alert"].id}).json()
     assert runs[0]["id"] == run_id
-    assert len(fake.calls) == 2
+    assert len(strategist_calls(fake)) == 2
 
 
 def test_conflicts_and_missing(client, engine, db, world):  # noqa: F811

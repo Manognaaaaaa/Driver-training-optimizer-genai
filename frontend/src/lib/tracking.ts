@@ -92,6 +92,8 @@ export interface Alert {
   opened_at: string
   updated_at: string
   resolved_at: string | null
+  age_days: number
+  has_message: boolean
 }
 
 export interface CourseDetail extends CourseRow {

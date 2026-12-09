@@ -74,6 +74,8 @@ def fail_stale_runs(db: Session) -> int:
 # ---- reading ----------------------------------------------------------------------------------
 
 def _readable_actions(db: Session, actions: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Actions with names and session labels instead of ids, and one plain-English sentence each, for
+    example "Book Ravi Kumar into First Aid, Tue 13 Jan, 14:00". Shown to trainers only, never sent to an LLM."""
     driver_ids = {a["driver_id"] for a in actions if "driver_id" in a}
     session_ids = {r for a in actions for r in (a.get("session_ref"), a.get("from_session_id"), a.get("to_session_ref"))
                    if isinstance(r, int)}
@@ -82,7 +84,10 @@ def _readable_actions(db: Session, actions: list[dict[str, Any]]) -> list[dict[s
                 if session_ids else {})
     trainers = {t.id: t.name for t in db.scalars(select(Trainer))}
     rooms = {r.id: r.name for r in db.scalars(select(Room))}
+    courses = {c.id: c.name for c in db.scalars(select(Course))}
     new_label: dict[str, str] = {}
+    new_when: dict[str, str] = {}
+    new_course: dict[str, str] = {}
 
     def label(ref) -> str:
         if isinstance(ref, str):
@@ -90,23 +95,44 @@ def _readable_actions(db: Session, actions: list[dict[str, Any]]) -> list[dict[s
         s = sessions.get(ref)
         return f"{when(s.start)}, {rooms.get(s.room_id, 'room')}" if s else "a session"
 
+    def short(ref) -> str:
+        if isinstance(ref, str):
+            return f"the new session on {new_when.get(ref, '?')}"
+        s = sessions.get(ref)
+        return when(s.start) if s else "a session"
+
+    def course_of(ref) -> str:
+        if isinstance(ref, str):
+            return new_course.get(ref, "the course")
+        s = sessions.get(ref)
+        return courses.get(s.course_id, "the course") if s else "the course"
+
     out = []
     for a in actions:
         if a["type"] == "add_session":
             start = a["start"] if isinstance(a["start"], str) else a["start"].isoformat()
             dt = datetime.fromisoformat(start)
-            new_label[a["temp_ref"]] = f"new session {when(dt)}, {rooms.get(a['room_id'], 'room')}"
+            room, trainer, course = rooms.get(a["room_id"], "room"), trainers.get(a["trainer_id"], "trainer"), \
+                courses.get(a["course_id"], "the course")
+            new_label[a["temp_ref"]] = f"new session {when(dt)}, {room}"
+            new_when[a["temp_ref"]] = when(dt)
+            new_course[a["temp_ref"]] = course
             out.append({"type": "add_session", "label": new_label[a["temp_ref"]], "start": start,
-                        "trainer": trainers.get(a["trainer_id"], "trainer"), "room": rooms.get(a["room_id"], "room"),
-                        "capacity": a["capacity"]})
+                        "trainer": trainer, "room": room, "capacity": a["capacity"], "course": course,
+                        "text": f"Add a new {course} session, {when(dt)}, {room}, with {trainer} "
+                                f"({a['capacity']} seats)"})
         else:
             d = drivers.get(a["driver_id"])
             who = {"employee_code": d.employee_code, "name": d.name, "shift": d.shift} if d else {}
+            name = f"{d.name} ({d.employee_code})" if d else "a driver"
             if a["type"] == "enroll_driver":
-                out.append({"type": "enroll_driver", "driver": who, "to": label(a["session_ref"])})
+                out.append({"type": "enroll_driver", "driver": who, "to": label(a["session_ref"]),
+                            "text": f"Book {name} into {course_of(a['session_ref'])}, {short(a['session_ref'])}"})
             else:
                 out.append({"type": "move_driver", "driver": who, "from": label(a["from_session_id"]),
-                            "to": label(a["to_session_ref"])})
+                            "to": label(a["to_session_ref"]),
+                            "text": f"Move {name} in {course_of(a['from_session_id'])} from "
+                                    f"{short(a['from_session_id'])} to {short(a['to_session_ref'])}"})
     return out
 
 
@@ -145,6 +171,7 @@ def run_view(db: Session, run_id: int, with_actions: bool = True) -> dict[str, A
         "llm_calls": details.get("llm_calls", sum(1 for r in details.get("rounds", []) if "prompt_version" in r)),
         "progress": details.get("progress", {}), "trace": details.get("rounds", []),
         "outcome": details.get("outcome"),
+        "ranking": details.get("ranking"), "explainer": details.get("explainer"),
         "rounds": [{"round": k, "specs": v} for k, v in sorted(rounds.items())],
         "greedy": plan_out(greedy),
     }
@@ -190,4 +217,42 @@ def metrics(db: Session) -> dict[str, Any]:
         "valid_plan_rate": _rate(sum(p.is_valid for p in non_empty), len(non_empty)),
         "solver_checker_disagreements": len(disagreements),
         "fallback_rate": _rate(len(fallback_runs), len(runs)),
+    }
+
+
+# ---- the alert inbox (Phase 9) ------------------------------------------------------------------
+
+def alert_plans_view(db: Session, alert_id: int) -> dict[str, Any]:
+    """The ranked plans of an alert's latest ranked run, with the explainer's message per plan."""
+    alert = db.get(Alert, alert_id)
+    if alert is None:
+        raise not_found("Alert")
+    runs = db.scalars(select(PlannerRun).where(PlannerRun.alert_id == alert.id).order_by(PlannerRun.id.desc())).all()
+    latest = runs[0] if runs else None
+    ranked_run, plans = None, []
+    for run in runs:
+        plans = db.scalars(select(PlanRow).where(PlanRow.run_id == run.id, PlanRow.rank.is_not(None))
+                           .order_by(PlanRow.rank)).all()
+        if plans:
+            ranked_run = run
+            break
+    message = (alert.details or {}).get("message")
+    if message and ranked_run and message.get("run_id") not in (None, ranked_run.id):
+        message = None                 # a message about an older run
+    texts = {p["plan_rank"]: p for p in (message or {}).get("plans", [])}
+    picked = {x["plan_id"]: x for x in ((ranked_run.details or {}).get("ranking") or {}).get("picked", [])} \
+        if ranked_run else {}
+    return {
+        "alert_id": alert.id, "alert_status": alert.status,
+        "run_id": ranked_run.id if ranked_run else None,
+        "latest_run_id": latest.id if latest else None,
+        "message": message,
+        "approved": (alert.details or {}).get("approved"),
+        "plans": [{
+            "id": p.id, "rank": p.rank, "tag": p.tag, "extra_tags": picked.get(p.id, {}).get("extra_tags", []),
+            "source": p.source, "status": p.status, "scores": p.scores,
+            "headline": texts.get(p.rank, {}).get("headline"), "tradeoff": texts.get(p.rank, {}).get("tradeoff"),
+            "violations": [{"code": v.get("code"), "message": v.get("message")} for v in (p.violations or [])][:10],
+            "actions": _readable_actions(db, p.actions),
+        } for p in plans],
     }

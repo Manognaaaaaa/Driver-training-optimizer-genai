@@ -1,0 +1,155 @@
+import { useState } from 'react'
+import { ApiError } from '../../lib/api'
+import { chanceChange, tagLine, useAlertPlans, useDecisions, type AlertMessage, type RankedPlan } from '../../lib/inbox'
+import type { Alert } from '../../lib/tracking'
+import { Badge, Button, Card, CardBody, ConfirmDialog, ErrorState, Field, LoadingState, Modal, useToast } from '../ui'
+import { PlanCard } from './PlanCard'
+
+function MessageCard({ m }: { m: AlertMessage }) {
+  return (
+    <Card>
+      <CardBody className="space-y-2">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <h2 className="text-base font-semibold text-gray-900">{m.title}</h2>
+          {m.source === 'llm'
+            ? <Badge tone="success">AI-written, checked against data</Badge>
+            : <Badge>Template</Badge>}
+        </div>
+        <p className="text-sm text-gray-700">{m.summary}</p>
+        {m.bullets.length > 0 && (
+          <ul className="list-disc space-y-0.5 pl-5 text-sm text-gray-600">
+            {m.bullets.map((b, i) => <li key={i}>{b}</li>)}
+          </ul>
+        )}
+      </CardBody>
+    </Card>
+  )
+}
+
+type Dialog = { kind: 'approve'; plan: RankedPlan } | { kind: 'reject'; plan: RankedPlan } | { kind: 'reject_all' } | null
+
+/** The AI message, the up to 3 ranked plans side by side, and the trainer's decision. */
+export function DecisionPanel({ alert }: { alert: Alert }) {
+  const plans = useAlertPlans(alert.id)
+  const { approve, reject, rejectAll } = useDecisions(alert.id)
+  const toast = useToast()
+  const [dialog, setDialog] = useState<Dialog>(null)
+  const [reason, setReason] = useState('')
+  const [refused, setRefused] = useState<{ message: string; violations: string[] } | null>(null)
+
+  if (plans.isPending) return <LoadingState message="Loading the plans..." />
+  if (plans.isError) return <ErrorState title="Could not load the plans" message={plans.error.message} onRetry={() => plans.refetch()} />
+  const data = plans.data
+  if (data.plans.length === 0) return null
+
+  const canDecide = alert.status === 'plans_ready'
+  const close = () => { setDialog(null); setReason('') }
+
+  const doApprove = (plan: RankedPlan) => {
+    setRefused(null)
+    approve.mutate(plan.id, {
+      onSuccess: (r) => {
+        close()
+        toast.success(`Plan approved: ${r.sessions_created} new session${r.sessions_created === 1 ? '' : 's'}, ` +
+          `${r.bookings} booking${r.bookings === 1 ? '' : 's'}, ${r.moves} move${r.moves === 1 ? '' : 's'}. ` +
+          `Chance of hitting target now ${chanceChange(r.p_hit_before, r.p_hit_after)}.`)
+      },
+      onError: (e) => {
+        close()
+        if (e instanceof ApiError && e.code === 'plan_stale') {
+          const v = (e.data.violations as { message: string }[] | undefined) ?? []
+          setRefused({ message: e.message, violations: v.map((x) => x.message) })
+        } else {
+          toast.error(e.message)
+        }
+      },
+    })
+  }
+
+  const doReject = () => {
+    if (dialog?.kind === 'reject') {
+      reject.mutate({ planId: dialog.plan.id, reason: reason.trim() }, {
+        onSuccess: () => { close(); toast.success('Plan rejected.') },
+        onError: (e) => toast.error(e.message),
+      })
+    } else if (dialog?.kind === 'reject_all') {
+      rejectAll.mutate(reason.trim(), {
+        onSuccess: () => { close(); toast.success('All plans rejected. You can generate new ones.') },
+        onError: (e) => toast.error(e.message),
+      })
+    }
+  }
+
+  const approved = data.approved
+  return (
+    <div className="space-y-4">
+      {data.message && <MessageCard m={data.message} />}
+      {approved && (
+        <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">
+          Approved: {approved.tag ?? 'a plan'}. {approved.sessions_created} new session{approved.sessions_created === 1 ? '' : 's'},{' '}
+          {approved.bookings} booking{approved.bookings === 1 ? '' : 's'} and {approved.moves} move{approved.moves === 1 ? '' : 's'}.
+          The forecast went from {approved.projected_before} to {approved.projected_after} completions
+          (chance {chanceChange(approved.p_hit_before, approved.p_hit_after)}).
+        </p>
+      )}
+      {refused && (
+        <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900" role="alert">
+          <p className="font-medium">{refused.message}</p>
+          {refused.violations.length > 0 && (
+            <ul className="mt-1 list-disc pl-5">{refused.violations.slice(0, 5).map((v, i) => <li key={i}>{v}</li>)}</ul>
+          )}
+        </div>
+      )}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-sm font-semibold text-gray-900">
+          {data.plans.length === 1 ? 'The best plan' : `The best ${data.plans.length} plans`}
+        </h2>
+        {canDecide && (
+          <Button size="sm" variant="ghost" onClick={() => setDialog({ kind: 'reject_all' })}>Reject all</Button>
+        )}
+      </div>
+      <div className="grid gap-4 md:grid-cols-3">
+        {data.plans.map((p) => (
+          <PlanCard key={p.id} plan={p} canDecide={canDecide}
+            onApprove={() => setDialog({ kind: 'approve', plan: p })}
+            onReject={() => setDialog({ kind: 'reject', plan: p })} />
+        ))}
+      </div>
+
+      <ConfirmDialog
+        open={dialog?.kind === 'approve'}
+        title="Approve this plan?"
+        tone="primary"
+        confirmLabel="Approve and apply"
+        busy={approve.isPending}
+        message={dialog?.kind === 'approve' && (
+          <div className="space-y-2">
+            <p><span className="font-medium">{tagLine(dialog.plan)}</span>: {dialog.plan.headline}</p>
+            <p>The {dialog.plan.actions.length} changes are checked again against today's schedule and then applied at once.
+              New sessions are added to the calendar.</p>
+          </div>
+        )}
+        onConfirm={() => dialog?.kind === 'approve' && doApprove(dialog.plan)}
+        onCancel={close}
+      />
+      <Modal
+        open={dialog?.kind === 'reject' || dialog?.kind === 'reject_all'}
+        onClose={close}
+        title={dialog?.kind === 'reject_all' ? 'Reject all plans?' : 'Reject this plan?'}
+        footer={
+          <>
+            <Button variant="secondary" onClick={close}>Cancel</Button>
+            <Button variant="danger" disabled={!reason.trim() || reject.isPending || rejectAll.isPending} onClick={doReject}>
+              {reject.isPending || rejectAll.isPending ? 'Working...' : 'Reject'}
+            </Button>
+          </>
+        }
+      >
+        <Field label="Why? (kept in the audit log)">
+          <textarea className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" rows={3} maxLength={300}
+            value={reason} onChange={(e) => setReason(e.target.value)} autoFocus />
+        </Field>
+      </Modal>
+    </div>
+  )
+}

@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
 from app.llm.base import LLMError, LLMRequest, ProviderReply, estimate_tokens
 
-ScriptItem = dict[str, Any] | str | LLMError
+ScriptItem = dict[str, Any] | str | LLMError | Callable[[list[dict[str, str]]], Any]
 
 
 @dataclass
@@ -26,6 +27,7 @@ class FakeLLMClient:
     - dict: returned as JSON text
     - str: returned as raw text (use it to simulate broken JSON)
     - LLMError: raised
+    - callable: called with the messages; its result is used as above (for replies that depend on the prompt)
     """
 
     script: dict[str, list[ScriptItem]]
@@ -49,6 +51,8 @@ class FakeLLMClient:
         if not queue:
             raise AssertionError(f"FakeLLMClient '{self.name}' has no scripted reply left for task '{request.task}'")
         item = queue.pop(0)
+        if callable(item):
+            item = item([dict(m) for m in messages])
         if isinstance(item, LLMError):
             raise item
         text = item if isinstance(item, str) else json.dumps(item)

@@ -169,7 +169,7 @@ npm run dev                          # http://localhost:5173
 | 6 | Solver | Done |
 | 7 | Strategist agent | Done |
 | 8 | Disruption parser | Done |
-| 9 | Ranking + explainer + alerts inbox | Not started |
+| 9 | Ranking + explainer + alerts inbox | Done |
 | 10 | Driver reminders | Not started |
 | 11 | Calendar sync + live updates | Not started |
 | 12 | Responsible AI | Not started |

@@ -6,9 +6,9 @@ Everything is computed live at sim now, so the numbers always match the data. Sn
 from __future__ import annotations
 
 from collections import Counter
-from datetime import timedelta
+from datetime import datetime, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import case, select
 from sqlalchemy.orm import Session
 
 from app.models import Alert, Course, ForecastSnapshot
@@ -70,11 +70,14 @@ def summary(db: Session) -> Summary:
     )
 
 
-def alert_out(alert: Alert, course: Course) -> AlertOut:
+def alert_out(alert: Alert, course: Course, now: datetime | None = None) -> AlertOut:
+    """`now` is sim now; the age is counted from when the alert opened (0 when now is unknown)."""
+    age = max(0, (now.date() - alert.opened_at.date()).days) if now else 0
     return AlertOut(
         id=alert.id, course_id=course.id, course_code=course.code, course_name=course.name, status=alert.status,
         risk_level=alert.risk_level, shortfall_type=alert.shortfall_type, stale=bool(alert.details.get("stale")),
         details=alert.details, opened_at=alert.opened_at, updated_at=alert.updated_at, resolved_at=alert.resolved_at,
+        age_days=age, has_message=bool(alert.details.get("message")),
     )
 
 
@@ -92,9 +95,13 @@ def course_detail(db: Session, course_id: int) -> CourseDetail:
         series=[SeriesPoint(**p.__dict__) for p in weekly_series(fc.facts.target, fc.facts.attended_by_day, now)],
         snapshots=[SnapshotOut(sim_date=s.sim_date, attended=s.attended, projected=s.projected, low=s.low,
                                high=s.high, p_hit=s.p_hit, risk_level=s.risk_level) for s in snaps],
-        upcoming=upcoming, alert=alert_out(alert, course) if alert else None,
+        upcoming=upcoming, alert=alert_out(alert, course, now) if alert else None,
     )
 
+
+# The inbox order (Phase 9): alerts waiting for a decision first, then open ones, settled ones last.
+INBOX_ORDER = ("plans_ready", "open", "planning", "no_valid_plans", "rejected", "approved", "resolved")
+STATUS_RANK = case({s: i for i, s in enumerate(INBOX_ORDER)}, value=Alert.status, else_=len(INBOX_ORDER))
 
 ALERT_SORT = {"opened_at": Alert.opened_at, "updated_at": Alert.updated_at, "risk_level": Alert.risk_level,
               "status": Alert.status, "course": Course.name}
@@ -113,10 +120,11 @@ def list_alerts(db: Session, params: PageParams, status: str | None = None, risk
         stmt = stmt.where(Alert.risk_level == risk_level)
     if course_id:
         stmt = stmt.where(Alert.course_id == course_id)
-    rows, total = paginate(db, stmt, params, ALERT_SORT, [Alert.updated_at.desc(), Alert.id.desc()])
-    return [alert_out(a, c) for a, c in rows], total
+    rows, total = paginate(db, stmt, params, ALERT_SORT, [STATUS_RANK, Alert.updated_at.desc(), Alert.id.desc()])
+    now = sim_now(db)
+    return [alert_out(a, c, now) for a, c in rows], total
 
 
 def alert_detail(db: Session, alert_id: int) -> AlertOut:
     alert = get_or_404(db, Alert, alert_id, "Alert")
-    return alert_out(alert, db.get(Course, alert.course_id))
+    return alert_out(alert, db.get(Course, alert.course_id), sim_now(db))
