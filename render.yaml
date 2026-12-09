@@ -1,0 +1,35 @@
+# Render blueprint (Phase 13): the FastAPI backend as a Python web service.
+# Secrets are marked sync: false, so Render asks for them in its dashboard; they are never stored here.
+# See docs/deploy.md.
+services:
+  - type: web
+    name: training-optimiser-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    branch: phase-13-eval-deploy        # switch to main once Phases 9 to 13 are merged
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.13.9"
+      - key: DATABASE_URL               # Neon connection string (postgresql://...)
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: CORS_ORIGINS               # the Vercel URL, e.g. https://training-optimiser.vercel.app
+        sync: false
+      - key: PROVIDER_ORDER             # no Ollama on the server
+        value: groq,gemini
+      - key: LLM_DEMO_MODE              # replay cached AI runs first, so the demo costs few tokens
+        value: "true"
+      - key: LLM_CACHE_ENABLED
+        value: "true"
+      - key: CALENDAR_SYNC_ENABLED      # Google Calendar stays in dry-run mode on the hosted demo
+        value: "false"
+      - key: REVIEWER_ENABLED
+        value: "false"
