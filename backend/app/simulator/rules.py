@@ -159,7 +159,9 @@ NIGHT_MORNING_PENALTY = 0.20     # night-shift driver (or rotating in a night we
 DRIVER_EFFECT_SD = 0.05          # per-driver random effect, fixed by the seed
 WEEKLY_NOISE_SD = 0.03           # shared noise per ISO week
 SHOW_UP_MIN, SHOW_UP_MAX = 0.02, 0.99
-REMINDER_EFFECT = 0.0            # Phase 10 sets this (simulation assumption, not a measured effect)
+# Phase 10: a reminder adds this to the show-up probability of a treatment driver for that one session.
+# A SIMULATION ASSUMPTION chosen for the course project, not a measured real-world effect.
+REMINDER_EFFECT = 0.08
 
 # ---- absences and disruptions (probabilities per simulated day) ---------------------------
 
@@ -209,3 +211,11 @@ MAX_NEW_SESSIONS = 4             # add_session temp refs run "new:1" to "new:4"
 NEW_SESSION_MIN_DRIVERS = 4      # a new session needs this many drivers booked by the same plan
 MIN_REST_HOURS = 12              # from the end of one session to the start of the next, same driver
 MAX_SESSIONS_PER_DAY = 1         # per driver
+
+
+# ---- Phase 10: driver reminders -------------------------------------------------------------
+
+REMINDER_THRESHOLD = 0.75        # remind bookings whose predicted show-up is below this
+REMINDER_HORIZON_DAYS = 7        # bookings starting within this many days after Saturday's end
+REMINDER_BATCH_SIZE = 10         # drivers per LLM call
+REMINDER_MAX_WORDS = 60

@@ -11,9 +11,11 @@ from sqlalchemy.orm import Session
 
 from app.config import get_settings
 from app.database import get_db
+from app.llm.reminders import LLMCallFn
 from app.models import AuditLog, Course, Enrollment, TrainingSession, TrainingTarget
 from app.simulator.clock import get_sim_state
 from app.simulator.engine import advance
+from app.routers.planner import get_llm_call
 from app.services.planner_runs import ensure_no_active_run
 from app.simulator.seed import seed_database
 
@@ -71,9 +73,10 @@ def sim_state(db: Session = Depends(get_db)) -> SimStateOut:
 
 
 @router.post("/advance", response_model=AdvanceOut)
-def sim_advance(body: AdvanceIn, db: Session = Depends(get_db)) -> AdvanceOut:
+def sim_advance(body: AdvanceIn, db: Session = Depends(get_db),
+                call: LLMCallFn = Depends(get_llm_call)) -> AdvanceOut:
     ensure_no_active_run(db, "advance the simulation")
-    r = advance(db, body.days)
+    r = advance(db, body.days, llm_call=call)       # the LLM writes the Saturday reminders (Phase 10)
     return AdvanceOut(state=_state(db), sessions_completed=r.sessions_completed, attended=r.attended,
                       no_shows=r.no_shows, disruptions=r.disruptions, absences=r.absences, bookings=r.bookings)
 

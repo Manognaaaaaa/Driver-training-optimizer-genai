@@ -178,3 +178,16 @@ class ExplainerReply(BaseModel):
         if any(len(b) > 160 for b in self.bullets):
             raise ValueError("each bullet must be at most 160 characters")
         return self
+
+
+# ---- driver reminders (Phase 10, task "reminders") ----------------------------------------------
+# Keys are indexes code assigns per batch, never database ids. Length and grounding are checked in code,
+# so one long or wrong message falls back to the template without failing the whole batch.
+
+class ReminderItem(BaseModel):
+    key: int
+    text: str = Field(min_length=1, max_length=1000)
+
+
+class RemindersReply(BaseModel):
+    messages: list[ReminderItem] = Field(default_factory=list, max_length=20)

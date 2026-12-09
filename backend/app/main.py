@@ -11,14 +11,14 @@ import app.models  # noqa: F401  (registers every table on Base.metadata)
 from app.database import Base, SessionLocal, engine, ensure_columns
 from app.services.planner_runs import fail_stale_runs
 from app.routers import (alerts, calendar, constraints, courses, depots, disruptions, drivers, enrollments, health,
-                         llm, rooms, planner, sessions, sim, solver, tracking, trainers)
+                         llm, planner, reminders, rooms, sessions, sim, solver, tracking, trainers)
 from app.services.errors import DomainError
 from app.simulator.clock import SimNotSeededError
 
 ROUTERS = [health.router, llm.router, sim.router, depots.router, drivers.router, trainers.router, rooms.router,
            courses.router, sessions.router, enrollments.router, calendar.router,
            tracking.router, alerts.router, constraints.router, solver.router, planner.router,
-           disruptions.router]
+           disruptions.router, reminders.router]
 
 FRONTEND_ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173"]
 
