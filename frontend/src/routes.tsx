@@ -14,28 +14,33 @@ import RemindersPage from './pages/RemindersPage'
 import ResponsibleAiPage from './pages/ResponsibleAiPage'
 import SimulationPage from './pages/SimulationPage'
 
+export const NAV_GROUPS = ['Daily work', 'Data', 'AI and checks', 'Demo'] as const
+export type NavGroup = (typeof NAV_GROUPS)[number]
+
 export interface AppRoute {
   path: string
   label: string
   Component: ComponentType
-  /** Routable but not shown in the sidebar. */
-  hidden?: boolean
+  /** The sidebar section. Routes without one are routable but not in the sidebar. */
+  group?: NavGroup
+  /** Show a count of things waiting next to the link. */
+  count?: 'alerts' | 'disruptions'
 }
 
-// Order here is the order in the sidebar.
+// Within a group, order here is the order in the sidebar.
 export const APP_ROUTES: AppRoute[] = [
-  { path: '/', label: 'Dashboard', Component: DashboardPage },
-  { path: '/courses', label: 'Courses', Component: CoursesPage },
-  { path: '/courses/:id', label: 'Course', Component: CourseDetailPage, hidden: true },
-  { path: '/master-data', label: 'Master data', Component: MasterDataPage },
-  { path: '/calendar', label: 'Calendar', Component: CalendarPage },
-  { path: '/alerts', label: 'Alerts', Component: AlertsPage },
-  { path: '/alerts/:id', label: 'Alert', Component: AlertDetailPage, hidden: true },
-  { path: '/disruptions', label: 'Disruptions', Component: DisruptionsPage },
-  { path: '/reminders', label: 'Reminders', Component: RemindersPage },
-  { path: '/responsible-ai', label: 'Responsible AI', Component: ResponsibleAiPage },
-  { path: '/fairness', label: 'Fairness', Component: FairnessPage },
-  { path: '/audit-log', label: 'Audit log', Component: AuditLogPage },
-  { path: '/llm-usage', label: 'LLM usage', Component: LlmUsagePage },
-  { path: '/simulation', label: 'Simulation', Component: SimulationPage },
+  { path: '/', label: 'Dashboard', Component: DashboardPage, group: 'Daily work' },
+  { path: '/alerts', label: 'Alerts', Component: AlertsPage, group: 'Daily work', count: 'alerts' },
+  { path: '/alerts/:id', label: 'Alert', Component: AlertDetailPage },
+  { path: '/disruptions', label: 'Disruptions', Component: DisruptionsPage, group: 'Daily work', count: 'disruptions' },
+  { path: '/calendar', label: 'Calendar', Component: CalendarPage, group: 'Daily work' },
+  { path: '/courses', label: 'Courses', Component: CoursesPage, group: 'Data' },
+  { path: '/courses/:id', label: 'Course', Component: CourseDetailPage },
+  { path: '/master-data', label: 'Master data', Component: MasterDataPage, group: 'Data' },
+  { path: '/reminders', label: 'Reminders', Component: RemindersPage, group: 'Data' },
+  { path: '/responsible-ai', label: 'Responsible AI', Component: ResponsibleAiPage, group: 'AI and checks' },
+  { path: '/fairness', label: 'Fairness', Component: FairnessPage, group: 'AI and checks' },
+  { path: '/llm-usage', label: 'LLM usage', Component: LlmUsagePage, group: 'AI and checks' },
+  { path: '/audit-log', label: 'Audit log', Component: AuditLogPage, group: 'AI and checks' },
+  { path: '/simulation', label: 'Simulation', Component: SimulationPage, group: 'Demo' },
 ]
