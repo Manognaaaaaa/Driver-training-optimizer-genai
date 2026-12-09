@@ -404,5 +404,8 @@ def advance(db: Session, days: int, llm_call=None, reminders: bool = True) -> Ad
     audit(db, "advance", now, days=days, start=start.isoformat(), end=now.isoformat(),
           sessions_completed=result.sessions_completed, attended=result.attended, no_shows=result.no_shows,
           disruptions=result.disruptions, absences=result.absences, bookings=result.bookings)
+    from app.live.bus import publish_after_commit   # local import, like the other service hooks here
+    publish_after_commit(db, "sim_advanced", now=now, days=days, sessions_completed=result.sessions_completed,
+                         attended=result.attended, no_shows=result.no_shows)
     db.commit()
     return result

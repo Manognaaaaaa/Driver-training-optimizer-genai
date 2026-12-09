@@ -28,6 +28,7 @@ from typing import Any
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.live.bus import publish_after_commit
 from app.llm.reminders import LLMCallFn, ReminderInput, write_batch
 from app.models import AuditLog, Course, Depot, Driver, DriverAbsence, Enrollment, LLMCall, Reminder, Room, TrainingSession
 from app.services import audit
@@ -175,6 +176,7 @@ def run_weekly(db: Session, now: datetime, seed: int, call: LLMCallFn | None) ->
                  llm=out.llm, template=out.template, llm_calls=out.llm_calls, failed_calls=out.failed_calls,
                  tokens=out.tokens,
                  tokens_per_batch=[b["tokens"] for b in batches], batches=batches)
+    publish_after_commit(db, "reminders_created", week=saturday, treatment=out.treatment, control=out.control)
     return out
 
 

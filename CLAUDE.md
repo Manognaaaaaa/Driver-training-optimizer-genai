@@ -171,6 +171,6 @@ npm run dev                          # http://localhost:5173
 | 8 | Disruption parser | Done |
 | 9 | Ranking + explainer + alerts inbox | Done |
 | 10 | Driver reminders | Done |
-| 11 | Calendar sync + live updates | Not started |
+| 11 | Calendar sync + live updates | Done |
 | 12 | Responsible AI | Not started |
 | 13 | Evaluation + deploy | Not started |

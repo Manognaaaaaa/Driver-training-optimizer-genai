@@ -16,6 +16,7 @@ from app.models import (Course, Depot, Driver, Enrollment, ResourceBlock, Room, 
                         TrainingSession)
 from app.schemas.scheduling import RosterRow, SessionDetail, SessionIn, SessionOut, SessionPatch
 from app.services import audit
+from app.services.calendar_outbox import enqueue, enqueue_if_synced
 from app.services.common import get_or_404, sim_now
 from app.services.errors import conflict
 from app.services.pagination import PageParams, paginate
@@ -175,6 +176,7 @@ def create_session(db: Session, data: SessionIn) -> SessionOut:
     db.flush()
     audit.record(db, "session_created", "session", s.id, course=course.name, trainer=trainer.name,
                  room=room.name, start=start, capacity=capacity)
+    enqueue(db, s.id, "create")
     db.commit()
     return get_session(db, s.id)
 
@@ -209,6 +211,7 @@ def update_session(db: Session, session_id: int, data: SessionPatch) -> SessionO
     changed = audit.changes(s, fields)
     if changed:
         audit.record(db, "session_updated", "session", s.id, changes=changed)
+        enqueue(db, s.id, "update")
         db.commit()
     return get_session(db, s.id)
 
@@ -222,6 +225,7 @@ def cancel_session(db: Session, session_id: int) -> SessionOut:
         e.status = "cancelled"
         cancelled += 1
     audit.record(db, "session_cancelled", "session", s.id, cancelled_bookings=cancelled)
+    enqueue_if_synced(db, s.id, "delete")
     db.commit()
     return get_session(db, s.id)
 

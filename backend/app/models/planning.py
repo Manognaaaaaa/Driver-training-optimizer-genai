@@ -182,3 +182,7 @@ class CalendarOutbox(Base):
     attempts: Mapped[int] = mapped_column(Integer, default=0)
     last_error: Mapped[str | None] = mapped_column(Text, default=None)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=wall_clock_now)
+    # Phase 11 (nullable, so ensure_columns can add them to an older database file)
+    note: Mapped[str | None] = mapped_column(String(40), default=None)          # e.g. "dry_run"
+    payload: Mapped[dict[str, Any] | None] = mapped_column(JSON, default=None)  # what was (or would be) sent
+    processed_at: Mapped[datetime | None] = mapped_column(DateTime, default=None)

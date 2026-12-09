@@ -48,7 +48,13 @@ def test_alert_to_approved_plan(client, engine, db, world):  # noqa: F811
     assert [c.task for c in fake.calls] == ["strategist", "strategist", "explainer"]
 
     best = plans[0]
+    from app.live.bus import bus
+    start = bus.recent[-1]["id"] if bus.recent else 0
     r = client.post(f"/api/alerts/{alert.id}/plans/{best['id']}/approve")
+    live = [e for e in bus.recent if e["id"] > start]
+    types = [e["type"] for e in live]
+    assert "plan_approved" in types and "alert_changed" in types and "calendar_synced" in types
+    assert types.index("plan_approved") < types.index("calendar_synced")   # the sync runs after the commit
     assert r.status_code == 200, r.text
     out = r.json()
     assert out["alert_status"] == "approved"
@@ -61,7 +67,10 @@ def test_alert_to_approved_plan(client, engine, db, world):  # noqa: F811
     assert db.scalar(select(func.count()).select_from(TrainingSession)
                      .where(TrainingSession.source == "plan")) == n_new
     outbox = db.scalars(select(CalendarOutbox)).all()
-    assert len(outbox) == out["outbox"] > 0 and all(o.status == "pending" for o in outbox)
+    assert len(outbox) == out["outbox"] > 0
+    # the approval queues the sync as a background task: with no Google credentials it is a dry run
+    assert all(o.status == "done" and o.note == "dry_run" and o.payload["event"]["summary"] for o in outbox)
+    assert {o.action for o in outbox} <= {"create", "update"}
     assert db.scalar(select(func.count()).select_from(Enrollment).where(Enrollment.status == "booked")) > 0
 
     view = client.get(f"/api/alerts/{alert.id}/plans").json()
