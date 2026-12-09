@@ -112,7 +112,8 @@ def test_llm_message_stored_on_alert_with_call_id(ranked, db):
     assert call.task == "explainer" and call.related_type == "alert" and call.prompt_version == "explainer_v1"
     assert out.tokens > 0 and len(fake.calls) == 1
     assert "day 1" not in fake.calls[0].messages[1]["content"]
-    assert db.scalars(select(AuditLog).where(AuditLog.action == "alert_explained")).first().actor == "agent"
+    last = db.scalars(select(AuditLog).where(AuditLog.action == "alert_explained").order_by(AuditLog.id.desc())).first()
+    assert last.actor == "agent"
 
 
 def test_one_retry_fixes_the_message(ranked, db):

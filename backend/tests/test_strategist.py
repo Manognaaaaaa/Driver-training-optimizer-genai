@@ -81,6 +81,11 @@ def planner(db, engine, world):  # noqa: F811
     return {"start": start, "make": make, "world": world}
 
 
+def strategist_calls(fake):
+    """Calls the strategist made (the Phase 9 explainer also calls the LLM at the end of a run)."""
+    return [c for c in fake.calls if c.task == "strategist"]
+
+
 def specs_of(db, run, round_no=None):
     q = select(SpecRow).where(SpecRow.run_id == run.id).order_by(SpecRow.round, SpecRow.index)
     rows = db.scalars(q).all()
@@ -97,7 +102,7 @@ def test_happy_path_two_rounds(db, planner):
         refine(["Gap first", "Sure bets", "Few changes"], r2_replacements()),
     ]})
     assert run.status == "done" and run.n_rounds == 2
-    assert len(fake.calls) == 2 and run.details["llm_calls"] == 2
+    assert len(strategist_calls(fake)) == 2 and run.details["llm_calls"] == 2
     r1, r2 = specs_of(db, run, 1), specs_of(db, run, 2)
     assert len(r1) == 5 and len(r2) == 2
     assert {s.spec["name"]: s.status for s in r1} == {
@@ -108,9 +113,15 @@ def test_happy_path_two_rounds(db, planner):
     assert len(plans) == 5 + 1 + 2                      # round 1, greedy, round 2
     assert sum(p.source == "greedy" for p in plans) == 1
     superseded = {p.spec_id for p in plans if p.status == "superseded"}
-    assert superseded == {s.id for s in r1 if s.status == "replaced"}
+    assert {s.id for s in r1 if s.status == "replaced"} <= superseded    # refine, then ranking (Phase 9)
+    assert all((p.status == "proposed") == (p.rank is not None) for p in plans)
     proposed_valid = [p for p in plans if p.status == "proposed" and p.is_valid]
-    assert run.n_plans_valid == len(proposed_valid) >= 1
+    assert run.n_plans_valid >= len(proposed_valid) >= 1        # valid before ranking; picks after
+    assert len(proposed_valid) <= 3
+    assert sorted(p.rank for p in proposed_valid) == list(range(1, len(proposed_valid) + 1))
+    msg = alert.details["message"]                      # no explainer reply scripted: the template is used
+    assert msg["source"] == "template" and msg["plans"] and run.details["explainer"]["source"] == "template"
+    assert run.details["ranking"]["picked"] and run.details["progress"]["stage"] == "done"
     assert alert.status == "plans_ready"
     assert run.total_tokens == sum(t["tokens"] for t in run.details["rounds"]) > 0
     assert run.n_specs == 7 and run.duration_ms is not None
@@ -155,10 +166,11 @@ def test_llm_unavailable_uses_fallback_specs(db, planner):
 
 def test_round_two_failure_keeps_round_one(db, planner):
     fake, run, alert = planner["start"]({"strategist": [{"strategies": FIVE}, "not json", "still not json"]})
-    assert run.n_rounds == 2 and len(fake.calls) == 3      # round 2 plus its one repair attempt
+    assert run.n_rounds == 2 and len(strategist_calls(fake)) == 3      # round 2 plus its one repair attempt
     assert specs_of(db, run, 2) == []
     assert all(s.status == "active" for s in specs_of(db, run, 1))
-    assert all(p.status == "proposed" for p in plans_of(db, run))
+    valid = [p for p in plans_of(db, run) if p.is_valid]
+    assert all((p.status == "proposed") == (p.rank is not None) for p in valid)   # only ranking superseded any
     r2 = run.details["rounds"][1]
     assert r2["kept_round1"] is True and "error" in r2
     assert alert.status == "plans_ready"

@@ -7,6 +7,9 @@ Each remaining spec is solved with its own seed, and greedy runs once as a basel
 Round 2: digest + specs + score table -> keep some, replace some. Replacements are validated,
 deduplicated against the kept specs, and solved. Plans of replaced or dropped specs are superseded.
 
+After the rounds (Phase 9): the valid plans are ranked (services/ranking.rank_run, up to 3 tagged picks),
+the explainer writes the alert message (llm/explainer.py), and only then is the alert plans_ready.
+
 Fallbacks: round 1 fails -> the built-in specs (source "fallback") and no round 2. Round 2 fails ->
 round 1 stands. Every plan was re-checked by check_plan in solver.result.finish (rule 4).
 
@@ -29,6 +32,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.llm.base import ChatMessage, LLMError, LLMRequest, LLMResult
+from app.llm.explainer import explain_alert
 from app.llm.prompts import load_prompt, prompt_version
 from app.llm.schemas import RefineReply, StrategiesReply
 from app.llm.schemas import StrategySpec as Spec
@@ -38,6 +42,7 @@ from app.models import StrategySpec as SpecRow
 from app.services import audit
 from app.services.common import sim_now
 from app.services.impact_digest import build_digest
+from app.services.ranking import rank_run
 from app.simulator.llm_text import clean_text
 from app.solver.candidates import Candidates, build_candidates
 from app.solver.cp_model import solve
@@ -356,15 +361,30 @@ def run_planner(db: Session, run_id: int, call: LLMCallFn) -> PlannerRun:
     run.n_rounds = n_rounds
     run.n_specs = len(db.scalars(select(SpecRow.id).where(SpecRow.run_id == run.id)).all())
     run.n_plans_valid = len(proposed_valid)
+
+    # Phase 9: rank, then explain the picks (pipeline steps 7 and 8).
+    r.save(stage="ranking", round=n_rounds)
+    selection = rank_run(db, run)
+    r.trace["ranking"] = (run.details or {}).get("ranking")
+    if selection.picks:
+        r.save(stage="explaining", round=n_rounds)
+        explained = explain_alert(db, alert, run.id, call, now)
+        # The explainer's tokens and calls are kept apart: run totals stay the strategist's (Phase 7 metrics).
+        r.trace["explainer"] = {"source": explained.message["source"], "attempts": explained.attempts,
+                                "tokens": explained.tokens, "llm_call_ids": explained.message["llm_call_ids"],
+                                "error": explained.message["grounding"].get("error")}
+
     run.duration_ms = int((time.perf_counter() - started) * 1000)
     old = alert.status
-    if proposed_valid:
+    if selection.picks:
         alert.status = "plans_ready"
-        r.trace["outcome"] = {"status": "plans_ready", "valid_plans": len(proposed_valid)}
+        r.trace["outcome"] = {"status": "plans_ready", "valid_plans": len(proposed_valid),
+                              "ranked": len(selection.picks)}
     else:
         alert.status = "no_valid_plans"
         why = ("Scheduling cannot add completions for this course: the drivers left are already counted in the "
                "forecast." if digest["max_useful_gain"] <= 0 else
+               "Every valid plan would add no completions." if proposed_valid else
                "No strategy produced a plan that passes every rule.")
         r.trace["outcome"] = {"status": "no_valid_plans", "reason": why}
         alert.details = {**(alert.details or {}), "no_valid_plans_reason": why}
