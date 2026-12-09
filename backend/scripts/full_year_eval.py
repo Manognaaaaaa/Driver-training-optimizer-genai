@@ -364,6 +364,48 @@ def svg_chart(results: list[RunResult], seed: int) -> str:
     return "\n".join(parts)
 
 
+def course_rows(results: list[RunResult], seed: int) -> list[dict[str, str]]:
+    rs = {r.variant: r for r in results if r.seed == seed}
+    if not rs:
+        return []
+    rows = []
+    for c in next(iter(rs.values())).courses:
+        row = {"Course": c["name"], "Target": str(c["target"])}
+        for v in sorted(rs):
+            x = next(y for y in rs[v].courses if y["code"] == c["code"])
+            row[f"{v})"] = f"{x['attended']}{' ✓' if x['hit'] else ''}"
+        rows.append(row)
+    return rows
+
+
+def hit_counts(results: list[RunResult]) -> list[dict[str, str]]:
+    """How many of the 5 seeds each course hit its target in, per variant."""
+    by_course: dict[str, dict[str, int]] = {}
+    for r in results:
+        for c in r.courses:
+            by_course.setdefault(c["name"], {}).setdefault(r.variant, 0)
+            by_course[c["name"]][r.variant] += int(c["hit"])
+    seeds = len({r.seed for r in results})
+    return [{"Course": name, **{f"{v})": f"{n} of {seeds}" for v, n in sorted(d.items())}}
+            for name, d in sorted(by_course.items())]
+
+
+def report(results: list[RunResult], chart_seed: int = 42) -> str:
+    """The generated part of docs/evaluation.md; also writes the chart."""
+    images = DOCS_DIR / "images"
+    images.mkdir(exist_ok=True)
+    (images / f"completions_seed{chart_seed}.svg").write_text(svg_chart(results, chart_seed), encoding="utf-8")
+    llm = {r.variant: r.llm for r in results}
+    notes = [f"- {v}) ran {'with the LLM (Groq)' if on else 'without an LLM: rule-based strategies and template messages'}"
+             for v, on in sorted(llm.items()) if v in ("c", "d")]
+    return "\n\n".join([
+        "### Across seeds (mean, with min to max)", md_table(summary_rows(results)), "\n".join(notes),
+        "### Courses on target, by course (how many seeds)", md_table(hit_counts(results)),
+        f"### Seed {chart_seed}, per course (completions at 31 Dec, ✓ = target met)",
+        md_table(course_rows(results, chart_seed)),
+    ])
+
+
 def write_outputs(results: list[RunResult], out_json: Path) -> None:
     out_json.parent.mkdir(exist_ok=True)
     out_json.write_text(json.dumps([asdict(r) for r in results], indent=1, default=str), encoding="utf-8")
@@ -376,7 +418,12 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--no-llm", action="store_true", help="runs c and d use the rule-based fallback")
     ap.add_argument("--weeks", type=int, default=None, help="stop after N weeks (default: the whole year)")
     ap.add_argument("--out", default=str(EVAL_DIR / "results.json"))
+    ap.add_argument("--report", action="store_true", help="only print the tables and write the chart from --out")
     args = ap.parse_args(argv)
+    if args.report:
+        results = [RunResult(**d) for d in json.loads(Path(args.out).read_text())]
+        print(report(results))
+        return 0
     seeds = [int(s) for s in args.seeds.split(",")]
     variants = [v.strip() for v in args.variants.split(",")]
     budget = TokenBudget(limits_from_settings(get_settings()))
