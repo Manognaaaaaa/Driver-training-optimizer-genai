@@ -36,8 +36,9 @@ class SolverResult:
                 "valid": self.check.is_valid if self.plan.actions else None}
 
 
-def build_plan(c: Candidates, alert: Alert, opened: list[tuple[Option, int]], chosen: list[Pair]) -> Plan:
-    """opened: (candidate option, capacity). chosen: the pairs picked."""
+def build_plan(c: Candidates, alert: Alert | int, opened: list[tuple[Option, int]], chosen: list[Pair]) -> Plan:
+    """alert: the alert or its id. opened: (candidate option, capacity). chosen: the pairs picked."""
+    alert_id = alert if isinstance(alert, int) else alert.id
     temp = {}
     actions: list = []
     for i, (opt, cap) in enumerate(sorted(opened, key=lambda oc: (oc[0].start, str(oc[0].ref))), start=1):
@@ -51,7 +52,7 @@ def build_plan(c: Candidates, alert: Alert, opened: list[tuple[Option, int]], ch
             actions.append(MoveDriver(driver_id=p.driver_id, from_session_id=p.from_ref, to_session_ref=ref))
         else:
             actions.append(EnrollDriver(driver_id=p.driver_id, session_ref=ref))
-    return Plan(course_id=c.course_id, alert_id=alert.id, actions=actions)
+    return Plan(course_id=c.course_id, alert_id=alert_id, actions=actions)
 
 
 def finish(db: Session, alert: Alert, c: Candidates, plan: Plan, status: str, reason: str | None,
