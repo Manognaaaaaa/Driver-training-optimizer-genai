@@ -25,12 +25,18 @@ async function api(path) {
 const ready = (await api('/api/alerts?status=plans_ready&limit=1')).items[0]
   ?? (await api('/api/alerts?limit=1')).items[0]
 const course = ready?.course_id ?? (await api('/api/courses?limit=1')).items[0].id
+// An approved alert shows the result banner; its calendar link shows only the sessions the plan changed.
+const approved = (await api('/api/alerts?status=approved&limit=1')).items[0]
+const result = approved ? (await api(`/api/alerts/${approved.id}/plans`)).approved : null
+const changed = result ? [...new Set([...(result.new_session_ids ?? []), ...(result.changed_session_ids ?? [])])] : []
 
 const pages = [
   ['dashboard', '/'],
   ['course_detail', `/courses/${course}`],
   ['alerts', '/alerts'],
   ['alert_detail', ready ? `/alerts/${ready.id}` : '/alerts'],
+  ...(approved ? [['alert_approved', `/alerts/${approved.id}`]] : []),
+  ...(changed.length ? [['calendar_plan', `/calendar?sessions=${changed.join(',')}`]] : []),
   ['disruptions', '/disruptions'],
   ['calendar', '/calendar'],
   ['master_data', '/master-data', ['Drivers', 'Trainers', 'Rooms', 'Courses', 'Sessions']],

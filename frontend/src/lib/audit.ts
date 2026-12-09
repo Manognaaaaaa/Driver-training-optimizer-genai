@@ -128,3 +128,22 @@ export function useRunTimeline(runId: number | null) {
     enabled: runId !== null,
   })
 }
+
+export type AuditItem = { kind: 'row'; row: AuditRow } | { kind: 'group'; key: number; rows: AuditRow[] }
+
+/** Runs of 3 or more consecutive rows with the same who, what, on and time (one approval books 40 drivers)
+ * become one group, so the log reads as what happened rather than a wall of identical lines. */
+export function groupRuns(rows: AuditRow[], min = 3): AuditItem[] {
+  const out: AuditItem[] = []
+  const same = (a: AuditRow, b: AuditRow) =>
+    a.actor === b.actor && a.action === b.action && a.entity_type === b.entity_type && a.sim_time === b.sim_time
+  let i = 0
+  while (i < rows.length) {
+    let j = i + 1
+    while (j < rows.length && same(rows[i], rows[j])) j++
+    if (j - i >= min) out.push({ kind: 'group', key: rows[i].id, rows: rows.slice(i, j) })
+    else for (let k = i; k < j; k++) out.push({ kind: 'row', row: rows[k] })
+    i = j
+  }
+  return out
+}
