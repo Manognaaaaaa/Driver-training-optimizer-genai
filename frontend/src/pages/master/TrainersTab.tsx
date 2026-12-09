@@ -72,7 +72,7 @@ export function TrainersTab() {
                   <TD>
                     <div className="flex flex-wrap gap-1">
                       {tr.course_ids.map((id) => (
-                        <Badge key={id} tone="accent">{byId.get(id)?.name ?? id}</Badge>
+                        <Badge key={id}>{byId.get(id)?.name ?? id}</Badge>
                       ))}
                     </div>
                   </TD>

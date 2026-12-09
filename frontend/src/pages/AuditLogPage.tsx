@@ -7,12 +7,9 @@ import {
   Badge, Card, CardBody, ErrorState, Field, Input, LoadingState, Pagination, Select, Table, TBody, TD, TH, THead, TR,
 } from '../components/ui'
 import { csvUrl, entityLink, flattenDetails, humanize, useAudit, useAuditFacets, type AuditFilters } from '../lib/audit'
-import { formatDateTime } from '../lib/format'
+import { formatWhen } from '../lib/format'
 
 const PAGE_SIZE = 50
-const ACTOR_TONE: Record<string, 'accent' | 'success' | 'neutral' | 'warning'> = {
-  trainer: 'success', agent: 'accent', system: 'neutral', simulator: 'warning',
-}
 
 export default function AuditLogPage() {
   const [params, setParams] = useSearchParams()
@@ -75,8 +72,8 @@ export default function AuditLogPage() {
                   return (
                     <Fragment key={r.id}>
                       <TR className="cursor-pointer" onClick={() => setOpen(expanded ? null : r.id)}>
-                        <TD className="whitespace-nowrap">{r.sim_time ? formatDateTime(r.sim_time) : '-'}</TD>
-                        <TD><Badge tone={ACTOR_TONE[r.actor] ?? 'neutral'}>{humanize(r.actor)}</Badge></TD>
+                        <TD className="whitespace-nowrap">{r.sim_time ? formatWhen(r.sim_time) : '-'}</TD>
+                        <TD><Badge>{humanize(r.actor)}</Badge></TD>
                         <TD className="font-medium">{humanize(r.action)}</TD>
                         <TD className="text-sm text-gray-600">
                           {r.entity_type ? humanize(r.entity_type) : '-'}

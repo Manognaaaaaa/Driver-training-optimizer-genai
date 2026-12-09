@@ -15,6 +15,7 @@ export function Pagination({ total, limit, offset, onChange }: {
 }) {
   const from = total === 0 ? 0 : offset + 1
   const to = Math.min(offset + limit, total)
+  if (offset === 0 && total <= limit) return null      // one page: nothing to page through
   return (
     <div className="flex items-center justify-between pt-3 text-sm text-gray-600">
       <span>

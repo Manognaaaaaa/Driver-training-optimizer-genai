@@ -63,7 +63,7 @@ export default function AlertsPage() {
           <CardBody className="p-0">
             <Table>
               <THead>
-                <tr><TH>Course</TH><TH>Risk</TH><TH>Main problem</TH><TH>Forecast</TH><TH>Status</TH><TH>Age</TH><TH>Updated</TH><TH><span className="sr-only">Quick view</span></TH></tr>
+                <tr><TH>Course</TH><TH>Risk</TH><TH>Main problem</TH><TH numeric>Forecast</TH><TH>Status</TH><TH>Age</TH><TH>Updated</TH><TH><span className="sr-only">Quick view</span></TH></tr>
               </THead>
               <TBody>
                 {data.items.map((a) => (
@@ -75,19 +75,18 @@ export default function AlertsPage() {
                     </TD>
                     <TD><RiskBadge level={a.risk_level} /></TD>
                     <TD><ShortfallLabel type={a.shortfall_type} /></TD>
-                    <TD>{a.details.projected !== undefined ? `${Math.round(a.details.projected)} of ${a.details.target}` : '-'}</TD>
+                    <TD numeric className="whitespace-nowrap">{a.details.projected !== undefined ? `${Math.round(a.details.projected)} of ${a.details.target}` : '-'}</TD>
                     <TD>
                       <div className="flex items-center gap-1">
                         <AlertStatusBadge status={a.status} />
                         {a.stale && <Badge tone="warning">Numbers changed</Badge>}
                         {a.details.closed_as === 'approved_insufficient' && <Badge tone="warning">Plan not enough</Badge>}
-                        {a.status === 'plans_ready' && a.has_message && <Badge tone="success">Needs a decision</Badge>}
                       </div>
                     </TD>
                     <TD className="whitespace-nowrap" title={`Opened ${formatDate(a.opened_at)}`}>{ageText(a.age_days)}</TD>
                     <TD className="whitespace-nowrap">{formatDate(a.updated_at)}</TD>
                     <TD>
-                      <button type="button" className="text-sm text-indigo-600 hover:underline"
+                      <button type="button" className="rounded text-sm font-medium text-indigo-700 hover:underline"
                         onClick={(e) => { e.stopPropagation(); set({ id: String(a.id) }) }}>
                         Quick view
                       </button>

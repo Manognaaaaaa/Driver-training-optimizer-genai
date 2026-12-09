@@ -62,7 +62,7 @@ export function CoursesTab() {
                   <TD className="text-right tabular-nums">{c.duration_hours}</TD>
                   <TD className="text-right tabular-nums">{c.default_capacity}</TD>
                   <TD className="text-right tabular-nums">{formatNumber(c.target)}</TD>
-                  <TD>{c.is_mandatory ? <Badge tone="accent">Mandatory</Badge> : <Badge>Optional</Badge>}</TD>
+                  <TD>{c.is_mandatory ? <Badge>Mandatory</Badge> : <Badge>Optional</Badge>}</TD>
                 </TR>
               ))}
             </TBody>

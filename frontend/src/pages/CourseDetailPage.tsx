@@ -25,8 +25,8 @@ export default function CourseDetailPage() {
   const early = c.risk_level === 'insufficient_data'
   return (
     <div className="space-y-6">
-      <div className="text-sm"><Link to="/courses" className="text-indigo-600 hover:underline">All courses</Link></div>
       <PageHeader
+        back={{ to: '/courses', label: 'All courses' }}
         title={c.name}
         description={`${c.attended} of ${c.target} completions this year.`}
         actions={<RiskBadge level={c.risk_level} />}

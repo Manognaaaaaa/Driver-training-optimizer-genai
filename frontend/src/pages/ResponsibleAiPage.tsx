@@ -53,7 +53,7 @@ export default function ResponsibleAiPage() {
             </Card>
           ))}
           <p className="text-sm text-gray-500">
-            How each number is measured is written up in docs/responsible_ai.md. Green means on target, amber close, red off target.
+            Green means on target, amber close, red off target.
           </p>
         </>
       )}

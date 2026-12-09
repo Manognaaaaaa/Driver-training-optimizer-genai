@@ -4,7 +4,7 @@ import {
   EVENT_LABELS, STATUS_INFO, appliedText, buildChoices, canConfirm, fetchDisruption, matchPercent, pendingReason,
   sourceLabel, useConfirm, useReject, type Disruption, type DisruptionEventView, type EventPick,
 } from '../../lib/disruptions'
-import { formatDateTime } from '../../lib/format'
+import { formatWhen } from '../../lib/format'
 import { Badge, Button, Card, CardBody, CardHeader, ErrorState, cn, useToast } from '../ui'
 
 /** One disruption: what was understood, what it would change, the pickers, and Confirm or Reject.
@@ -45,7 +45,7 @@ export function DisruptionCard({ d, onChange, onUseManual }: {
             <Badge tone={info.tone}>{info.label}</Badge>
             <span>{sourceLabel(d)}</span>
             {d.parse?.provider && <span>Read by {d.parse.provider}{d.parse.cache_hit ? ' (from cache)' : ''}, {d.parse.tokens} tokens</span>}
-            {d.sim_time && <span>Reported {formatDateTime(d.sim_time)}</span>}
+            {d.sim_time && <span>Reported {formatWhen(d.sim_time)}</span>}
           </span>
         }
       />

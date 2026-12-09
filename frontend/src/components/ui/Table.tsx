@@ -41,10 +41,11 @@ export function TR({ className, onClick, onKeyDown, ...rest }: HTMLAttributes<HT
   )
 }
 
-export function TH({ className, ...rest }: ThHTMLAttributes<HTMLTableCellElement>) {
-  return <th scope="col" className={cn('px-4 py-2 text-left text-xs font-semibold uppercase tracking-wide text-gray-500', className)} {...rest} />
+/** numeric: right aligned, for columns of numbers (the header and every cell of the column). */
+export function TH({ className, numeric, ...rest }: ThHTMLAttributes<HTMLTableCellElement> & { numeric?: boolean }) {
+  return <th scope="col" className={cn('px-4 py-2 text-left text-xs font-semibold uppercase tracking-wide text-gray-600', numeric && 'text-right', className)} {...rest} />
 }
 
-export function TD({ className, ...rest }: TdHTMLAttributes<HTMLTableCellElement>) {
-  return <td className={cn('px-4 py-2 text-gray-800', className)} {...rest} />
+export function TD({ className, numeric, ...rest }: TdHTMLAttributes<HTMLTableCellElement> & { numeric?: boolean }) {
+  return <td className={cn('px-4 py-2 text-gray-800', numeric && 'text-right tabular-nums', className)} {...rest} />
 }

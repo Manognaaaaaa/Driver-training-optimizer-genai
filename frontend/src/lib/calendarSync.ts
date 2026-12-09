@@ -65,3 +65,12 @@ export function useSyncNow() {
     onSuccess: () => void qc.invalidateQueries({ queryKey: calendarSyncKeys.outbox() }),
   })
 }
+
+/** Plain words for why calendar sync is a dry run (the API names the setting, which a trainer does not need to see). */
+export function dryRunReason(reason: string | null | undefined): string {
+  if (!reason) return ''
+  if (reason.includes('CALENDAR_SYNC_ENABLED')) return 'sending to Google Calendar is switched off in the settings'
+  if (reason.includes('GOOGLE_CALENDAR_ID')) return 'no Google calendar is chosen in the settings'
+  if (reason.includes('service account')) return 'the Google sign-in file is missing'
+  return reason
+}

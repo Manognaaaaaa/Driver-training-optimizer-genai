@@ -95,15 +95,15 @@ function Body({ data, kind, setKind }: { data: FairnessSummary; kind: GroupType;
           )}
           <Table>
             <THead>
-              <tr><TH>{GROUP_TYPE_LABELS[kind]}</TH><TH>Share of drivers needing the course</TH><TH>Share of the burden</TH><TH>Ratio</TH><TH /></tr>
+              <tr><TH>{GROUP_TYPE_LABELS[kind]}</TH><TH numeric>Share of drivers needing the course</TH><TH numeric>Share of the burden</TH><TH numeric>Ratio</TH><TH /></tr>
             </THead>
             <TBody>
               {rows.map((r) => (
                 <TR key={r.group}>
                   <TD className="font-medium capitalize">{r.group}</TD>
-                  <TD>{r.pool_share === null ? '-' : formatPercent(r.pool_share)}</TD>
-                  <TD>{r.burden_share === null ? '-' : formatPercent(r.burden_share)}</TD>
-                  <TD>{formatRatio(r.ratio)}</TD>
+                  <TD numeric>{r.pool_share === null ? '-' : formatPercent(r.pool_share)}</TD>
+                  <TD numeric>{r.burden_share === null ? '-' : formatPercent(r.burden_share)}</TD>
+                  <TD numeric>{formatRatio(r.ratio)}</TD>
                   <TD>{r.flag && <Badge tone="danger">Above {data.flag_ratio}</Badge>}</TD>
                 </TR>
               ))}
@@ -117,7 +117,7 @@ function Body({ data, kind, setKind }: { data: FairnessSummary; kind: GroupType;
         <CardBody className="p-0">
           <Table>
             <THead>
-              <tr><TH>Course</TH><TH>Plan</TH><TH>Made</TH><TH>Drivers changed</TH><TH>Moves</TH><TH>Outside preferred slot</TH><TH>On a rest day</TH><TH>Highest ratio (shift, depot)</TH></tr>
+              <tr><TH>Course</TH><TH>Plan</TH><TH>Made</TH><TH numeric>Drivers changed</TH><TH numeric>Moves</TH><TH numeric>Outside preferred slot</TH><TH numeric>On a rest day</TH><TH numeric>Highest ratio</TH></tr>
             </THead>
             <TBody>
               {data.plans.map((p) => (
@@ -125,11 +125,11 @@ function Body({ data, kind, setKind }: { data: FairnessSummary; kind: GroupType;
                   <TD>{p.alert_id ? <Link className="text-indigo-600 hover:underline" to={`/alerts/${p.alert_id}`}>{p.course}</Link> : p.course}</TD>
                   <TD>{p.tag ?? '-'} <span className="text-xs text-gray-500">({p.status})</span></TD>
                   <TD className="whitespace-nowrap">{p.sim_time ? formatDate(p.sim_time) : '-'}</TD>
-                  <TD>{p.drivers}</TD>
-                  <TD>{p.moves}</TD>
-                  <TD>{p.off_slot}</TD>
-                  <TD>{p.rest_day}</TD>
-                  <TD>{formatRatio(p.worst_ratio)}</TD>
+                  <TD numeric>{p.drivers}</TD>
+                  <TD numeric>{p.moves}</TD>
+                  <TD numeric>{p.off_slot}</TD>
+                  <TD numeric>{p.rest_day}</TD>
+                  <TD numeric>{formatRatio(p.worst_ratio)}</TD>
                 </TR>
               ))}
             </TBody>
@@ -139,7 +139,7 @@ function Body({ data, kind, setKind }: { data: FairnessSummary; kind: GroupType;
       </Card>
 
       <div className="rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-700 space-y-1">
-        <p><strong>How this is kept in check.</strong> The solver caps how much of a plan's changes any one shift or depot may take, through each strategy's <code>max_group_share</code> setting.</p>
+        <p><strong>How this is kept in check.</strong> The solver caps how much of a plan's changes any one shift or depot may take, as part of every strategy.</p>
         <p>Nationality is never given to the AI. It is only used here, in code, after a plan is made, to check that no nationality carries more than its share.</p>
         <p>Preferred slot: 14:00 for a day-shift day, 18:00 for a night-shift day. Rest day: the driver came off a night shift that morning, so every new booking for a night-shift driver counts as one.</p>
       </div>

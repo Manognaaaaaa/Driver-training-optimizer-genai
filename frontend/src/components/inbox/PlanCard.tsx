@@ -5,7 +5,7 @@ import { Badge, Button, Card, cn } from '../ui'
 const STATUS: Record<RankedPlan['status'], { label: string; tone: 'success' | 'neutral' | 'danger' | 'warning' } | null> = {
   proposed: null,
   approved: { label: 'Approved', tone: 'success' },
-  rejected: { label: 'Rejected', tone: 'danger' },
+  rejected: { label: 'Rejected', tone: 'neutral' },
   superseded: { label: 'Not chosen', tone: 'neutral' },
 }
 

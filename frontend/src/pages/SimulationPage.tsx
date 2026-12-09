@@ -19,7 +19,7 @@ import {
   cn,
 } from '../components/ui'
 import { ApiError } from '../lib/api'
-import { ACTION_LABELS, AUTOPLAY_SPEEDS, outboxStatusText, useOutbox, useSyncNow } from '../lib/calendarSync'
+import { ACTION_LABELS, AUTOPLAY_SPEEDS, dryRunReason, outboxStatusText, useOutbox, useSyncNow } from '../lib/calendarSync'
 import { formatDateTime, formatNumber, formatPercent, formatSimDate } from '../lib/format'
 import { useAdvance, useReset, useSimProgress, useSimState, type AdvanceResult, type CourseProgress } from '../lib/sim'
 
@@ -202,9 +202,9 @@ function ProgressCard() {
             <THead>
               <tr>
                 <TH>Course</TH>
-                <TH className="text-right">Target</TH>
-                <TH className="text-right">Completed</TH>
-                <TH className="text-right">Booked ahead</TH>
+                <TH numeric>Target</TH>
+                <TH numeric>Completed</TH>
+                <TH numeric>Booked ahead</TH>
                 <TH className="w-1/3">Progress</TH>
               </tr>
             </THead>
@@ -225,9 +225,9 @@ function ProgressRow({ p }: { p: CourseProgress }) {
   return (
     <TR>
       <TD className="font-medium">{p.course_name}</TD>
-      <TD className="text-right tabular-nums">{formatNumber(p.target)}</TD>
-      <TD className="text-right tabular-nums">{formatNumber(p.attended)}</TD>
-      <TD className="text-right tabular-nums">{formatNumber(p.booked_upcoming)}</TD>
+      <TD numeric>{formatNumber(p.target)}</TD>
+      <TD numeric>{formatNumber(p.attended)}</TD>
+      <TD numeric>{formatNumber(p.booked_upcoming)}</TD>
       <TD>
         <div className="flex items-center gap-3">
           <div
@@ -266,7 +266,7 @@ function CalendarSyncCard() {
         description={
           data?.mode === 'live'
             ? 'Sessions added or changed by approved plans and manual edits are sent to the shared Google Calendar.'
-            : `Dry run: changes are logged here but not sent to Google${data?.reason ? ` (${data.reason})` : ''}.`
+            : `Dry run: changes are logged here but not sent to Google${data?.reason ? `: ${dryRunReason(data.reason)}` : ''}.`
         }
         actions={
           <Button size="sm" variant="secondary" onClick={() => sync.mutate()} disabled={sync.isPending}>

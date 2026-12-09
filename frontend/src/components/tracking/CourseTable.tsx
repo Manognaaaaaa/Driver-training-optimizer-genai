@@ -16,8 +16,8 @@ export function CourseTable({ rows }: { rows: CourseRow[] }) {
         <tr>
           <TH>Course</TH>
           <TH>Progress</TH>
-          <TH>Forecast for 31 Dec</TH>
-          <TH>Chance to hit target</TH>
+          <TH numeric>Forecast for 31 Dec</TH>
+          <TH numeric>Chance to hit target</TH>
           <TH>Risk</TH>
           <TH>Main problem</TH>
         </tr>
@@ -27,10 +27,9 @@ export function CourseTable({ rows }: { rows: CourseRow[] }) {
           <TR key={r.course_id} className="cursor-pointer" onClick={() => navigate(`/courses/${r.course_id}`)}>
             <TD>
               <div className="font-medium text-gray-900">{r.name}</div>
-              <div className="text-xs text-gray-500">{r.code}</div>
             </TD>
             <TD><ProgressBar attended={r.attended} target={r.target} pace={r.pace} /></TD>
-            <TD>
+            <TD numeric>
               {r.risk_level === 'insufficient_data' ? (
                 <span className="text-gray-500">Not enough data yet</span>
               ) : (
@@ -40,7 +39,7 @@ export function CourseTable({ rows }: { rows: CourseRow[] }) {
                 </>
               )}
             </TD>
-            <TD>
+            <TD numeric>
               <div className="font-medium">{formatPercent(r.p_hit)}</div>
               <div className="text-xs text-gray-500">{hitChance(r.p_hit)}</div>
             </TD>

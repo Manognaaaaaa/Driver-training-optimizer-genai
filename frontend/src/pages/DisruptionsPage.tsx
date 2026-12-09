@@ -10,7 +10,7 @@ import {
 import {
   STATUS_INFO, disruptionSummary, fetchDisruption, sourceLabel, useDisruptions, useParse, type Disruption, type DisruptionStatus,
 } from '../lib/disruptions'
-import { formatDateTime } from '../lib/format'
+import { formatWhen } from '../lib/format'
 
 type Tab = 'describe' | 'manual'
 const PAGE_SIZE = 15
@@ -130,7 +130,7 @@ function History({ onOpen }: { onOpen: (d: Disruption) => void }) {
                   const open = d.status === 'parsed' || d.status === 'needs_confirmation' || d.source === 'typed'
                   return (
                     <TR key={d.id} className={open ? 'cursor-pointer' : undefined} onClick={open ? () => onOpen(d) : undefined}>
-                      <TD className="whitespace-nowrap">{d.sim_time ? formatDateTime(d.sim_time) : '-'}</TD>
+                      <TD className="whitespace-nowrap">{d.sim_time ? formatWhen(d.sim_time) : '-'}</TD>
                       <TD>{sourceLabel(d)}</TD>
                       <TD className="max-w-xl">
                         {d.raw_text && <p className="text-xs text-gray-500">"{d.raw_text}"</p>}

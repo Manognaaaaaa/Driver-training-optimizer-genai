@@ -98,7 +98,7 @@ export default function CalendarPage() {
               <option key={d.id} value={d.id}>{d.name}</option>
             ))}
           </Select>
-          {events.isFetching && <span className="self-center text-xs text-gray-500">Updating...</span>}
+          {events.isFetching && <span className="self-center text-xs text-gray-600">Updating...</span>}
         </div>
         <Legend />
       </div>
@@ -126,7 +126,11 @@ export default function CalendarPage() {
             initialView="timeGridWeek"
             initialDate={startDate}
             headerToolbar={{ left: 'prev,next today', center: 'title', right: 'timeGridWeek,dayGridMonth' }}
-            buttonText={{ today: 'Sim today', week: 'Week', month: 'Month' }}
+            buttonText={{ today: 'This week', week: 'Week', month: 'Month' }}
+            buttonHints={{ prev: 'Previous $0', next: 'Next $0', today: 'Go to the simulated date' }}
+            locale="en-GB"
+            titleFormat={{ day: 'numeric', month: 'short', year: 'numeric' }}
+            dayHeaderFormat={{ weekday: 'short', day: 'numeric', month: 'short' }}
             now={sim.data.now}
             nowIndicator
             firstDay={0}

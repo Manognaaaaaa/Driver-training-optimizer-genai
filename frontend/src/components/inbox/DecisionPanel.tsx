@@ -13,7 +13,7 @@ function MessageCard({ m }: { m: AlertMessage }) {
         <div className="flex flex-wrap items-start justify-between gap-2">
           <h2 className="text-base font-semibold text-gray-900">{m.title}</h2>
           {m.source === 'llm'
-            ? <Badge tone="accent">Written by AI, checked against the data</Badge>
+            ? <Badge>Written by AI, checked against the data</Badge>
             : <Badge>Standard wording</Badge>}
         </div>
         <p className="text-sm text-gray-700">{m.summary}</p>
