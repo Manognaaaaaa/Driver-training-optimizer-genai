@@ -32,6 +32,7 @@ class WeekBatch(BaseModel):
     llm: int
     template: int
     llm_calls: int
+    failed_calls: int = 0
     tokens: int
     tokens_per_batch: list[int]
 

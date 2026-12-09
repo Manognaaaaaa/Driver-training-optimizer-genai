@@ -76,7 +76,7 @@ export default function RemindersPage() {
                       <div>{r.course}</div>
                       <div className="whitespace-nowrap text-xs text-gray-500">{formatDateTime(r.session_start)}</div>
                       {r.predicted_show_up !== null && (
-                        <div className="text-xs text-gray-500">Expected show-up {formatPercent(r.predicted_show_up)}</div>
+                        <div className="text-xs text-gray-500">Expected show-up {formatRate(r.predicted_show_up)}</div>
                       )}
                     </TD>
                     <TD><Badge tone={r.group === 'treatment' ? 'accent' : 'neutral'}>{r.group === 'treatment' ? 'Reminder' : 'Control'}</Badge></TD>
@@ -128,6 +128,7 @@ function SummaryBlock({ s }: { s: ReminderSummary }) {
   const d = s.difference
   const totalTokens = s.weeks.reduce((n, w) => n + w.tokens, 0)
   const calls = s.weeks.reduce((n, w) => n + w.llm_calls, 0)
+  const failed = s.weeks.reduce((n, w) => n + w.failed_calls, 0)
   return (
     <div className="space-y-4">
       <div className="grid gap-4 md:grid-cols-3">
@@ -151,7 +152,7 @@ function SummaryBlock({ s }: { s: ReminderSummary }) {
       <Card>
         <CardHeader
           title="Weekly batches"
-          description={`Bookings with an expected show-up below ${formatPercent(s.threshold)} are picked. ${s.messages.llm} messages written by AI, ${s.messages.template} from the standard template. ${formatNumber(totalTokens)} AI tokens in ${calls} calls.`}
+          description={`Bookings with an expected show-up below ${formatPercent(s.threshold)} are picked. ${s.messages.llm} messages written by AI, ${s.messages.template} from the standard template. ${formatNumber(totalTokens)} AI tokens in ${calls} calls.${failed ? ` ${failed} AI calls could not be made (for example no API key), so the template was used.` : ''}`}
         />
         <CardBody className="p-0">
           <Table>

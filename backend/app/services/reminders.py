@@ -117,6 +117,7 @@ class WeeklyResult:
     llm: int = 0
     template: int = 0
     llm_calls: int = 0
+    failed_calls: int = 0
     tokens: int = 0
 
 
@@ -151,7 +152,9 @@ def run_weekly(db: Session, now: datetime, seed: int, call: LLMCallFn | None) ->
         inputs = writer_inputs(db, rows, now)
         result = write_batch(inputs, call, related_id=rows[0].id)
         call_id = None
-        if result.llm_called:
+        if result.llm_called and result.error:
+            out.failed_calls += 1                                  # e.g. no API key: templates were used
+        elif result.llm_called:
             out.llm_calls += 1
             call_id = db.scalar(select(func.max(LLMCall.id)).where(LLMCall.related_type == "reminder_batch",
                                                                     LLMCall.related_id == rows[0].id))
@@ -169,7 +172,8 @@ def run_weekly(db: Session, now: datetime, seed: int, call: LLMCallFn | None) ->
     db.flush()
     audit.record(db, "reminders_sent", "reminder_batch", treated[0].id if treated else None, actor="system",
                  week=saturday, candidates=out.candidates, treatment=out.treatment, control=out.control,
-                 llm=out.llm, template=out.template, llm_calls=out.llm_calls, tokens=out.tokens,
+                 llm=out.llm, template=out.template, llm_calls=out.llm_calls, failed_calls=out.failed_calls,
+                 tokens=out.tokens,
                  tokens_per_batch=[b["tokens"] for b in batches], batches=batches)
     return out
 
@@ -221,7 +225,8 @@ def summary(db: Session) -> dict[str, Any]:
         d = log.details or {}
         weeks.append({"week": d.get("week"), "candidates": d.get("candidates", 0), "treatment": d.get("treatment", 0),
                       "control": d.get("control", 0), "llm": d.get("llm", 0), "template": d.get("template", 0),
-                      "llm_calls": d.get("llm_calls", 0), "tokens": d.get("tokens", 0),
+                      "llm_calls": d.get("llm_calls", 0), "failed_calls": d.get("failed_calls", 0),
+                      "tokens": d.get("tokens", 0),
                       "tokens_per_batch": d.get("tokens_per_batch", [])})
     return {
         "groups": groups,

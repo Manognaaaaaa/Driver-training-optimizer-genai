@@ -30,6 +30,7 @@ export interface WeekBatch {
   llm: number
   template: number
   llm_calls: number
+  failed_calls: number
   tokens: number
   tokens_per_batch: number[]
 }

@@ -116,3 +116,15 @@ def test_treatment_gets_the_effect_when_the_session_completes(seeded, monkeypatc
             assert seen[key] == (rules.REMINDER_EFFECT if r.group == "treatment" else 0.0)
             checked += 1
     assert checked > 5
+
+
+def test_an_unavailable_llm_counts_failed_calls_not_calls(seeded, engine):
+    fake = FakeLLMClient(script={}, available=False)
+    router = LLMRouter([fake], sessionmaker(bind=engine, expire_on_commit=False),
+                       Settings(_env_file=None, LLM_CACHE_ENABLED=False, LLM_DEMO_MODE=False),
+                       budget=TokenBudget({}), sleep=lambda s: None)
+    advance(seeded, 10, llm_call=router.call)
+    log = seeded.scalars(select(AuditLog).where(AuditLog.action == "reminders_sent")).one()
+    assert log.details["llm_calls"] == 0 and log.details["failed_calls"] > 0 and log.details["tokens"] == 0
+    treat = seeded.scalars(select(Reminder).where(Reminder.group == "treatment")).all()
+    assert treat and all(r.source == "template" and r.status == "sent" for r in treat)
