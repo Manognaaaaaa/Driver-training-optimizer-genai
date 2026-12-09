@@ -1,14 +1,16 @@
-"""Alerts opened by the weekly forecast. Planning actions come in Phase 7."""
+"""Alerts opened by the weekly forecast, and the trainer's decisions on their ranked plans (Phase 9)."""
 
-from typing import Literal
+from typing import Any, Literal
 
 from fastapi import APIRouter, Depends
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models.planning import ALERT_STATUSES, RISK_LEVELS
 from app.routers._common import page_params
 from app.schemas.tracking import AlertOut
+from app.services import decisions
 from app.services import tracking_views as views
 from app.services.pagination import Page, PageParams
 
@@ -29,3 +31,23 @@ def list_alerts(params: PageParams = Depends(page_params), status: AlertStatus |
 @router.get("/{alert_id}", response_model=AlertOut)
 def get_alert(alert_id: int, db: Session = Depends(get_db)):
     return views.alert_detail(db, alert_id)
+
+
+class Reason(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+    reason: str = Field(min_length=1, max_length=300)
+
+
+@router.post("/{alert_id}/plans/{plan_id}/approve")
+def approve_plan(alert_id: int, plan_id: int, db: Session = Depends(get_db)) -> dict[str, Any]:
+    return decisions.approve(db, alert_id, plan_id)
+
+
+@router.post("/{alert_id}/plans/{plan_id}/reject")
+def reject_plan(alert_id: int, plan_id: int, body: Reason, db: Session = Depends(get_db)) -> dict[str, Any]:
+    return decisions.reject(db, alert_id, plan_id, body.reason)
+
+
+@router.post("/{alert_id}/reject_all")
+def reject_all(alert_id: int, body: Reason, db: Session = Depends(get_db)) -> dict[str, Any]:
+    return decisions.reject_all(db, alert_id, body.reason)
