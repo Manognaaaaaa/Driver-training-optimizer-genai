@@ -31,6 +31,7 @@ from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.config import get_settings
 from app.live.bus import alert_changed, publish_after_commit
 from app.llm.base import ChatMessage, LLMError, LLMRequest, LLMResult
 from app.llm import reviewer
@@ -344,6 +345,12 @@ def _round2(r: Run, solved: list[Solved], reviewer_note: str | None = None) -> l
     return new
 
 
+def demo_nonce(course_id: int, now: datetime) -> str:
+    """The fixed strategist nonce in demo mode: the same course on the same sim day replays the cached run.
+    Course and date, not the alert id, so it survives a reset (Postgres does not reuse ids)."""
+    return f"demo:{course_id}:{now.date().isoformat()}"
+
+
 def run_planner(db: Session, run_id: int, call: LLMCallFn, nonce: str | None = None) -> PlannerRun:
     """Run the whole agent for one queued run. The caller owns the session and handles exceptions.
 
@@ -353,6 +360,8 @@ def run_planner(db: Session, run_id: int, call: LLMCallFn, nonce: str | None = N
     run = db.get(PlannerRun, run_id)
     alert = db.get(Alert, run.alert_id)
     now = sim_now(db)
+    if nonce is None and get_settings().LLM_DEMO_MODE:
+        nonce = demo_nonce(alert.course_id, now)
     run.status = "running"
     audit.record(db, "planner_run_started", "planner_run", run.id, actor="system", alert_id=alert.id)
     db.commit()
