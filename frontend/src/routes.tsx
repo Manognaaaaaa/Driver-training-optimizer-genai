@@ -11,6 +11,7 @@ import FairnessPage from './pages/FairnessPage'
 import LlmUsagePage from './pages/LlmUsagePage'
 import MasterDataPage from './pages/MasterDataPage'
 import RemindersPage from './pages/RemindersPage'
+import ResponsibleAiPage from './pages/ResponsibleAiPage'
 import SimulationPage from './pages/SimulationPage'
 
 export interface AppRoute {
@@ -32,6 +33,7 @@ export const APP_ROUTES: AppRoute[] = [
   { path: '/alerts/:id', label: 'Alert', Component: AlertDetailPage, hidden: true },
   { path: '/disruptions', label: 'Disruptions', Component: DisruptionsPage },
   { path: '/reminders', label: 'Reminders', Component: RemindersPage },
+  { path: '/responsible-ai', label: 'Responsible AI', Component: ResponsibleAiPage },
   { path: '/fairness', label: 'Fairness', Component: FairnessPage },
   { path: '/audit-log', label: 'Audit log', Component: AuditLogPage },
   { path: '/llm-usage', label: 'LLM usage', Component: LlmUsagePage },
