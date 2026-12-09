@@ -56,7 +56,7 @@ HEADER = ["Course", "Spec", "Status", "Time (s)", "Gain", "p_hit", "Moves", "Enr
 def build_world(seed: int, weeks: int):
     db = memory_session()
     seed_database(db, seed)
-    advance(db, weeks * 7)
+    advance(db, weeks * 7, reminders=False)     # the Phase 6/7 world predates the reminder trial
     recompute_all(db)
     return db
 

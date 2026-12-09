@@ -137,10 +137,14 @@ def reminder_effect(db: Session, enrollment: Enrollment) -> float:
     return rules.REMINDER_EFFECT if sent is not None else 0.0
 
 
-def on_week_end(db: Session, sim_now: datetime) -> None:
-    """Runs after every simulated Saturday: forecast snapshot per course, then alerts (Phase 4)."""
+def on_week_end(db: Session, sim_now: datetime, seed: int | None = None, llm_call=None) -> None:
+    """Runs after every simulated Saturday: forecast snapshot per course, then alerts (Phase 4), then the
+    reminder trial (Phase 10; llm_call None writes template messages, so no network is needed)."""
     from app.services.alerts import on_week_end as refresh_alerts  # local import: services import the engine
+    from app.services.reminders import run_weekly
     refresh_alerts(db, sim_now)
+    if seed is not None:
+        run_weekly(db, sim_now, seed, llm_call)
 
 
 # ---- legacy booking policy ------------------------------------------------------------------
@@ -363,8 +367,12 @@ def _complete_sessions(db: Session, seed: int, day: date, now: datetime, result:
 
 # ---- public ---------------------------------------------------------------------------------
 
-def advance(db: Session, days: int) -> AdvanceResult:
-    """Move the simulated clock forward `days` days, one day at a time, and commit."""
+def advance(db: Session, days: int, llm_call=None, reminders: bool = True) -> AdvanceResult:
+    """Move the simulated clock forward `days` days, one day at a time, and commit.
+
+    `llm_call` writes the Saturday reminders (Phase 10); None uses templates. With an LLM the advance also
+    commits at each Saturday that has reminders (see services/reminders.py). reminders=False skips the trial,
+    for evaluation worlds recorded before Phase 10 (scripts/solver_eval.build_world)."""
     if days < 1:
         raise ValueError("days must be at least 1")
     state = get_sim_state(db)
@@ -385,7 +393,7 @@ def advance(db: Session, days: int) -> AdvanceResult:
             booked = sum(made.values())
             result.bookings += booked
             audit(db, "weekly_booking", next_midnight, bookings=booked, by_course=made)
-            on_week_end(db, next_midnight)
+            on_week_end(db, next_midnight, seed if reminders else None, llm_call)
             result.weeks_ended.append(day)
 
         set_sim_now(db, next_midnight)
