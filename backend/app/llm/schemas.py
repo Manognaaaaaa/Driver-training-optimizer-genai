@@ -191,3 +191,17 @@ class ReminderItem(BaseModel):
 
 class RemindersReply(BaseModel):
     messages: list[ReminderItem] = Field(default_factory=list, max_length=20)
+
+
+# ---- reviewer agent (Phase 12, task "reviewer", optional) --------------------------------------
+
+class ReviewerFlag(BaseModel):
+    plan_rank: int = Field(ge=1, le=3)
+    issue: str = Field(min_length=1, max_length=300)
+    severity: Literal["low", "medium", "high"]
+
+
+class ReviewerReply(BaseModel):
+    flags: list[ReviewerFlag] = Field(default_factory=list, max_length=9)
+    send_back: bool = False
+    note: str = Field(default="", max_length=500)

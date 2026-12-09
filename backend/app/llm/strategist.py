@@ -33,6 +33,7 @@ from sqlalchemy.orm import Session
 
 from app.live.bus import alert_changed, publish_after_commit
 from app.llm.base import ChatMessage, LLMError, LLMRequest, LLMResult
+from app.llm import reviewer
 from app.llm.explainer import explain_alert
 from app.llm.prompts import load_prompt, prompt_version
 from app.llm.schemas import RefineReply, StrategiesReply
@@ -54,6 +55,7 @@ from app.solver.specs import EVAL_SPECS
 
 TASK = "strategist"
 ROUND1, ROUND2 = ("strategist", 2), ("strategist_refine", 2)
+ROUND2_REVIEWED = ("strategist_refine", 3)      # Phase 12: adds the reviewer note
 TEMPERATURE = 0.8
 MAX_TOKENS = 4000          # Groq counts reasoning tokens against this
 N_SPECS = 5
@@ -286,13 +288,15 @@ def _round1(r: Run) -> tuple[list[Solved], bool]:
     return solved, source == "llm"
 
 
-def _round2(r: Run, solved: list[Solved]) -> list[Solved]:
+def _round2(r: Run, solved: list[Solved], reviewer_note: str | None = None) -> list[Solved]:
     r.save(stage="refining", round=2, solved=0, total=0)
     # Round 2 judges results, so it gets the short digest and low reasoning effort (keeps a run near 7,000 tokens).
     user = {"digest": {k: r.digest[k] for k in REFINE_DIGEST_KEYS},
             "strategies": [s.spec.model_dump(mode="json", exclude={"rationale"}) for s in solved],
             "results": [_score_row(s) for s in solved]}
-    reply, info = _ask(r, ROUND2, RefineReply, user, effort="low")
+    if reviewer_note:
+        user["reviewer_note"] = reviewer_note
+    reply, info = _ask(r, ROUND2_REVIEWED if reviewer_note else ROUND2, RefineReply, user, effort="low")
     if reply is None:
         info["kept_round1"] = True
         r.trace["rounds"].append({"round": 2, **info})
@@ -357,8 +361,17 @@ def run_planner(db: Session, run_id: int, call: LLMCallFn) -> PlannerRun:
 
     solved, llm_ok = _round1(r)
     n_rounds = 1
+    review = None
+    if llm_ok and solved and reviewer.enabled():
+        r.save(stage="reviewing", round=1)
+        round1_plans = db.scalars(select(PlanRow).where(PlanRow.run_id == run.id)).all()
+        review = reviewer.review(db, run, alert, digest, round1_plans, now, call, compact)
+        if review is not None:
+            review["llm_call_ids"] = r.new_call_ids()      # kept apart from the strategist's own calls
+            r.trace["reviewer"] = review
+            r.save()
     if llm_ok and solved:
-        _round2(r, solved)
+        _round2(r, solved, review["note"] if review and review.get("send_back") else None)
         n_rounds = 2
 
     plans = db.scalars(select(PlanRow).where(PlanRow.run_id == run.id)).all()
@@ -371,6 +384,12 @@ def run_planner(db: Session, run_id: int, call: LLMCallFn) -> PlannerRun:
     r.save(stage="ranking", round=n_rounds)
     selection = rank_run(db, run)
     r.trace["ranking"] = (run.details or {}).get("ranking")
+    if review is not None:
+        final = [p["plan_id"] for p in (r.trace["ranking"] or {}).get("picked", [])]
+        review["final"] = final
+        review["changed_outcome"] = reviewer.changed_outcome(review, final)
+        audit.record(db, "reviewer_outcome", "planner_run", run.id, actor="system",
+                     send_back=review.get("send_back", False), changed_outcome=review["changed_outcome"])
     if selection.picks:
         r.save(stage="explaining", round=n_rounds)
         explained = explain_alert(db, alert, run.id, call, now)
