@@ -21,7 +21,7 @@ import {
 } from '../../components/ui'
 import { useDepots, useDetail, useList, useRemove, useSave, type Room } from '../../lib/resources'
 import { UpcomingSessions } from './UpcomingSessions'
-import { errorText, Facts, PAGE_SIZE, Section, Toolbar, useTableState } from './shared'
+import { errorText, Facts, PAGE_SIZE, Empty, Section, Toolbar, useTableState } from './shared'
 
 export function RoomsTab() {
   const t = useTableState({ sort: 'name', order: 'asc' })
@@ -65,6 +65,7 @@ export function RoomsTab() {
               ))}
             </TBody>
           </Table>
+          {data.items.length === 0 && <div className="py-4 text-center"><Empty text="No rooms match. Clear the filters, or reset the simulation to load the starting data." /></div>}
           <Pagination total={data.total} limit={PAGE_SIZE} offset={t.offset} onChange={t.setOffset} />
         </>
       )}

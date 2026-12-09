@@ -24,7 +24,7 @@ import {
 } from '../../components/ui'
 import { useAll, useDetail, useList, useRemove, useSave, type Course, type Trainer, type TrainerDetail } from '../../lib/resources'
 import { UpcomingSessions } from './UpcomingSessions'
-import { ActiveBadge, errorText, Facts, PAGE_SIZE, Section, Toolbar, useTableState } from './shared'
+import { ActiveBadge, errorText, Facts, PAGE_SIZE, Empty, Section, Toolbar, useTableState } from './shared'
 
 function useCourseCodes() {
   const { data } = useAll<Course>('courses')
@@ -82,6 +82,7 @@ export function TrainersTab() {
               ))}
             </TBody>
           </Table>
+          {data.items.length === 0 && <div className="py-4 text-center"><Empty text="No trainers match. Clear the filters, or reset the simulation to load the starting data." /></div>}
           <Pagination total={data.total} limit={PAGE_SIZE} offset={t.offset} onChange={t.setOffset} />
         </>
       )}
@@ -135,7 +136,7 @@ function TrainerDrawer({ id, onClose, onEdit }: { id: number | null; onClose: ()
         <>
           <Facts
             items={[
-              ['Status', <ActiveBadge active={t.is_active} />],
+              ['Status', <ActiveBadge key="status" active={t.is_active} />],
               ['Sessions a week', `up to ${t.max_sessions_per_week}`],
               ['Qualified for', t.course_ids.map((c) => byId.get(c)?.name ?? c).join(', ') || 'None'],
             ]}

@@ -48,7 +48,7 @@ export function SessionDrawer({ id, onClose, onEdit }: { id: number | null; onCl
             items={[
               ['Trainer', s.trainer_name],
               ['Room', `${s.room_name}, ${s.depot_name}`],
-              ['Status', <StatusBadge status={s.status} />],
+              ['Status', <StatusBadge key="status" status={s.status} />],
               ['Source', SOURCE_LABELS[s.source] ?? s.source],
             ]}
           />

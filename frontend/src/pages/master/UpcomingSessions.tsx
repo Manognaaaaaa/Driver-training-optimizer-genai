@@ -7,7 +7,7 @@ import { Empty, Section } from './shared'
 /** The next scheduled sessions matching `filter` (for example a room or course), from sim now. */
 export function UpcomingSessions({ filter, show }: { filter: Params; show: 'course' | 'room' | 'trainer' }) {
   const { data: sim } = useSimState()
-  const { data, isPending } = useList<TrainingSession>(
+  const { data, isPending, isError } = useList<TrainingSession>(
     'sessions',
     { ...filter, status: 'scheduled', start: sim?.now, limit: 10 },
     sim !== undefined,
@@ -16,6 +16,8 @@ export function UpcomingSessions({ filter, show }: { filter: Params; show: 'cour
     <Section title={data ? `Upcoming sessions (${data.total})` : 'Upcoming sessions'}>
       {isPending ? (
         <LoadingState />
+      ) : isError ? (
+        <Empty text="Could not load the upcoming sessions. Try again in a moment." />
       ) : !data || data.items.length === 0 ? (
         <Empty text="No upcoming sessions." />
       ) : (

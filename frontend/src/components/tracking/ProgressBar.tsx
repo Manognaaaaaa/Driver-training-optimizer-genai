@@ -11,7 +11,7 @@ export function ProgressBar({ attended, target, pace }: { attended: number; targ
         <div className="absolute -top-1 h-4 w-0.5 bg-gray-700" style={{ left: pct(pace) }} title={`Target pace: ${Math.round(pace)}`} />
       </div>
       <div className="mt-1 text-xs text-gray-500">
-        {attended} of {target} <span className="text-gray-400">· pace {Math.round(pace)}</span>
+        {attended} of {target} <span className="text-gray-500">· pace {Math.round(pace)}</span>
       </div>
     </div>
   )
