@@ -22,12 +22,14 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import Alert, CalendarOutbox, Course, Driver, Enrollment, PlannerRun, TrainingSession
+from app.models import Alert, Course, Driver, Enrollment, PlannerRun, TrainingSession
 from app.models import Plan as PlanRow
 from app.schemas.plan import AddSession, EnrollDriver, MoveDriver, Plan, parse_plan
 from app.services import audit
+from app.services.calendar_outbox import enqueue
 from app.services.common import get_or_404, sim_now
 from app.services.constraints import check_plan
+from app.services.calendar_outbox import enqueue
 from app.services.errors import conflict, not_found
 from app.services.forecasting import forecast_all
 
@@ -127,9 +129,9 @@ def _apply(db: Session, plan: Plan, row: PlanRow) -> dict[str, Any]:
                          employee_code=codes.get(a.driver_id))
 
     for s in new_sessions:
-        db.add(CalendarOutbox(session_id=s, action="create", status="pending"))
+        enqueue(db, s, "create")
     for s in sorted(touched - set(new_sessions)):
-        db.add(CalendarOutbox(session_id=s, action="update", status="pending"))
+        enqueue(db, s, "update")
     db.flush()
     return {**counts, "new_session_ids": new_sessions, "outbox": len(new_sessions) + len(touched - set(new_sessions))}
 

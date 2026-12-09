@@ -20,6 +20,7 @@ from sqlalchemy.orm import Session
 
 from app.models import DisruptionEvent, DriverAbsence, Enrollment, ResourceBlock, TrainingSession
 from app.services import audit
+from app.services.calendar_outbox import enqueue_if_synced
 
 DEFAULT_ABSENCE_REASON = "Reported by a trainer"
 
@@ -59,6 +60,7 @@ def _cancel_session(db: Session, s: TrainingSession) -> int:
     for e in db.scalars(select(Enrollment).where(Enrollment.session_id == s.id, Enrollment.status == "booked")):
         e.status = "cancelled"
         n += 1
+    enqueue_if_synced(db, s.id, "delete")          # only sessions already on the calendar
     return n
 
 

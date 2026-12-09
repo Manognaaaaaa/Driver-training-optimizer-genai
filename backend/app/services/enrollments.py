@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from app.models import Course, Driver, DriverAbsence, Enrollment, TrainingSession
 from app.schemas.scheduling import EnrollmentIn, EnrollmentOut
 from app.services import audit
+from app.services.calendar_outbox import enqueue_if_synced
 from app.services.common import get_or_404, sim_now
 from app.services.errors import conflict
 from app.services.pagination import PageParams, paginate
@@ -95,6 +96,7 @@ def book(db: Session, data: EnrollmentIn) -> EnrollmentOut:
         e.status = "booked"
     db.flush()
     audit.record(db, "enrollment_created", "enrollment", e.id, session_id=s.id, employee_code=driver.employee_code)
+    enqueue_if_synced(db, s.id, "update")         # the booked count in the event description changes
     db.commit()
     return get_enrollment(db, e.id)
 
@@ -106,5 +108,6 @@ def cancel(db: Session, enrollment_id: int) -> EnrollmentOut:
         raise conflict("booking_locked", "Only upcoming bookings can be cancelled.")
     e.status = "cancelled"
     audit.record(db, "enrollment_cancelled", "enrollment", e.id, session_id=s.id)
+    enqueue_if_synced(db, s.id, "update")
     db.commit()
     return get_enrollment(db, e.id)
