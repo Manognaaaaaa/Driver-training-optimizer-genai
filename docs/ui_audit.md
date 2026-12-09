@@ -121,4 +121,40 @@ An audit of every page before the frontend improvement pass, to decide what to f
 6. Responsiveness at 1280 and 1440.
 7. Accessibility: focus, contrast, labels.
 
-*After:* filled in once the fixes are built (screenshots in [images/after/](images/after/)).
+## Before and after
+
+Same demo database (seed 42, Thu 21 May), same script: `npm run screenshots -- after`, saved in [images/after/](images/after/).
+Two shots are new, for the "see the change" step: an approved alert and the calendar filtered to its plan.
+
+| Page | Before | After | What changed |
+|---|---|---|---|
+| Dashboard | [before](images/before/dashboard.png) | [after](images/after/dashboard.png) ([1280](images/after/dashboard_1280.png)) | "Needs your attention" at the top, with one button per item (Review plans, Check it, Make plans). Then six course health cards with a mini chart, done, forecast and chance. The stats, table and fleet chart follow; the guided demo moves to the bottom. Course codes are gone and numbers are right aligned. |
+| Alert detail | [before](images/before/alert_detail.png) | [after](images/after/alert_detail.png) ([1280](images/after/alert_detail_1280.png)) | A stepper (Detected, Planning, Plans ready, Approved) with a hint for the current step. The AI message comes first, then 3 plan cards titled by their trade-off. Each card shows the same six numbers in the same order, aligned across cards, plus its first four changes as sentences. Only the top plan's Approve button is primary. A 0% to 0% chance now has a sentence explaining it. "Template" became "Standard wording", with the reason. "Make plans" sits above "About this alert", and "How these were made" stays collapsed. |
+| Alert detail, approved | (none) | [after](images/after/alert_approved.png) | A result banner: sessions added, drivers booked, drivers moved, forecast and chance before and after, and "See these sessions in the calendar". |
+| Calendar | [before](images/before/calendar.png) | [after](images/after/calendar.png), [plan's sessions](images/after/calendar_plan.png) | UK dates ("17 – 23 May 2026", "Sun 17 May") and the app's own button style. `?sessions=` shows only one plan's sessions and opens on the week of the first one. |
+| Alerts | [before](images/before/alerts.png) | [after](images/after/alerts.png) | The duplicate "Needs a decision" badge is gone. Status colours follow the app-wide map. The forecast is right aligned. Pagination is hidden for one page. Shows "Updated just now". |
+| Disruptions | [before](images/before/disruptions.png) | [after](images/after/disruptions.png) | Simulator rows show a date, not "00:00". "Read message" is greyed out but readable while empty, and becomes secondary when a check card is open. `?open=<id>` opens a card from the Dashboard. Changed rows flash. |
+| Audit log | [before](images/before/audit_log.png) | [after](images/after/audit_log.png) | Runs of identical rows collapse into one ("Enrollment created × 40", "Show all 40"). No "00:00" times. Actor badges are grey labels, not status colours. |
+| Course detail | [before](images/before/course_detail.png) | [after](images/after/course_detail.png) | Back link in the page header. Links and headers use the shared colours. |
+| Simulation | [before](images/before/simulation.png) | [after](images/after/simulation.png) | Reset moved away from the step buttons and is shown in red as "Reset…". The speed reads "1 day every 3 s". The calendar card says why it is a dry run in plain words, with no setting names. Toasts appear after each step. |
+| Fairness | [before](images/before/fairness.png) | [after](images/after/fairness.png) | Numbers are right aligned, the header is shorter, and there is no `max_group_share` jargon. |
+| Responsible AI | [before](images/before/responsible_ai.png) | [after](images/after/responsible_ai.png) | Badges no longer wrap, and the docs path is gone from the page. |
+| Reminders | [before](images/before/reminders.png) | [after](images/after/reminders.png) | Batch numbers are right aligned. Group and source badges are grey labels, and "Not happened yet" no longer wraps. |
+| LLM usage | [before](images/before/llm_usage.png) | [after](images/after/llm_usage.png) | Shared number columns. |
+| Master data | [drivers](images/before/master_data_drivers.png) | [drivers](images/after/master_data_drivers.png), [trainers](images/after/master_data_trainers.png), [rooms](images/after/master_data_rooms.png), [courses](images/after/master_data_courses.png), [sessions](images/after/master_data_sessions.png) | "Mandatory" and course chips are grey labels, and save buttons show a spinner. |
+
+**Across the app**
+- **Sidebar:** four groups (Daily work, Data, AI and checks, Demo) with a count on Alerts and Disruptions. The top bar no longer repeats the app name.
+- **Badges:** one colour meaning, written down in `components/ui/Badge.tsx`. Red means wrong or high risk, amber means worth a look, green means done and fine, indigo means waiting for your decision, grey is a plain label.
+- **Buttons:** one primary per screen. `Button loading` shows a spinner on every action, with a toast on success.
+- **Errors:** `friendlyMessage()` in the API client means a raw status, code or validation list never reaches the screen.
+- **Live updates:** rows that change flash for 2 s, and refreshing cards show "Updated just now".
+- **Responsive and accessible:** at 1280 px no page scrolls sideways (checked on all 13 pages). There is a visible focus outline on every focusable element. Links are indigo-700 and table headers gray-600, for AA contrast. Sidebar counts have spoken labels.
+
+**Not changed (still open)**
+- **Fairness:** the red "Above 1.25" badges still make the night-shift rows look like an error, even though the rest-day rule causes that by design.
+- **Responsible AI and Reminders:** both are still long pages.
+- **Master data:** the chosen tab is not in the URL, and hire dates still show the weekday.
+- **Alerts:** "Quick view" and the row click still both exist. Age is still shown as "11 weeks".
+- **LLM usage:** the "Checking AI services" spinner still shows while each provider is pinged.
+
