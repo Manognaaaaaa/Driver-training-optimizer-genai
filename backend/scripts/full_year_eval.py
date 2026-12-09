@@ -60,6 +60,7 @@ VARIANT_NAMES = {"a": "No replanning", "b": "Greedy, auto-approve", "c": "v2 pip
                  "d": "v2 pipeline + reminders"}
 PLANNABLE = ("open", "rejected", "no_valid_plans")
 RETRY_WEEKS = 4
+EVAL_PROVIDERS = "groq,gemini"        # no local Ollama: a missing local model must not count as an AI failure
 V1 = {"tokens_per_alert": 65000, "plan_validity": 0.444}   # reported by the team for the old version, not rerun
 
 
@@ -94,6 +95,30 @@ class RunResult:
     wall_seconds: float = 0.0
 
 
+# ---- patient token budget -------------------------------------------------------------------------
+
+class DailyLimitReached(Exception):
+    """The provider's daily token limit is used up: stop rather than mix fallback runs into the results."""
+
+
+class PatientBudget(TokenBudget):
+    """The app skips a provider whose per-minute budget is full (a trainer should not wait). An evaluation
+    should rather wait: it sleeps until the minute window has room, and stops at the daily limit."""
+
+    def before_call(self, provider: str, model: str, estimated_tokens: int):
+        limits = self.limits.get(provider)
+        if limits is None:
+            return "ok"
+        for _ in range(90):
+            minute_used, day_used = self.used(provider, model)
+            if limits.tpd and day_used + estimated_tokens > limits.tpd:
+                raise DailyLimitReached(f"{provider} {model}: {day_used:,} of {limits.tpd:,} tokens used today")
+            if not limits.tpm or minute_used + estimated_tokens <= limits.tpm:
+                return "ok"
+            time.sleep(2)
+        return "skip"
+
+
 # ---- the shared LLM cache --------------------------------------------------------------------------
 
 def _cache_engine():
@@ -123,7 +148,8 @@ def copy_cache(src_engine, dst_engine) -> int:
 def _router(factory, use_llm: bool, budget: TokenBudget, providers=None) -> LLMRouter | None:
     if not use_llm:
         return None
-    settings = get_settings().model_copy(update={"LLM_DEMO_MODE": True, "LLM_CACHE_ENABLED": True})
+    settings = get_settings().model_copy(update={"LLM_DEMO_MODE": True, "LLM_CACHE_ENABLED": True,
+                                                 "PROVIDER_ORDER": EVAL_PROVIDERS})
     if providers is None:
         from app.llm.providers import build_providers
         providers = build_providers(settings)
@@ -328,7 +354,7 @@ def svg_chart(results: list[RunResult], seed: int) -> str:
         return ""
     courses = next(iter(rs.values())).courses
     colors = {"a": "#9ca3af", "b": "#f59e0b", "c": "#6366f1", "d": "#10b981"}
-    w, h, left, top, bottom = 900, 420, 60, 40, 80
+    w, h, left, top, bottom = 900, 440, 60, 40, 100
     plot_w, plot_h = w - left - 20, h - top - bottom
     top_val = max(max(c["target"] for c in courses), max(c["attended"] for r in rs.values() for c in r.courses))
     top_val = int((top_val * 1.1) // 50 + 1) * 50
@@ -356,11 +382,11 @@ def svg_chart(results: list[RunResult], seed: int) -> str:
                      f'{c["name"]}</text>')
     lx = left
     for v in sorted(rs):
-        parts.append(f'<rect x="{lx}" y="{h - 30}" width="12" height="12" fill="{colors[v]}"/>'
-                     f'<text x="{lx + 16}" y="{h - 20}">{v}) {VARIANT_NAMES[v]}</text>')
-        lx += 200
-    parts.append(f'<line x1="{lx}" x2="{lx + 20}" y1="{h - 24}" y2="{h - 24}" stroke="#dc2626" stroke-width="2" '
-                 f'stroke-dasharray="5 3"/><text x="{lx + 26}" y="{h - 20}">target</text></svg>')
+        parts.append(f'<rect x="{lx}" y="{h - 52}" width="12" height="12" fill="{colors[v]}"/>'
+                     f'<text x="{lx + 16}" y="{h - 42}">{v}) {VARIANT_NAMES[v]}</text>')
+        lx += 205
+    parts.append(f'<line x1="{left}" x2="{left + 20}" y1="{h - 18}" y2="{h - 18}" stroke="#dc2626" stroke-width="2" '
+                 f'stroke-dasharray="5 3"/><text x="{left + 26}" y="{h - 14}">yearly target</text></svg>')
     return "\n".join(parts)
 
 
@@ -426,7 +452,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     seeds = [int(s) for s in args.seeds.split(",")]
     variants = [v.strip() for v in args.variants.split(",")]
-    budget = TokenBudget(limits_from_settings(get_settings()))
+    budget = PatientBudget(limits_from_settings(get_settings()))
     out = Path(args.out)
     done: list[RunResult] = []
     if out.exists():          # keep earlier results for runs not repeated now
@@ -434,7 +460,13 @@ def main(argv: list[str] | None = None) -> int:
         done = [RunResult(**d) for d in json.loads(out.read_text()) if (d["seed"], d["variant"]) not in keep]
     for seed in seeds:
         for v in variants:
-            r = run_one(seed, v, not args.no_llm, budget, args.weeks)
+            try:
+                r = run_one(seed, v, not args.no_llm, budget, args.weeks)
+            except DailyLimitReached as exc:
+                print(f"Stopped at seed {seed} {v}: daily token limit reached ({exc}). Finished runs are saved and "
+                      "every AI reply is cached: run the same command tomorrow to continue.", flush=True)
+                print(md_table(summary_rows(done)))
+                return 2
             done.append(r)
             write_outputs(done, out)
             print(f"seed {seed} {v}: {r.courses_hit}/{r.n_courses} on target, {r.completions}/{r.target}, "
