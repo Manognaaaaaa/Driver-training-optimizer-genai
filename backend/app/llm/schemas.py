@@ -156,3 +156,25 @@ class ParsedEvent(BaseModel):
 
 class ParsedDisruption(BaseModel):
     events: list[ParsedEvent] = Field(min_length=1, max_length=3)
+
+
+# ---- explainer (Phase 9, task "explainer") ------------------------------------------------------
+# The alert text a trainer reads. Every number and name in it is checked against the fact sheet in code.
+
+class ExplainerPlan(BaseModel):
+    plan_rank: int = Field(ge=1, le=3)
+    headline: str = Field(min_length=3, max_length=90)
+    tradeoff: str = Field(min_length=3, max_length=140)
+
+
+class ExplainerReply(BaseModel):
+    title: str = Field(min_length=3, max_length=80)
+    summary: str = Field(min_length=10, max_length=300)
+    bullets: list[str] = Field(default_factory=list, max_length=4)
+    plans: list[ExplainerPlan] = Field(min_length=1, max_length=3)
+
+    @model_validator(mode="after")
+    def _short_bullets(self) -> "ExplainerReply":
+        if any(len(b) > 160 for b in self.bullets):
+            raise ValueError("each bullet must be at most 160 characters")
+        return self
