@@ -1,11 +1,114 @@
-import { PlaceholderPage } from '../components/PlaceholderPage'
+import { Fragment, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { KeyValues } from '../components/audit/KeyValues'
+import { RunTimelineDrawer } from '../components/audit/RunTimeline'
+import { PageHeader } from '../components/PageHeader'
+import {
+  Badge, Card, CardBody, ErrorState, Field, Input, LoadingState, Pagination, Select, Table, TBody, TD, TH, THead, TR,
+} from '../components/ui'
+import { csvUrl, entityLink, flattenDetails, humanize, useAudit, useAuditFacets, type AuditFilters } from '../lib/audit'
+import { formatDateTime } from '../lib/format'
+
+const PAGE_SIZE = 50
+const ACTOR_TONE: Record<string, 'accent' | 'success' | 'neutral' | 'warning'> = {
+  trainer: 'success', agent: 'accent', system: 'neutral', simulator: 'warning',
+}
 
 export default function AuditLogPage() {
+  const [params, setParams] = useSearchParams()
+  const filters: AuditFilters = {
+    actor: params.get('actor') ?? '', action: params.get('action') ?? '', entity_type: params.get('entity_type') ?? '',
+    from: params.get('from') ?? '', to: params.get('to') ?? '',
+  }
+  const offset = Number(params.get('offset') ?? 0)
+  const runId = params.get('run') ? Number(params.get('run')) : null
+  const [open, setOpen] = useState<number | null>(null)
+  const set = (patch: Record<string, string | null>) => {
+    const next = new URLSearchParams(params)
+    for (const [k, v] of Object.entries(patch)) {
+      if (v === null || v === '') next.delete(k)
+      else next.set(k, v)
+    }
+    setParams(next, { replace: true })
+  }
+  const facets = useAuditFacets()
+  const list = useAudit(filters, PAGE_SIZE, offset)
+
+  const select = (key: keyof AuditFilters, label: string, values: string[] | undefined, width = 'w-44') => (
+    <Field label={label}>
+      <Select className={width} value={filters[key]} onChange={(e) => set({ [key]: e.target.value, offset: null })}>
+        <option value="">Any</option>
+        {(values ?? []).map((v) => <option key={v} value={v}>{humanize(v)}</option>)}
+      </Select>
+    </Field>
+  )
+
   return (
-    <PlaceholderPage
-      title="Audit log"
-      description="Every system action, AI step and trainer decision, in order."
-      phase="Phase 12"
-    />
+    <div className="space-y-4">
+      <PageHeader
+        title="Audit log"
+        description="Every change the system, the AI agents, the simulator and trainers made, newest first. Dates are simulated dates."
+        actions={<a className="text-sm font-medium text-indigo-600 hover:underline" href={csvUrl(filters)} download>Export CSV</a>}
+      />
+      <div className="flex flex-wrap items-end gap-3">
+        {select('actor', 'Who', facets.data?.actors, 'w-36')}
+        {select('action', 'What', facets.data?.actions, 'w-56')}
+        {select('entity_type', 'On', facets.data?.entity_types)}
+        <Field label="From"><Input type="date" value={filters.from} onChange={(e) => set({ from: e.target.value, offset: null })} /></Field>
+        <Field label="To"><Input type="date" value={filters.to} onChange={(e) => set({ to: e.target.value, offset: null })} /></Field>
+      </div>
+      {list.isPending ? (
+        <LoadingState message="Loading the audit log..." />
+      ) : list.isError ? (
+        <ErrorState title="Could not load the audit log" message={list.error.message} onRetry={() => list.refetch()} />
+      ) : (
+        <Card>
+          <CardBody className="p-0">
+            <Table>
+              <THead>
+                <tr><TH>Sim time</TH><TH>Who</TH><TH>What</TH><TH>On</TH><TH /></tr>
+              </THead>
+              <TBody>
+                {list.data.items.map((r) => {
+                  const link = entityLink(r)
+                  const expanded = open === r.id
+                  return (
+                    <Fragment key={r.id}>
+                      <TR className="cursor-pointer" onClick={() => setOpen(expanded ? null : r.id)}>
+                        <TD className="whitespace-nowrap">{r.sim_time ? formatDateTime(r.sim_time) : '-'}</TD>
+                        <TD><Badge tone={ACTOR_TONE[r.actor] ?? 'neutral'}>{humanize(r.actor)}</Badge></TD>
+                        <TD className="font-medium">{humanize(r.action)}</TD>
+                        <TD className="text-sm text-gray-600">
+                          {r.entity_type ? humanize(r.entity_type) : '-'}
+                          {link && (
+                            r.entity_type === 'planner_run' ? (
+                              <button type="button" className="ml-2 text-indigo-600 hover:underline"
+                                onClick={(e) => { e.stopPropagation(); set({ run: String(r.entity_id) }) }}>{link.label}</button>
+                            ) : (
+                              <Link className="ml-2 text-indigo-600 hover:underline" to={link.to} onClick={(e) => e.stopPropagation()}>{link.label}</Link>
+                            )
+                          )}
+                        </TD>
+                        <TD className="text-right text-xs text-indigo-600">{expanded ? 'Hide' : 'Details'}</TD>
+                      </TR>
+                      {expanded && (
+                        <tr className="bg-gray-50">
+                          <td colSpan={5} className="px-4 py-3"><KeyValues lines={flattenDetails(r.details)} /></td>
+                        </tr>
+                      )}
+                    </Fragment>
+                  )
+                })}
+              </TBody>
+            </Table>
+            {list.data.items.length === 0 && <p className="py-6 text-center text-sm text-gray-500">Nothing matches these filters.</p>}
+            <div className="px-4 pb-3">
+              <Pagination total={list.data.total} limit={PAGE_SIZE} offset={offset} onChange={(o) => set({ offset: String(o) })} />
+            </div>
+          </CardBody>
+        </Card>
+      )}
+      <RunTimelineDrawer runId={runId} onClose={() => set({ run: null })} />
+    </div>
   )
 }

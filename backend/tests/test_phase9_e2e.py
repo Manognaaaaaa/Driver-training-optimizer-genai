@@ -82,3 +82,12 @@ def test_alert_to_approved_plan(client, engine, db, world):  # noqa: F811
     assert {p["status"] for p in view["plans"]} <= {"approved", "superseded"}
     assert view["approved"]["plan_id"] == best["id"]
     assert client.get(f"/api/alerts/{alert.id}").json()["stale"] is False
+
+    # Phase 12: the run as a timeline, ending with the decision
+    run_id = client.get("/api/planner/runs", params={"alert_id": alert.id}).json()[0]["id"]
+    t = client.get(f"/api/planner/runs/{run_id}/timeline").json()
+    keys = [s["key"] for s in t["steps"]]
+    assert keys[:4] == ["alert_opened", "digest", "round1", "solver"] or keys[:3] == ["digest", "round1", "solver"]
+    assert "round2" in keys and "ranking" in keys and "explainer" in keys and keys[-1] == "decision"
+    assert t["steps"][-1]["summary"].startswith("A trainer approved") and t["tokens_by_task"]["strategist"] > 0
+    assert client.get("/api/planner/runs/99999/timeline").status_code == 404
