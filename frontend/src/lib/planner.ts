@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { BadgeTone } from '../components/ui'
+import { useLiveStatus } from './live'
 import { apiGet, apiPost } from './api'
 import { trackingKeys } from './tracking'
 
@@ -212,9 +213,10 @@ export function useAlertRuns(alertId: number) {
   })
 }
 
-/** Polls every 2 seconds while the run is queued or running. */
+/** Live planner_progress events refresh the run; polling every 2 seconds is only the fallback when the stream is down. */
 export function usePlannerRun(id: number | null) {
   const qc = useQueryClient()
+  const live = useLiveStatus() === 'live'      // a change re-renders, so polling restarts if the stream drops
   return useQuery({
     queryKey: plannerKeys.run(id ?? 0),
     queryFn: async ({ signal }) => {
@@ -226,7 +228,7 @@ export function usePlannerRun(id: number | null) {
       return run
     },
     enabled: id !== null,
-    refetchInterval: (q) => (isRunning(q.state.data) ? 2000 : false),
+    refetchInterval: (q) => (isRunning(q.state.data) && !live ? 2000 : false),
   })
 }
 

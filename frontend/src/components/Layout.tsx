@@ -1,11 +1,14 @@
 import { NavLink, Outlet } from 'react-router-dom'
 import { useHealth } from '../hooks/useHealth'
+import { useLiveUpdates } from '../hooks/useLiveUpdates'
 import { formatSimDate } from '../lib/format'
+import { useLiveStatus } from '../lib/live'
 import { useSimState } from '../lib/sim'
 import { APP_ROUTES } from '../routes'
 import { cn } from './ui'
 
 export function Layout() {
+  useLiveUpdates()
   return (
     <div className="flex h-full">
       <Sidebar />
@@ -52,6 +55,7 @@ function TopBar() {
       <span className="text-sm font-semibold text-gray-900">Training Optimiser</span>
       <div className="flex items-center gap-6">
         <SimDate />
+        <LiveIndicator />
         <ApiStatus />
       </div>
     </header>
@@ -75,6 +79,20 @@ function ApiStatus() {
     <span className="flex items-center gap-2 text-sm text-gray-600" title={label} data-testid="api-status">
       <span className={cn('h-2.5 w-2.5 rounded-full', color)} aria-hidden="true" />
       {label}
+    </span>
+  )
+}
+
+function LiveIndicator() {
+  const status = useLiveStatus()
+  const live = status === 'live'
+  const title = live
+    ? 'Live: this page updates by itself when anything changes'
+    : 'Reconnecting to live updates. Pages still refresh when you act.'
+  return (
+    <span className="flex items-center gap-2 text-sm text-gray-600" title={title} data-testid="live-status">
+      <span className={cn('h-2.5 w-2.5 rounded-full', live ? 'animate-pulse bg-green-500' : 'bg-gray-300')} aria-hidden="true" />
+      {live ? 'Live' : 'Reconnecting'}
     </span>
   )
 }
