@@ -4,15 +4,12 @@ import { KeyValues } from '../components/audit/KeyValues'
 import { RunTimelineDrawer } from '../components/audit/RunTimeline'
 import { PageHeader } from '../components/PageHeader'
 import {
-  Badge, Card, CardBody, ErrorState, Field, Input, LoadingState, Pagination, Select, Table, TBody, TD, TH, THead, TR,
+  Badge, Card, CardBody, ErrorState, Field, Input, LoadingState, Pagination, Select, Table, TBody, TD, TH, THead, TR, cn,
 } from '../components/ui'
-import { csvUrl, entityLink, flattenDetails, humanize, useAudit, useAuditFacets, type AuditFilters } from '../lib/audit'
-import { formatDateTime } from '../lib/format'
+import { csvUrl, entityLink, flattenDetails, groupRuns, humanize, useAudit, useAuditFacets, type AuditFilters, type AuditRow } from '../lib/audit'
+import { formatWhen } from '../lib/format'
 
 const PAGE_SIZE = 50
-const ACTOR_TONE: Record<string, 'accent' | 'success' | 'neutral' | 'warning'> = {
-  trainer: 'success', agent: 'accent', system: 'neutral', simulator: 'warning',
-}
 
 export default function AuditLogPage() {
   const [params, setParams] = useSearchParams()
@@ -23,6 +20,8 @@ export default function AuditLogPage() {
   const offset = Number(params.get('offset') ?? 0)
   const runId = params.get('run') ? Number(params.get('run')) : null
   const [open, setOpen] = useState<number | null>(null)
+  const [groups, setGroups] = useState<Set<number>>(new Set())
+  const onRun = (id: number | null) => set({ run: String(id) })
   const set = (patch: Record<string, string | null>) => {
     const next = new URLSearchParams(params)
     for (const [k, v] of Object.entries(patch)) {
@@ -44,11 +43,11 @@ export default function AuditLogPage() {
   )
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <PageHeader
         title="Audit log"
         description="Every change the system, the AI agents, the simulator and trainers made, newest first. Dates are simulated dates."
-        actions={<a className="text-sm font-medium text-indigo-600 hover:underline" href={csvUrl(filters)} download>Export CSV</a>}
+        actions={<a className="text-sm font-medium text-indigo-700 hover:underline" href={csvUrl(filters)} download>Export CSV</a>}
       />
       <div className="flex flex-wrap items-end gap-3">
         {select('actor', 'Who', facets.data?.actors, 'w-36')}
@@ -69,33 +68,21 @@ export default function AuditLogPage() {
                 <tr><TH>Sim time</TH><TH>Who</TH><TH>What</TH><TH>On</TH><TH /></tr>
               </THead>
               <TBody>
-                {list.data.items.map((r) => {
-                  const link = entityLink(r)
-                  const expanded = open === r.id
+                {groupRuns(list.data.items).map((item) => {
+                  if (item.kind === 'row') return <AuditLine key={item.row.id} r={item.row} open={open} setOpen={setOpen} onRun={onRun} />
+                  const first = item.rows[0]
+                  const shown = groups.has(item.key)
+                  const toggle = () => setGroups((g) => { const n = new Set(g); if (shown) n.delete(item.key); else n.add(item.key); return n })
                   return (
-                    <Fragment key={r.id}>
-                      <TR className="cursor-pointer" onClick={() => setOpen(expanded ? null : r.id)}>
-                        <TD className="whitespace-nowrap">{r.sim_time ? formatDateTime(r.sim_time) : '-'}</TD>
-                        <TD><Badge tone={ACTOR_TONE[r.actor] ?? 'neutral'}>{humanize(r.actor)}</Badge></TD>
-                        <TD className="font-medium">{humanize(r.action)}</TD>
-                        <TD className="text-sm text-gray-600">
-                          {r.entity_type ? humanize(r.entity_type) : '-'}
-                          {link && (
-                            r.entity_type === 'planner_run' ? (
-                              <button type="button" className="ml-2 text-indigo-600 hover:underline"
-                                onClick={(e) => { e.stopPropagation(); set({ run: String(r.entity_id) }) }}>{link.label}</button>
-                            ) : (
-                              <Link className="ml-2 text-indigo-600 hover:underline" to={link.to} onClick={(e) => e.stopPropagation()}>{link.label}</Link>
-                            )
-                          )}
-                        </TD>
-                        <TD className="text-right text-xs text-indigo-600">{expanded ? 'Hide' : 'Details'}</TD>
+                    <Fragment key={`g${item.key}`}>
+                      <TR className="cursor-pointer bg-gray-50/60" onClick={toggle} aria-expanded={shown}>
+                        <TD className="whitespace-nowrap">{first.sim_time ? formatWhen(first.sim_time) : '-'}</TD>
+                        <TD><Badge>{humanize(first.actor)}</Badge></TD>
+                        <TD className="font-medium">{humanize(first.action)} <span className="font-normal text-gray-600">× {item.rows.length}</span></TD>
+                        <TD className="text-sm text-gray-600">{first.entity_type ? `${item.rows.length} ${humanize(first.entity_type).toLowerCase()}s` : '-'}</TD>
+                        <TD className="text-right text-xs text-indigo-700">{shown ? 'Hide' : `Show all ${item.rows.length}`}</TD>
                       </TR>
-                      {expanded && (
-                        <tr className="bg-gray-50">
-                          <td colSpan={5} className="px-4 py-3"><KeyValues lines={flattenDetails(r.details)} /></td>
-                        </tr>
-                      )}
+                      {shown && item.rows.map((r) => <AuditLine key={r.id} r={r} open={open} setOpen={setOpen} onRun={onRun} nested />)}
                     </Fragment>
                   )
                 })}
@@ -110,5 +97,42 @@ export default function AuditLogPage() {
       )}
       <RunTimelineDrawer runId={runId} onClose={() => set({ run: null })} />
     </div>
+  )
+}
+
+function AuditLine({ r, open, setOpen, onRun, nested }: {
+  r: AuditRow
+  open: number | null
+  setOpen: (id: number | null) => void
+  onRun: (id: number | null) => void
+  nested?: boolean
+}) {
+  const link = entityLink(r)
+  const expanded = open === r.id
+  return (
+    <>
+      <TR className="cursor-pointer" onClick={() => setOpen(expanded ? null : r.id)}>
+        <TD className={cn('whitespace-nowrap', nested && 'pl-8')}>{r.sim_time ? formatWhen(r.sim_time) : '-'}</TD>
+        <TD><Badge>{humanize(r.actor)}</Badge></TD>
+        <TD className="font-medium">{humanize(r.action)}</TD>
+        <TD className="text-sm text-gray-600">
+          {r.entity_type ? humanize(r.entity_type) : '-'}
+          {link && (
+            r.entity_type === 'planner_run' ? (
+              <button type="button" className="ml-2 text-indigo-700 hover:underline"
+                onClick={(e) => { e.stopPropagation(); onRun(r.entity_id) }}>{link.label}</button>
+            ) : (
+              <Link className="ml-2 text-indigo-700 hover:underline" to={link.to} onClick={(e) => e.stopPropagation()}>{link.label}</Link>
+            )
+          )}
+        </TD>
+        <TD className="text-right text-xs text-indigo-700">{expanded ? 'Hide' : 'Details'}</TD>
+      </TR>
+      {expanded && (
+        <tr className="bg-gray-50">
+          <td colSpan={5} className="px-4 py-3"><KeyValues lines={flattenDetails(r.details)} /></td>
+        </tr>
+      )}
+    </>
   )
 }

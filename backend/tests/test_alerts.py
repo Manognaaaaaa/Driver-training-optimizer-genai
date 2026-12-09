@@ -152,3 +152,91 @@ def test_weekly_hook_wrote_snapshots_and_alerts(week20):
     assert not {"DD", "CS", "EV"} & open_codes
     assert db.scalar(select(func.count()).select_from(AuditLog).where(
         AuditLog.actor == "system", AuditLog.action == "alert_opened")) >= 2
+
+
+# ---- re-planning an approved alert that is still behind ------------------------------------------
+
+from dataclasses import replace  # noqa: E402
+
+from app.config import get_settings  # noqa: E402
+
+
+def fc_p(risk: str, p_hit: float) -> CourseForecast:
+    fc = make_fc(risk)
+    return replace(fc, projection=replace(fc.projection, p_hit=p_hit))
+
+
+def approve_at(db, course, when: datetime, p_hit_before: float = 0.2) -> Alert:
+    """An approved alert as decisions.approve leaves it."""
+    alerts.apply_forecast(db, course.id, fc_p("high", p_hit_before), when, weekly=False)
+    a = alerts.active_alert(db, course.id)
+    a.status = "approved"
+    a.details = {**a.details, "approved": {"plan_id": 7, "at": when.isoformat(), "p_hit_before": p_hit_before,
+                                           "p_hit_after": p_hit_before + 0.05}}
+    db.flush()
+    return a
+
+
+def test_reopens_approved_alert_still_behind(db, course):
+    old = approve_at(db, course, NOW)
+    later = NOW + timedelta(days=14)
+    assert alerts.apply_forecast(db, course.id, fc_p("high", 0.25), later, weekly=True) == "replanned"
+    new = alerts.active_alert(db, course.id)
+    assert new.id != old.id and new.status == "open"
+    assert new.details["follows"] == {"alert_id": old.id, "approved_at": NOW.isoformat(), "plan_id": 7,
+                                      "p_hit_at_approval": 0.2, "p_hit_now": 0.25}
+    assert (old.status, old.resolved_at) == ("resolved", later)
+    assert old.details["closed_as"] == "approved_insufficient" and old.details["followed_by"] == new.id
+    assert system_actions(db)[-2:] == ["alert_closed_insufficient", "alert_reopened"]
+
+
+def test_does_not_reopen_before_two_weeks(db, course):
+    approve_at(db, course, NOW)
+    assert alerts.apply_forecast(db, course.id, fc_p("high", 0.2), NOW + timedelta(days=13), weekly=True) != "replanned"
+    assert alerts.active_alert(db, course.id).status == "approved"
+
+
+def test_does_not_reopen_when_improving(db, course):
+    approve_at(db, course, NOW, p_hit_before=0.2)
+    # still medium risk, but p_hit rose by 0.15 since approval: the plan is working
+    assert alerts.apply_forecast(db, course.id, fc_p("medium", 0.35), NOW + timedelta(days=21),
+                                 weekly=True) != "replanned"
+    assert alerts.active_alert(db, course.id).status == "approved"
+
+
+def test_does_not_reopen_when_risk_is_low(db, course):
+    approve_at(db, course, NOW, p_hit_before=0.75)
+    assert alerts.apply_forecast(db, course.id, fc_p("low", 0.8), NOW + timedelta(days=21),
+                                 weekly=True) != "replanned"
+
+
+def test_one_reopen_per_course_every_four_weeks(db, course):
+    approve_at(db, course, NOW)
+    first = NOW + timedelta(days=14)
+    assert alerts.apply_forecast(db, course.id, fc_p("high", 0.2), first, weekly=True) == "replanned"
+    # the new alert is planned and approved at once, then is still behind two weeks later
+    second = alerts.active_alert(db, course.id)
+    second.status = "approved"
+    second.details = {**second.details, "approved": {"plan_id": 8, "at": first.isoformat(), "p_hit_before": 0.2}}
+    db.flush()
+    assert alerts.apply_forecast(db, course.id, fc_p("high", 0.2), first + timedelta(days=14),
+                                 weekly=True) != "replanned"
+    assert alerts.active_alert(db, course.id).id == second.id
+    # four weeks after the last reopen it may reopen again
+    assert alerts.apply_forecast(db, course.id, fc_p("high", 0.2), first + timedelta(days=28),
+                                 weekly=True) == "replanned"
+    assert alerts.active_alert(db, course.id).details["follows"]["alert_id"] == second.id
+
+
+def test_manual_recompute_never_reopens(db, course):
+    approve_at(db, course, NOW)
+    assert alerts.apply_forecast(db, course.id, fc_p("high", 0.2), NOW + timedelta(days=21),
+                                 weekly=False) != "replanned"
+
+
+def test_replanning_can_be_switched_off(db, course, monkeypatch):
+    monkeypatch.setattr(get_settings(), "REPLAN_APPROVED_ALERTS", False)
+    approve_at(db, course, NOW)
+    assert alerts.apply_forecast(db, course.id, fc_p("high", 0.2), NOW + timedelta(days=21),
+                                 weekly=True) != "replanned"
+    assert alerts.active_alert(db, course.id).status == "approved"

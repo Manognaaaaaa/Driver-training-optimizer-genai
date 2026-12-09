@@ -37,6 +37,12 @@ export function formatDateTime(iso: string): string {
   return `${WEEKDAYS[p.weekday]} ${p.day} ${MONTHS[p.m - 1]}, ${p.hh}:${p.mm}`
 }
 
+/** "Sun 11 Jan, 09:00", or just "Sun 11 Jan" at midnight: simulated events have a date but no time of day. */
+export function formatWhen(iso: string): string {
+  const p = parts(iso)
+  return p.hh === '00' && p.mm === '00' ? formatDate(iso) : formatDateTime(iso)
+}
+
 /** "Sun 11 Jan" (accepts "2026-01-11" or a full date-time) */
 export function formatDate(iso: string): string {
   const p = parts(iso)

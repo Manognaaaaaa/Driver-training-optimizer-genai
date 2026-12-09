@@ -1,15 +1,18 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { DisruptionCard } from '../components/disruptions/DisruptionCard'
 import { ManualForm } from '../components/disruptions/ManualForm'
 import { PageHeader } from '../components/PageHeader'
 import {
   Badge, Button, Card, CardBody, CardHeader, ErrorState, LoadingState, Pagination, Select, Table, TBody, TD, TH, THead,
-  TR, Tabs,
+  TR, Tabs, cn,
 } from '../components/ui'
 import {
-  STATUS_INFO, disruptionSummary, sourceLabel, useDisruptions, useParse, type Disruption, type DisruptionStatus,
+  STATUS_INFO, disruptionSummary, fetchDisruption, sourceLabel, useDisruptions, useParse, type Disruption, type DisruptionStatus,
 } from '../lib/disruptions'
-import { formatDateTime } from '../lib/format'
+import { formatWhen } from '../lib/format'
+import { flashClass, useChangedRows } from '../hooks/useChangedRows'
+import { UpdatedAt } from '../components/ui/UpdatedAt'
 
 type Tab = 'describe' | 'manual'
 const PAGE_SIZE = 15
@@ -19,6 +22,16 @@ const EXAMPLES = ['Ahmed is off sick from next Sunday to Wednesday', 'Quoz A roo
 export default function DisruptionsPage() {
   const [tab, setTab] = useState<Tab>('describe')
   const [current, setCurrent] = useState<Disruption | null>(null)
+  // ?open=<id> (from the Dashboard's "Needs your attention") opens that disruption's check card.
+  const [params, setParams] = useSearchParams()
+  const openId = Number(params.get('open'))
+  useEffect(() => {
+    if (!openId) return
+    let live = true
+    fetchDisruption(openId).then((d) => { if (live) setCurrent(d) }).catch(() => {})
+    setParams((p) => { p.delete('open'); return p }, { replace: true })
+    return () => { live = false }
+  }, [openId, setParams])
 
   return (
     <div className="space-y-6">
@@ -33,7 +46,7 @@ export default function DisruptionsPage() {
             value={tab}
             onChange={setTab}
           />
-          {tab === 'describe' ? <DescribeBox onParsed={setCurrent} /> : <ManualForm onCreated={setCurrent} />}
+          {tab === 'describe' ? <DescribeBox onParsed={setCurrent} quiet={current !== null} /> : <ManualForm onCreated={setCurrent} />}
         </CardBody>
       </Card>
       {current && (
@@ -44,7 +57,8 @@ export default function DisruptionsPage() {
   )
 }
 
-function DescribeBox({ onParsed }: { onParsed: (d: Disruption) => void }) {
+/** quiet: a check card is open below, so its Confirm button is this screen's main action. */
+function DescribeBox({ onParsed, quiet }: { onParsed: (d: Disruption) => void; quiet: boolean }) {
   const [text, setText] = useState('')
   const parse = useParse()
   const submit = (e: FormEvent) => {
@@ -65,10 +79,10 @@ function DescribeBox({ onParsed }: { onParsed: (d: Disruption) => void }) {
         />
       </label>
       <div className="flex flex-wrap items-center gap-2">
-        <Button type="submit" disabled={!text.trim() || parse.isPending}>{parse.isPending ? 'Reading...' : 'Read message'}</Button>
+        <Button type="submit" variant={quiet ? 'secondary' : 'primary'} disabled={!text.trim()} loading={parse.isPending}>{parse.isPending ? 'Reading...' : 'Read message'}</Button>
         <span className="text-xs text-gray-500">Try:</span>
         {EXAMPLES.map((x) => (
-          <button key={x} type="button" className="text-xs text-indigo-600 hover:underline" onClick={() => setText(x)}>{x}</button>
+          <button key={x} type="button" className="text-xs text-indigo-700 hover:underline" onClick={() => setText(x)}>{x}</button>
         ))}
       </div>
       {parse.isError && <ErrorState title="Could not read the message" message={parse.error.message} />}
@@ -80,16 +94,18 @@ function History({ onOpen }: { onOpen: (d: Disruption) => void }) {
   const [status, setStatus] = useState('')
   const [source, setSource] = useState('')
   const [offset, setOffset] = useState(0)
-  const { data, isPending, isError, error, refetch } = useDisruptions({
+  const { data, isPending, isError, error, refetch, dataUpdatedAt } = useDisruptions({
     status: status || undefined, source: source || undefined, limit: PAGE_SIZE, offset,
   })
+  const flash = useChangedRows(data?.items, (d) => d.id, (d) => d.status)
   return (
     <Card>
       <CardHeader
         title="History"
         description="Typed messages, manual entries and the disruptions the simulator creates. Click a row that needs checking to open it."
         actions={
-          <div className="flex gap-2">
+          <div className="flex items-center gap-2">
+            <UpdatedAt at={dataUpdatedAt} />
             <Select className="w-44" aria-label="Status" value={status} onChange={(e) => { setStatus(e.target.value); setOffset(0) }}>
               <option value="">Any status</option>
               {(Object.keys(STATUS_INFO) as DisruptionStatus[]).map((s) => <option key={s} value={s}>{STATUS_INFO[s].label}</option>)}
@@ -118,8 +134,8 @@ function History({ onOpen }: { onOpen: (d: Disruption) => void }) {
                   const info = STATUS_INFO[d.status]
                   const open = d.status === 'parsed' || d.status === 'needs_confirmation' || d.source === 'typed'
                   return (
-                    <TR key={d.id} className={open ? 'cursor-pointer' : undefined} onClick={open ? () => onOpen(d) : undefined}>
-                      <TD className="whitespace-nowrap">{d.sim_time ? formatDateTime(d.sim_time) : '-'}</TD>
+                    <TR key={d.id} className={cn(open && 'cursor-pointer', flashClass(flash, d.id))} onClick={open ? () => onOpen(d) : undefined}>
+                      <TD className="whitespace-nowrap">{d.sim_time ? formatWhen(d.sim_time) : '-'}</TD>
                       <TD>{sourceLabel(d)}</TD>
                       <TD className="max-w-xl">
                         {d.raw_text && <p className="text-xs text-gray-500">"{d.raw_text}"</p>}

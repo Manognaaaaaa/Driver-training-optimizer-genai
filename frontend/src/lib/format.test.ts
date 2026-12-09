@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatDate, formatDateRange, formatDateTime, formatPercent, formatSimDate, formatTime, toApiDateTime } from './format'
+import { formatDate, formatDateRange, formatDateTime, formatPercent, formatSimDate, formatTime, formatWhen, toApiDateTime } from './format'
 
 describe('date formatting', () => {
   it('formats session times like "Sun 11 Jan, 09:00"', () => {
@@ -27,5 +27,12 @@ describe('date formatting', () => {
   it('builds API date-times and percentages', () => {
     expect(toApiDateTime('2026-01-11', 9)).toBe('2026-01-11T09:00:00')
     expect(formatPercent(0.666)).toBe('67%')
+  })
+})
+
+describe('formatWhen', () => {
+  it('drops a midnight time, which only means "no time of day"', () => {
+    expect(formatWhen('2026-05-21T00:00:00')).toBe('Thu 21 May')
+    expect(formatWhen('2026-01-11T09:00:00')).toBe('Sun 11 Jan, 09:00')
   })
 })

@@ -25,8 +25,8 @@ export default function CourseDetailPage() {
   const early = c.risk_level === 'insufficient_data'
   return (
     <div className="space-y-6">
-      <div className="text-sm"><Link to="/courses" className="text-indigo-600 hover:underline">All courses</Link></div>
       <PageHeader
+        back={{ to: '/courses', label: 'All courses' }}
         title={c.name}
         description={`${c.attended} of ${c.target} completions this year.`}
         actions={<RiskBadge level={c.risk_level} />}
@@ -79,7 +79,7 @@ export default function CourseDetailPage() {
                   <span className="text-gray-600">Opened {formatDate(c.alert.opened_at)}, updated {formatDate(c.alert.updated_at)}</span>
                 </div>
                 {c.alert.stale && <p className="text-amber-700">The numbers have changed a lot since planning started.</p>}
-                <Link to={`/alerts?id=${c.alert.id}`} className="text-indigo-600 hover:underline">Open the alert</Link>
+                <Link to={`/alerts?id=${c.alert.id}`} className="text-indigo-700 hover:underline">Open the alert</Link>
               </div>
             ) : (
               <p className="text-gray-500">No open alert for this course.</p>

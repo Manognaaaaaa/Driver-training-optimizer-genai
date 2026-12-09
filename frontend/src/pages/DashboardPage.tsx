@@ -1,11 +1,14 @@
 import { Link } from 'react-router-dom'
+import { CourseHealthCard } from '../components/dashboard/CourseHealthCard'
+import { NeedsAttention } from '../components/dashboard/NeedsAttention'
 import { PageHeader } from '../components/PageHeader'
 import { CourseTable } from '../components/tracking/CourseTable'
 import { GuidedDemo } from '../components/tracking/GuidedDemo'
 import { ProgressChart } from '../components/tracking/ProgressChart'
 import { StatCard } from '../components/tracking/StatCard'
 import { Card, CardBody, CardHeader, ErrorState, LoadingState } from '../components/ui'
-import { formatPercent, formatSimDate } from '../lib/format'
+import { UpdatedAt } from '../components/ui/UpdatedAt'
+import { formatPercent } from '../lib/format'
 import { useCourseRows, useSummary } from '../lib/tracking'
 
 export default function DashboardPage() {
@@ -19,11 +22,20 @@ export default function DashboardPage() {
   const s = summary.data
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Dashboard"
-        description={`Target against actual for every course, and the forecast for 31 Dec. Simulated date: ${formatSimDate(s.now)}.`}
-      />
-      <GuidedDemo simNow={s.now} />
+      <PageHeader title="Dashboard" description="What needs you now, then how every course is doing against its yearly target." />
+
+      <NeedsAttention />
+
+      <section aria-labelledby="course-health" className="space-y-3">
+        <div className="flex items-baseline justify-between gap-4">
+          <h2 id="course-health" className="text-base font-semibold text-gray-900">Course health</h2>
+          <UpdatedAt at={rows.dataUpdatedAt} />
+        </div>
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {rows.data.map((r) => <CourseHealthCard key={r.course_id} row={r} />)}
+        </div>
+      </section>
+
       <div className="grid gap-4 sm:grid-cols-3">
         <StatCard
           label="Courses at risk"
@@ -40,11 +52,12 @@ export default function DashboardPage() {
           label="Open alerts"
           value={s.open_alerts}
           tone={s.open_alerts > 0 ? 'warning' : undefined}
-          hint={<Link to="/alerts" className="text-indigo-600 hover:underline">See all alerts</Link>}
+          hint={<Link to="/alerts" className="text-indigo-700 hover:underline">See all alerts</Link>}
         />
       </div>
+
       <Card>
-        <CardHeader title="Courses" description="Most urgent first. Click a course to see why." />
+        <CardHeader title="All courses" description="Most urgent first. Click a course to see why." />
         <CardBody className="p-0">
           <CourseTable rows={rows.data} />
         </CardBody>
@@ -55,6 +68,7 @@ export default function DashboardPage() {
           <ProgressChart series={s.series} target={s.target} />
         </CardBody>
       </Card>
+      <GuidedDemo simNow={s.now} />
     </div>
   )
 }

@@ -62,7 +62,7 @@ export function CoursesTab() {
                   <TD className="text-right tabular-nums">{c.duration_hours}</TD>
                   <TD className="text-right tabular-nums">{c.default_capacity}</TD>
                   <TD className="text-right tabular-nums">{formatNumber(c.target)}</TD>
-                  <TD>{c.is_mandatory ? <Badge tone="accent">Mandatory</Badge> : <Badge>Optional</Badge>}</TD>
+                  <TD>{c.is_mandatory ? <Badge>Mandatory</Badge> : <Badge>Optional</Badge>}</TD>
                 </TR>
               ))}
             </TBody>
@@ -154,7 +154,7 @@ function CourseForm({ course, onClose }: { course: Course | null; onClose: () =>
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>Cancel</Button>
-          <Button type="submit" form="course-form" disabled={save.isPending}>{save.isPending ? 'Saving...' : 'Save'}</Button>
+          <Button type="submit" form="course-form" loading={save.isPending}>{save.isPending ? 'Saving...' : 'Save'}</Button>
         </>
       }
     >

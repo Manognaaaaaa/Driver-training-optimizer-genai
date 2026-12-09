@@ -29,7 +29,7 @@ export default function RemindersPage() {
   const list = useReminders({ limit: PAGE_SIZE, offset, group: group || undefined, outcome: outcome || undefined })
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <PageHeader
         title="Reminders"
         description="Every simulated Saturday, bookings in the coming week that look likely to be missed are split at random: half get a short personal reminder, half do not. Comparing the two groups shows whether the reminders help."
@@ -79,12 +79,12 @@ export default function RemindersPage() {
                         <div className="text-xs text-gray-500">Expected show-up {formatRate(r.predicted_show_up)}</div>
                       )}
                     </TD>
-                    <TD><Badge tone={r.group === 'treatment' ? 'accent' : 'neutral'}>{r.group === 'treatment' ? 'Reminder' : 'Control'}</Badge></TD>
+                    <TD><Badge>{r.group === 'treatment' ? 'Reminder' : 'Control'}</Badge></TD>
                     <TD>
                       {r.text ? (
                         <div className="space-y-1">
                           <p className="text-sm text-gray-800">{r.text}</p>
-                          <Badge tone={r.source === 'llm' ? 'success' : 'neutral'}>{r.source === 'llm' ? 'Written by AI' : 'Standard template'}</Badge>
+                          <Badge>{r.source === 'llm' ? 'Written by AI' : 'Standard template'}</Badge>
                         </div>
                       ) : (
                         <span className="text-sm text-gray-500">No message (control)</span>
@@ -157,19 +157,19 @@ function SummaryBlock({ s }: { s: ReminderSummary }) {
         <CardBody className="p-0">
           <Table>
             <THead>
-              <tr><TH>Saturday</TH><TH>Picked</TH><TH>Reminder</TH><TH>Control</TH><TH>Written by AI</TH><TH>Template</TH><TH>AI calls</TH><TH>Tokens per call</TH></tr>
+              <tr><TH>Saturday</TH><TH numeric>Picked</TH><TH numeric>Reminder</TH><TH numeric>Control</TH><TH numeric>Written by AI</TH><TH numeric>Template</TH><TH numeric>AI calls</TH><TH numeric>Tokens per call</TH></tr>
             </THead>
             <TBody>
               {s.weeks.map((w, i) => (
                 <TR key={`${w.week}-${i}`}>
                   <TD className="whitespace-nowrap">{w.week ? formatDate(w.week) : '-'}</TD>
-                  <TD>{w.candidates}</TD>
-                  <TD>{w.treatment}</TD>
-                  <TD>{w.control}</TD>
-                  <TD>{w.llm}</TD>
-                  <TD>{w.template}</TD>
-                  <TD>{w.llm_calls}</TD>
-                  <TD>{w.llm_calls ? w.tokens_per_batch.map(formatNumber).join(', ') : '-'}</TD>
+                  <TD numeric>{w.candidates}</TD>
+                  <TD numeric>{w.treatment}</TD>
+                  <TD numeric>{w.control}</TD>
+                  <TD numeric>{w.llm}</TD>
+                  <TD numeric>{w.template}</TD>
+                  <TD numeric>{w.llm_calls}</TD>
+                  <TD numeric>{w.llm_calls ? w.tokens_per_batch.map(formatNumber).join(', ') : '-'}</TD>
                 </TR>
               ))}
             </TBody>

@@ -22,6 +22,8 @@ The weights are normalised to sum to 1.
 from __future__ import annotations
 
 import time
+from dataclasses import dataclass
+from typing import Any
 from collections import defaultdict
 from datetime import datetime
 
@@ -149,25 +151,76 @@ def warm_start(c: Candidates, spec: StrategySpec, pairs: list[Pair], news: list[
     return chosen, {o.ref for o in opened}
 
 
+def _configured_solver(limit: float, seed: int, workers: int) -> cp_model.CpSolver:
+    solver = cp_model.CpSolver()
+    prm = solver.parameters
+    prm.max_deterministic_time = limit
+    # Only a safety net: deterministic time should always stop first (stats["stopped_by_clock"] says if not).
+    prm.max_time_in_seconds = max(limit, float(get_settings().SOLVER_WALL_LIMIT_SECONDS))
+    prm.relative_gap_limit = get_settings().SOLVER_GAP_LIMIT
+    prm.random_seed = seed
+    prm.num_workers = workers
+    prm.interleave_search = workers > 1      # interleaved workers keep a multi-worker search deterministic
+    # Presolve's symmetry and big-overlap passes spent most of the budget on these models without helping.
+    prm.symmetry_level = 0
+    prm.find_big_linear_overlap = False
+    # No repair_hint: with interleave_search it aborted the process ("heuristics.fixed_search != nullptr")
+    # in about half of the stress runs on seed 42. The hint alone gives the same plans.
+    prm.repair_hint = False
+    return solver
+
+
+def _better(st_new: int, new: cp_model.CpSolver, st_old: int, old: cp_model.CpSolver) -> bool:
+    """Optimal beats feasible beats nothing; between two plans the higher objective wins (ties: the first)."""
+    rank = {cp_model.OPTIMAL: 2, cp_model.FEASIBLE: 1}
+    a, b = rank.get(st_new, 0), rank.get(st_old, 0)
+    if a and b:
+        return new.ObjectiveValue() > old.ObjectiveValue() or (a > b and new.ObjectiveValue() == old.ObjectiveValue())
+    return a > b
+
+
 def _overlap(a: Option, b: Option) -> bool:
     return a.start < b.end and b.start < a.end
+
+
+@dataclass
+class Search:
+    """What the CP-SAT search found, before the checker and scoring (which need the database)."""
+    plan: Plan
+    status: str                    # ok | no_improvement | no_candidates | infeasible
+    reason: str | None
+    stats: dict[str, Any]
+    gain: float = 0.0
 
 
 def solve(db: Session, alert: Alert, spec: StrategySpec, seed: int = 0, candidates: Candidates | None = None,
           showup: ShowUpModel | None = None, now: datetime | None = None,
           time_limit: float | None = None) -> SolverResult:
-    started = time.perf_counter()
+    """Search, then check and score the plan (rule 4)."""
     now = now or (candidates.now if candidates else sim_now(db))
     showup = showup or build_showup(db, now)
     c = candidates or build_candidates(db, alert, now, showup)
+    s = search(c, alert.id, spec, seed, time_limit)
+    return finish_search(db, alert, c, s, showup)
+
+
+def finish_search(db: Session, alert: Alert, c: Candidates, s: Search, showup: ShowUpModel) -> SolverResult:
+    return finish(db, alert, c, s.plan, s.status, s.reason, s.stats, showup, s.gain)
+
+
+def search(c: Candidates, alert_id: int, spec: StrategySpec, seed: int = 0,
+           time_limit: float | None = None) -> Search:
+    """Build the CP-SAT model for one spec and solve it. Touches no database and no shared state, so
+    several specs can be searched at once in threads (CP-SAT releases the GIL while it solves)."""
+    started = time.perf_counter()
     limit = float(time_limit if time_limit is not None else get_settings().SOLVER_TIME_LIMIT_SECONDS)
     w = spec.weights.normalised()
-    empty = Plan(course_id=c.course_id, alert_id=alert.id, actions=[])
+    empty = Plan(course_id=c.course_id, alert_id=alert_id, actions=[])
     pairs, news = usable_pairs(c, spec)
     base = c.baseline
     if not pairs:
-        return finish(db, alert, c, empty, "no_candidates", "No driver can be placed with these levers.",
-                      {"wall_time": round(time.perf_counter() - started, 3)}, showup)
+        return Search(empty, "no_candidates", "No driver can be placed with these levers.",
+                      {"wall_time": round(time.perf_counter() - started, 3)})
 
     m = cp_model.CpModel()
     x = {(p.driver_id, p.ref): m.NewBoolVar(f"x_{p.driver_id}_{p.ref}") for p in pairs}
@@ -300,39 +353,42 @@ def solve(db: Session, alert: Alert, spec: StrategySpec, seed: int = 0, candidat
             terms.append(-r * spread)
     m.Maximize(sum(terms))
 
-    solver = cp_model.CpSolver()
-    prm = solver.parameters
-    prm.max_time_in_seconds = limit
-    prm.max_deterministic_time = limit
-    prm.random_seed = seed
-    prm.num_workers = 4
-    prm.interleave_search = True
-    # Presolve's symmetry and big-overlap passes spent most of the budget on these models without helping.
-    prm.symmetry_level = 0
-    prm.find_big_linear_overlap = False
     hint_pairs, hint_open = warm_start(c, spec, pairs, news)
     for (d, ref), v in x.items():
         m.AddHint(v, int((d, ref) in hint_pairs))
     for ref, v in opened.items():
         m.AddHint(v, int(ref in hint_open))
-    # No repair_hint: with interleave_search it aborted the process ("heuristics.fixed_search != nullptr")
-    # in about half of the stress runs on seed 42. The hint alone gives the same plans.
-    prm.repair_hint = False
-    status = solver.Solve(m)
+
+    # Repeatable by design: every search is stopped by deterministic time (a work count, not the clock) or
+    # by reaching SOLVER_GAP_LIMIT of the proven bound, so the same seed gives the same plan, alone or in
+    # parallel with other specs. First one worker (fast on most specs). Only if it does not prove its plan
+    # optimal, the interleaved 4-worker search (also deterministic) runs too and the better plan is kept:
+    # it handles the hard specs (moves with tight group caps) where one worker can find no plan at all.
+    solver, status, tries = None, cp_model.UNKNOWN, []
+    for workers in (1, 4):
+        if workers == 4 and status == cp_model.OPTIMAL:
+            break
+        s2 = _configured_solver(limit, seed, workers)
+        st2 = s2.Solve(m)
+        tries.append({"workers": workers, "status": s2.StatusName(st2), "wall": round(s2.wall_time, 3),
+                      "objective": s2.ObjectiveValue() if st2 in (cp_model.OPTIMAL, cp_model.FEASIBLE) else None})
+        if solver is None or _better(st2, s2, status, solver):
+            solver, status = s2, st2
     name = solver.StatusName(status)
+    clock = max(1.0, float(get_settings().SOLVER_WALL_LIMIT_SECONDS))
     stats = {"status": name, "objective": solver.ObjectiveValue() if status in (cp_model.OPTIMAL, cp_model.FEASIBLE)
              else None, "wall_time": round(time.perf_counter() - started, 3),
-             "solve_time": round(solver.WallTime(), 3), "variables": len(m.Proto().variables),
-             "constraints": len(m.Proto().constraints), "pairs": len(pairs), "new_options": len(opened)}
+             "solve_time": round(sum(t["wall"] for t in tries), 3), "variables": len(m.Proto().variables),
+             "constraints": len(m.Proto().constraints), "pairs": len(pairs), "new_options": len(opened),
+             "tries": tries, "stopped_by_clock": any(t["wall"] >= clock - 0.05 for t in tries)}
     if status not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
-        return finish(db, alert, c, empty, "infeasible", f"The solver found no plan ({name}).", stats, showup)
+        return Search(empty, "infeasible", f"The solver found no plan ({name}).", stats)
 
     chosen = [p for p in pairs if solver.Value(x[p.driver_id, p.ref])]
     open_now = [(o, o.capacity_large if large else o.capacity) for o in news
                 if o.ref in opened and solver.Value(opened[o.ref])]
     if not chosen:
-        return finish(db, alert, c, empty, "no_improvement",
-                      "No change improves on the current schedule for this strategy.", stats, showup)
+        return Search(empty, "no_improvement", "No change improves on the current schedule for this strategy.", stats)
     gain = sum(p.gain for p in chosen)
-    plan = build_plan(c, alert, open_now, chosen)
-    return finish(db, alert, c, plan, "ok", None, stats, showup, round(min(gain, base.shortfall), 3))
+    plan = build_plan(c, alert_id, open_now, chosen)
+    return Search(plan, "ok", None, stats, round(min(gain, base.shortfall), 3))

@@ -76,7 +76,7 @@ export function StrategyCard({ s, round }: { s: RunSpec; round: number }) {
       (s.status === 'replaced' || s.status === 'dropped') && 'opacity-75')}>
       <div className="flex flex-wrap items-center gap-2">
         <h4 className="text-sm font-semibold text-gray-900">{spec.name ?? 'Unnamed strategy'}</h4>
-        {isReplacement && <Badge tone="accent">New in round 2</Badge>}
+        {isReplacement && <Badge>New in round 2</Badge>}
         <Badge tone={status.tone}>{status.label}</Badge>
         <Badge>{sourceLabel(s.source)}</Badge>
       </div>

@@ -13,11 +13,17 @@ This is a Generative AI course project for Topic 5, "Dynamic Training Efficiency
 
 ## Screenshots
 
-| Dashboard with the guided demo | Alerts inbox |
+The main loop, from a course falling behind to the change on the calendar:
+
+| 1. Dashboard: what needs you now | 2. An alert: three plans to compare |
 |---|---|
-| ![Dashboard](docs/images/dashboard.jpg) | ![Alerts inbox](docs/images/alerts.jpg) |
-| **Disruptions (typed in plain English)** | **Fairness** |
-| ![Disruptions](docs/images/disruptions.jpg) | ![Fairness](docs/images/fairness.jpg) |
+| ![Dashboard](docs/images/after/dashboard.png) | ![Alert with three plans](docs/images/after/alert_detail.png) |
+| **3. After approval: what changed** | **4. Those sessions in the calendar** |
+| ![Approved alert](docs/images/after/alert_approved.png) | ![Calendar filtered to the plan](docs/images/after/calendar_plan.png) |
+| **Disruptions typed in plain English** | **Fairness** |
+| ![Disruptions](docs/images/after/disruptions.png) | ![Fairness](docs/images/after/fairness.png) |
+
+Every page, before and after the UI pass: [docs/ui_audit.md](docs/ui_audit.md).
 
 ## Results
 

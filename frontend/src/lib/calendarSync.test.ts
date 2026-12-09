@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { outboxStatusText } from './calendarSync'
+import { dryRunReason, outboxStatusText } from './calendarSync'
 
 describe('calendar outbox wording', () => {
   it('describes each state in plain words', () => {
@@ -11,5 +11,13 @@ describe('calendar outbox wording', () => {
       .toBe('Failed after 5 tries: Google Calendar 500')
     expect(outboxStatusText({ status: 'done', note: 'skipped: the session was cancelled', attempts: 0, error: null }))
       .toMatch(/^Skipped/)
+  })
+})
+
+describe('dryRunReason', () => {
+  it('never shows a setting name', () => {
+    expect(dryRunReason('CALENDAR_SYNC_ENABLED is false')).toBe('sending to Google Calendar is switched off in the settings')
+    expect(dryRunReason('GOOGLE_CALENDAR_ID is not set')).not.toContain('GOOGLE')
+    expect(dryRunReason(null)).toBe('')
   })
 })

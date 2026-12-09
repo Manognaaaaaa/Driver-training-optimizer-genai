@@ -139,7 +139,7 @@ function RoomForm({ room, onClose }: { room: Room | null; onClose: () => void })
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>Cancel</Button>
-          <Button type="submit" form="room-form" disabled={save.isPending}>{save.isPending ? 'Saving...' : 'Save'}</Button>
+          <Button type="submit" form="room-form" loading={save.isPending}>{save.isPending ? 'Saving...' : 'Save'}</Button>
         </>
       }
     >

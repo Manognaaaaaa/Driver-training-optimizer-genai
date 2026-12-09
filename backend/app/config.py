@@ -59,7 +59,11 @@ class Settings(BaseSettings):
     # Planner
     PLANNER_HORIZON_DAYS: int = 42
     PLANNER_MIN_LEAD_HOURS: int = 48
-    SOLVER_TIME_LIMIT_SECONDS: int = 3
+    SOLVER_TIME_LIMIT_SECONDS: float = 3     # CP-SAT deterministic time per spec (a work budget, repeatable)
+    SOLVER_WALL_LIMIT_SECONDS: float = 15    # wall-clock safety net per spec; should never be the one that stops
+    SOLVER_GAP_LIMIT: float = 0.005          # stop once within 0.5% of the proven best objective
+    SOLVER_THREADS: int = 8                  # specs of one round searched at the same time
+    REPLAN_APPROVED_ALERTS: bool = True   # reopen an approved alert that is still behind (rules.REPLAN_*)
 
     @property
     def provider_list(self) -> list[str]:

@@ -1,5 +1,5 @@
 import { Badge } from '../ui'
-import { ALERT_STATUS_LABELS, RISK_LABELS, RISK_TONES, SHORTFALL_HELP, SHORTFALL_LABELS } from '../../lib/risk'
+import { ALERT_STATUS_LABELS, ALERT_STATUS_TONES, RISK_LABELS, RISK_TONES, SHORTFALL_HELP, SHORTFALL_LABELS } from '../../lib/risk'
 import type { AlertStatus, RiskLevel, ShortfallType } from '../../lib/tracking'
 
 export function RiskBadge({ level }: { level: RiskLevel }) {
@@ -16,6 +16,5 @@ export function ShortfallLabel({ type }: { type: ShortfallType | null }) {
 }
 
 export function AlertStatusBadge({ status }: { status: AlertStatus }) {
-  const tone = status === 'resolved' ? 'success' : status === 'open' ? 'warning' : 'accent'
-  return <Badge tone={tone}>{ALERT_STATUS_LABELS[status]}</Badge>
+  return <Badge tone={ALERT_STATUS_TONES[status]}>{ALERT_STATUS_LABELS[status]}</Badge>
 }

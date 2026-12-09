@@ -134,12 +134,12 @@ function UsageSection() {
                   <TH>Task</TH>
                   <TH>Service</TH>
                   <TH>Model</TH>
-                  <TH className="text-right">Calls</TH>
-                  <TH className="text-right">Tokens in</TH>
-                  <TH className="text-right">Tokens out</TH>
-                  <TH className="text-right">Cache hits</TH>
-                  <TH className="text-right">Failures</TH>
-                  <TH className="text-right">Avg time</TH>
+                  <TH numeric>Calls</TH>
+                  <TH numeric>Tokens in</TH>
+                  <TH numeric>Tokens out</TH>
+                  <TH numeric>Cache hits</TH>
+                  <TH numeric>Failures</TH>
+                  <TH numeric>Avg time</TH>
                 </tr>
               </THead>
               <TBody>

@@ -3,6 +3,7 @@ import { ApiError } from '../../lib/api'
 import { chanceChange, tagLine, useAlertPlans, useDecisions, type AlertMessage, type RankedPlan } from '../../lib/inbox'
 import type { Alert } from '../../lib/tracking'
 import { Badge, Button, Card, CardBody, ConfirmDialog, ErrorState, Field, LoadingState, Modal, useToast } from '../ui'
+import { ApprovalBanner } from './ApprovalBanner'
 import { PlanCard } from './PlanCard'
 
 function MessageCard({ m }: { m: AlertMessage }) {
@@ -12,14 +13,21 @@ function MessageCard({ m }: { m: AlertMessage }) {
         <div className="flex flex-wrap items-start justify-between gap-2">
           <h2 className="text-base font-semibold text-gray-900">{m.title}</h2>
           {m.source === 'llm'
-            ? <Badge tone="success">AI-written, checked against data</Badge>
-            : <Badge>Template</Badge>}
+            ? <Badge>Written by AI, checked against the data</Badge>
+            : <Badge>Standard wording</Badge>}
         </div>
         <p className="text-sm text-gray-700">{m.summary}</p>
         {m.bullets.length > 0 && (
           <ul className="list-disc space-y-0.5 pl-5 text-sm text-gray-600">
             {m.bullets.map((b, i) => <li key={i}>{b}</li>)}
           </ul>
+        )}
+        {m.source === 'template' && (
+          <p className="text-xs text-gray-600">
+            {m.grounding?.ok === false
+              ? "The AI's text did not match the numbers, so the standard wording is shown instead."
+              : 'The AI was not available, so the standard wording is shown instead.'}
+          </p>
         )}
       </CardBody>
     </Card>
@@ -84,14 +92,7 @@ export function DecisionPanel({ alert }: { alert: Alert }) {
   return (
     <div className="space-y-4">
       {data.message && <MessageCard m={data.message} />}
-      {approved && (
-        <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">
-          Approved: {approved.tag ?? 'a plan'}. {approved.sessions_created} new session{approved.sessions_created === 1 ? '' : 's'},{' '}
-          {approved.bookings} booking{approved.bookings === 1 ? '' : 's'} and {approved.moves} move{approved.moves === 1 ? '' : 's'}.
-          The forecast went from {approved.projected_before} to {approved.projected_after} completions
-          (chance {chanceChange(approved.p_hit_before, approved.p_hit_after)}).
-        </p>
-      )}
+      {approved && <ApprovalBanner approved={approved} />}
       {refused && (
         <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900" role="alert">
           <p className="font-medium">{refused.message}</p>
@@ -101,16 +102,25 @@ export function DecisionPanel({ alert }: { alert: Alert }) {
         </div>
       )}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold text-gray-900">
-          {data.plans.length === 1 ? 'The best plan' : `The best ${data.plans.length} plans`}
-        </h2>
+        <div>
+          <h2 className="text-base font-semibold text-gray-900">
+            {data.plans.length === 1 ? 'The best plan' : `The best ${data.plans.length} plans`}
+          </h2>
+          {canDecide && (
+            <p className="text-sm text-gray-600">
+              Each plan is a different trade-off. Every change has been checked against the booking rules.
+              {data.plans.length > 1 && ' The first one gives the highest chance of hitting the target.'}
+            </p>
+          )}
+        </div>
         {canDecide && (
           <Button size="sm" variant="ghost" onClick={() => setDialog({ kind: 'reject_all' })}>Reject all</Button>
         )}
       </div>
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-4 lg:grid-cols-3">
         {data.plans.map((p) => (
-          <PlanCard key={p.id} plan={p} canDecide={canDecide}
+          <PlanCard key={p.id} plan={p} canDecide={canDecide} recommended={p.rank === 1} showTradeoff={data.message?.source === 'llm'}
+            busy={approve.isPending && dialog?.kind === 'approve' && dialog.plan.id === p.id}
             onApprove={() => setDialog({ kind: 'approve', plan: p })}
             onReject={() => setDialog({ kind: 'reject', plan: p })} />
         ))}
@@ -139,8 +149,8 @@ export function DecisionPanel({ alert }: { alert: Alert }) {
         footer={
           <>
             <Button variant="secondary" onClick={close}>Cancel</Button>
-            <Button variant="danger" disabled={!reason.trim() || reject.isPending || rejectAll.isPending} onClick={doReject}>
-              {reject.isPending || rejectAll.isPending ? 'Working...' : 'Reject'}
+            <Button variant="danger" disabled={!reason.trim()} loading={reject.isPending || rejectAll.isPending} onClick={doReject}>
+              Reject
             </Button>
           </>
         }

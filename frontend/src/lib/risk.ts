@@ -13,7 +13,7 @@ export const RISK_TONES: Record<RiskLevel, BadgeTone> = {
   high: 'danger',
   medium: 'warning',
   low: 'success',
-  achieved: 'accent',
+  achieved: 'success',
   insufficient_data: 'neutral',
 }
 
@@ -37,6 +37,16 @@ export const ALERT_STATUS_LABELS: Record<AlertStatus, string> = {
   rejected: 'Rejected',
   resolved: 'Resolved',
   no_valid_plans: 'No valid plans',
+}
+
+export const ALERT_STATUS_TONES: Record<AlertStatus, BadgeTone> = {
+  open: 'warning',
+  planning: 'neutral',
+  plans_ready: 'accent',
+  approved: 'success',
+  rejected: 'neutral',
+  resolved: 'success',
+  no_valid_plans: 'danger',
 }
 
 /** Riskiest first, for sorting. */

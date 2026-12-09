@@ -134,7 +134,9 @@ def _apply(db: Session, plan: Plan, row: PlanRow) -> dict[str, Any]:
     for s in sorted(touched - set(new_sessions)):
         enqueue(db, s, "update")
     db.flush()
-    return {**counts, "new_session_ids": new_sessions, "outbox": len(new_sessions) + len(touched - set(new_sessions))}
+    changed = sorted(touched - set(new_sessions))
+    return {**counts, "new_session_ids": new_sessions, "changed_session_ids": changed,
+            "outbox": len(new_sessions) + len(changed)}
 
 
 def approve(db: Session, alert_id: int, plan_id: int) -> dict[str, Any]:
@@ -190,7 +192,8 @@ def approve(db: Session, alert_id: int, plan_id: int) -> dict[str, Any]:
     course = db.get(Course, alert.course_id)
     return {"alert_id": alert.id, "plan_id": row.id, "alert_status": alert.status, "course_name": course.name,
             **{k: approved[k] for k in ("sessions_created", "bookings", "moves", "outbox", "projected_before",
-                                        "projected_after", "p_hit_before", "p_hit_after")},
+                                        "projected_after", "p_hit_before", "p_hit_after", "new_session_ids",
+                                        "changed_session_ids")},
             "risk_level": alert.risk_level}
 
 

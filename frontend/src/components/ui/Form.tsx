@@ -35,7 +35,7 @@ export function Select({ className, children, ...rest }: SelectHTMLAttributes<HT
 export function Checkbox({ label, ...rest }: InputHTMLAttributes<HTMLInputElement> & { label: string }) {
   return (
     <label className="inline-flex items-center gap-2 text-sm text-gray-700">
-      <input type="checkbox" className="h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500" {...rest} />
+      <input type="checkbox" className="h-4 w-4 rounded border-gray-300 text-indigo-700 focus:ring-indigo-500" {...rest} />
       {label}
     </label>
   )

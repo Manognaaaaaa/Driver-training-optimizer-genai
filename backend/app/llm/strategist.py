@@ -23,6 +23,7 @@ import hashlib
 import json
 import time
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
@@ -48,7 +49,7 @@ from app.services.impact_digest import build_digest
 from app.services.ranking import rank_run
 from app.simulator.llm_text import clean_text
 from app.solver.candidates import Candidates, build_candidates
-from app.solver.cp_model import solve
+from app.solver.cp_model import Search, finish_search, search
 from app.solver.greedy import greedy
 from app.solver.result import SolverResult
 from app.solver.showup import ShowUpModel, build_showup
@@ -235,11 +236,23 @@ def _store_plan(r: Run, result: SolverResult, source: str, spec_row: SpecRow | N
     return row
 
 
+def search_all(candidates: Candidates, alert_id: int, specs: list[tuple[int, Spec]]) -> list[Search]:
+    """CP-SAT search for every (seed, spec) at once in threads. Each search is pure and single-worker,
+    so the results are the same as one after the other, in the same order."""
+    threads = max(1, min(get_settings().SOLVER_THREADS, len(specs)))
+    if threads == 1:
+        return [search(candidates, alert_id, spec, seed=seed) for seed, spec in specs]
+    with ThreadPoolExecutor(max_workers=threads, thread_name_prefix="cp-sat") as pool:
+        return list(pool.map(lambda t: search(candidates, alert_id, t[1], seed=t[0]), specs))
+
+
 def _solve_all(r: Run, round_no: int, todo: list[tuple[SpecRow, Spec]], done_before: int, total: int) -> list[Solved]:
+    seeds = [r.run.id * 100 + round_no * 10 + row.index for row, _ in todo]
+    found = search_all(r.candidates, r.alert.id, [(seed, spec) for seed, (_, spec) in zip(seeds, todo)])
     out: list[Solved] = []
-    for i, (row, spec) in enumerate(todo):
-        seed = r.run.id * 100 + round_no * 10 + row.index
-        result = solve(r.db, r.alert, spec, seed=seed, candidates=r.candidates, showup=r.showup, now=r.now)
+    # The checker, scoring and storage use the database, so they stay on this thread, in spec order.
+    for i, ((row, spec), seed, s) in enumerate(zip(todo, seeds, found)):
+        result = finish_search(r.db, r.alert, r.candidates, s, r.showup)
         out.append(Solved(row, spec, _store_plan(r, result, "solver", row, seed), result))
         r.save(stage="solving", round=round_no, solved=done_before + i + 1, total=total)
     return out

@@ -134,7 +134,7 @@ export function ManualForm({ onCreated }: { onCreated: (d: Disruption) => void }
         <Input value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} placeholder="For example: sick, air conditioning repair" />
       </Field>
       {manual.isError && <ErrorState title="Could not check this" message={manual.error.message} />}
-      <Button type="submit" disabled={!ready || manual.isPending}>{manual.isPending ? 'Checking...' : 'Check what changes'}</Button>
+      <Button type="submit" disabled={!ready} loading={manual.isPending}>{manual.isPending ? 'Checking...' : 'Check what changes'}</Button>
     </form>
   )
 }

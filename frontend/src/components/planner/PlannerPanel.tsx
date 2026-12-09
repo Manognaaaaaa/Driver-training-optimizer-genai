@@ -2,8 +2,9 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { formatMs, formatNumber } from '../../lib/format'
 import { isRunning, progressText, useAlertRuns, usePlannerRun, useStartRun, type PlannerRun } from '../../lib/planner'
+import { ALERT_STATUS_LABELS } from '../../lib/risk'
 import type { Alert } from '../../lib/tracking'
-import { Badge, Button, Card, CardBody, CardHeader, ErrorState, LoadingState } from '../ui'
+import { Badge, Button, Card, CardBody, CardHeader, ErrorState, LoadingState, useToast } from '../ui'
 import { PlanSummary, StrategyCard } from './StrategyCard'
 
 const PLANNABLE = ['open', 'rejected', 'no_valid_plans', 'plans_ready']
@@ -14,6 +15,7 @@ export function PlannerPanel({ alert }: { alert: Alert }) {
   const runId = started ?? runs.data?.[0]?.id ?? null    // the run just started, else the latest one
   const run = usePlannerRun(runId)
   const start = useStartRun(alert.id)
+  const toast = useToast()
 
   const busy = start.isPending || isRunning(run.data) || alert.status === 'planning'
   const canStart = PLANNABLE.includes(alert.status) && !busy
@@ -21,21 +23,24 @@ export function PlannerPanel({ alert }: { alert: Alert }) {
   return (
     <Card>
       <CardHeader
-        title="Plan generation"
-        description="The AI suggests five different strategies, an exact solver turns each into a schedule change, and every change is checked against the booking rules. The AI then sees the results and improves its strategies once. The best 3 plans are shown above."
+        title={runId ? 'Make new plans' : 'Make plans'}
+        description="The AI suggests five strategies, a solver turns each into exact bookings, and every booking is checked against the rules. The best 3 plans are shown for you to choose from."
         actions={
-          <Button disabled={!canStart} onClick={() => start.mutate(undefined, { onSuccess: (r) => setStarted(r.id) })}>
-            {busy ? 'Generating...' : runId ? 'Generate again' : 'Generate plans'}
+          <Button variant={alert.status === 'plans_ready' || runId ? 'secondary' : 'primary'} disabled={!canStart} loading={busy}
+            onClick={() => start.mutate(undefined, {
+              onSuccess: (r) => { setStarted(r.id); toast.success('Planning started. This takes about half a minute.') },
+              onError: (e) => toast.error(e.message),
+            })}>
+            {busy ? 'Making plans...' : runId ? 'Make new plans' : 'Make plans'}
           </Button>
         }
       />
       <CardBody className="space-y-4">
-        {start.isError && <ErrorState title="Could not start" message={start.error.message} />}
         {!PLANNABLE.includes(alert.status) && alert.status !== 'planning' && (
-          <p className="text-sm text-gray-500">Plans cannot be generated for an alert that is {alert.status.replace(/_/g, ' ')}.</p>
+          <p className="text-sm text-gray-600">New plans are not needed: this alert is {ALERT_STATUS_LABELS[alert.status].toLowerCase()}.</p>
         )}
         {runId === null ? (
-          runs.isPending ? <LoadingState message="Loading earlier runs..." /> : <p className="text-sm text-gray-500">No plans yet for this alert.</p>
+          runs.isPending ? <LoadingState message="Loading earlier runs..." /> : <p className="text-sm text-gray-600">No plans yet. Press "Make plans" to get three options to choose from.</p>
         ) : run.isPending ? (
           <LoadingState message="Loading the run..." />
         ) : run.isError ? (
@@ -70,7 +75,7 @@ function RunView({ run }: { run: PlannerRun }) {
         <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">No valid plans. {run.outcome.reason}</p>
       )}
     <details className="group space-y-5">
-      <summary className="cursor-pointer select-none text-sm font-medium text-indigo-600 hover:underline">
+      <summary className="cursor-pointer select-none text-sm font-medium text-indigo-700 hover:underline">
         How these were made
       </summary>
       <div className="mt-4 space-y-5">
@@ -81,7 +86,7 @@ function RunView({ run }: { run: PlannerRun }) {
         {run.duration_ms !== null && <span>{formatMs(run.duration_ms)}</span>}
         {providers && <span>by {providers}</span>}
         {fallback && <Badge tone="warning">AI unavailable: built-in strategies used</Badge>}
-        <Link className="text-indigo-600 hover:underline" to={`/audit-log?run=${run.id}`}>Step-by-step timeline</Link>
+        <Link className="text-indigo-700 hover:underline" to={`/audit-log?run=${run.id}`}>Step-by-step timeline</Link>
         {run.explainer && (
           <span>
             Summary: {run.explainer.source === 'llm' ? `AI, ${formatNumber(run.explainer.tokens)} tokens` : 'template'}

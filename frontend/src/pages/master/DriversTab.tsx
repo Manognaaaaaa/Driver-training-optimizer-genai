@@ -254,7 +254,7 @@ function DriverDrawer({ id, onClose, onEdit }: { id: number | null; onClose: () 
                 <Input required maxLength={255} value={absence.reason} onChange={(e) => setAbsence({ ...absence, reason: e.target.value })} />
               </Field>
               <div className="col-span-2">
-                <Button type="submit" variant="secondary" size="sm" disabled={action.isPending}>
+                <Button type="submit" variant="secondary" size="sm" loading={action.isPending}>
                   Add absence
                 </Button>
               </div>
@@ -333,7 +333,7 @@ function DriverForm({ driver, onClose }: { driver: Driver | null; onClose: () =>
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>Cancel</Button>
-          <Button type="submit" form="driver-form" disabled={save.isPending}>{save.isPending ? 'Saving...' : 'Save'}</Button>
+          <Button type="submit" form="driver-form" loading={save.isPending}>{save.isPending ? 'Saving...' : 'Save'}</Button>
         </>
       }
     >

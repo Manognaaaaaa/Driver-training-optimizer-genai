@@ -15,6 +15,7 @@ export function Pagination({ total, limit, offset, onChange }: {
 }) {
   const from = total === 0 ? 0 : offset + 1
   const to = Math.min(offset + limit, total)
+  if (offset === 0 && total <= limit) return null      // one page: nothing to page through
   return (
     <div className="flex items-center justify-between pt-3 text-sm text-gray-600">
       <span>
@@ -46,7 +47,7 @@ export function SortHeader({ field, sort, onSort, children, className }: {
     <th
       scope="col"
       aria-sort={active ? (sort.order === 'asc' ? 'ascending' : 'descending') : 'none'}
-      className={cn('px-4 py-2 text-left text-xs font-semibold uppercase tracking-wide text-gray-500', className)}
+      className={cn('px-4 py-2 text-left text-xs font-semibold uppercase tracking-wide text-gray-600', className)}
     >
       <button type="button" className="inline-flex items-center gap-1 uppercase hover:text-gray-800" onClick={() => onSort(next)}>
         {children}

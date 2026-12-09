@@ -72,7 +72,7 @@ export function TrainersTab() {
                   <TD>
                     <div className="flex flex-wrap gap-1">
                       {tr.course_ids.map((id) => (
-                        <Badge key={id} tone="accent">{byId.get(id)?.name ?? id}</Badge>
+                        <Badge key={id}>{byId.get(id)?.name ?? id}</Badge>
                       ))}
                     </div>
                   </TD>
@@ -210,7 +210,7 @@ function TrainerForm({ trainer, onClose }: { trainer: Trainer | null; onClose: (
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>Cancel</Button>
-          <Button type="submit" form="trainer-form" disabled={save.isPending}>{save.isPending ? 'Saving...' : 'Save'}</Button>
+          <Button type="submit" form="trainer-form" loading={save.isPending}>{save.isPending ? 'Saving...' : 'Save'}</Button>
         </>
       }
     >
