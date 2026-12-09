@@ -41,7 +41,7 @@ class Alert(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     course_id: Mapped[int] = mapped_column(ForeignKey("courses.id"), index=True)
     status: Mapped[str] = mapped_column(String(20), default="open", index=True)
-    risk_level: Mapped[str] = mapped_column(String(10))
+    risk_level: Mapped[str] = mapped_column(String(20))
     shortfall_type: Mapped[str] = mapped_column(String(20))
     details: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
     opened_at: Mapped[datetime] = mapped_column(DateTime)
@@ -62,7 +62,7 @@ class ForecastSnapshot(Base):
     low: Mapped[float] = mapped_column(Float)
     high: Mapped[float] = mapped_column(Float)
     p_hit: Mapped[float] = mapped_column(Float)
-    risk_level: Mapped[str] = mapped_column(String(10))
+    risk_level: Mapped[str] = mapped_column(String(20))
     details: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
 
 

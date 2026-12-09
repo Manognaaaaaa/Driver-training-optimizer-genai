@@ -21,7 +21,10 @@ ROUTERS = [health.router, llm.router, sim.router, depots.router, drivers.router,
            disruptions.router, reminders.router, live.router, fairness.router,
            responsible_ai.router, audit.router]
 
-FRONTEND_ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173"]
+def frontend_origins() -> list[str]:
+    """Origins from CORS_ORIGINS (comma-separated); localhost by default."""
+    from app.config import get_settings
+    return [o.strip().rstrip("/") for o in get_settings().CORS_ORIGINS.split(",") if o.strip()]
 
 
 @asynccontextmanager
@@ -60,7 +63,7 @@ def create_app(create_tables: bool = True) -> FastAPI:
     )
     application.add_middleware(
         CORSMiddleware,
-        allow_origins=FRONTEND_ORIGINS,
+        allow_origins=frontend_origins(),
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],

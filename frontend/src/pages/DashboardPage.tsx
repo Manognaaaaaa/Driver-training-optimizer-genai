@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { PageHeader } from '../components/PageHeader'
 import { CourseTable } from '../components/tracking/CourseTable'
+import { GuidedDemo } from '../components/tracking/GuidedDemo'
 import { ProgressChart } from '../components/tracking/ProgressChart'
 import { StatCard } from '../components/tracking/StatCard'
 import { Card, CardBody, CardHeader, ErrorState, LoadingState } from '../components/ui'
@@ -22,6 +23,7 @@ export default function DashboardPage() {
         title="Dashboard"
         description={`Target against actual for every course, and the forecast for 31 Dec. Simulated date: ${formatSimDate(s.now)}.`}
       />
+      <GuidedDemo simNow={s.now} />
       <div className="grid gap-4 sm:grid-cols-3">
         <StatCard
           label="Courses at risk"

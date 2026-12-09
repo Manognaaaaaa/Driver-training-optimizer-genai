@@ -10,6 +10,7 @@ import { ProgressBar } from './ProgressBar'
 export function CourseTable({ rows }: { rows: CourseRow[] }) {
   const navigate = useNavigate()
   return (
+    <>
     <Table>
       <THead>
         <tr>
@@ -31,7 +32,7 @@ export function CourseTable({ rows }: { rows: CourseRow[] }) {
             <TD><ProgressBar attended={r.attended} target={r.target} pace={r.pace} /></TD>
             <TD>
               {r.risk_level === 'insufficient_data' ? (
-                <span className="text-gray-400">Not enough data yet</span>
+                <span className="text-gray-500">Not enough data yet</span>
               ) : (
                 <>
                   <div className="font-medium">{Math.round(r.projected)}</div>
@@ -49,5 +50,7 @@ export function CourseTable({ rows }: { rows: CourseRow[] }) {
         ))}
       </TBody>
     </Table>
+    {rows.length === 0 && <p className="py-4 text-center text-sm text-gray-500">No courses yet. Reset the simulation on the Simulation page to load the starting data.</p>}
+    </>
   )
 }

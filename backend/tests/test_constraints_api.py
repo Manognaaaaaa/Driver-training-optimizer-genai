@@ -20,9 +20,9 @@ def test_bad_plan_gets_clear_violations_and_nothing_is_written(client, engine):
     with Session(engine) as db:
         now = get_sim_now(db)
         night = db.scalars(select(Driver).where(Driver.shift == "night", Driver.is_active)).first()
-        morning = db.scalars(select(TrainingSession).where(
-            TrainingSession.status == "scheduled", TrainingSession.start > now + timedelta(days=3),
-            func.strftime("%H", TrainingSession.start) == "09").order_by(TrainingSession.start)).first()
+        morning = next(s for s in db.scalars(select(TrainingSession).where(      # plain Python: works on Postgres too
+            TrainingSession.status == "scheduled", TrainingSession.start > now + timedelta(days=3))
+            .order_by(TrainingSession.start)) if s.start.hour == 9)
         start = morning.start.replace(hour=10)   # off the 09:00 / 14:00 / 18:00 grid
         body = {"course_id": morning.course_id, "actions": [
             {"type": "enroll_driver", "driver_id": 99999, "session_ref": morning.id},

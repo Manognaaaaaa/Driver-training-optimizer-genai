@@ -1,4 +1,4 @@
-import type { HTMLAttributes, TdHTMLAttributes, ThHTMLAttributes } from 'react'
+import type { HTMLAttributes, KeyboardEvent, TdHTMLAttributes, ThHTMLAttributes } from 'react'
 import { cn } from './cn'
 
 export function Table({ className, ...rest }: HTMLAttributes<HTMLTableElement>) {
@@ -17,8 +17,28 @@ export function TBody(props: HTMLAttributes<HTMLTableSectionElement>) {
   return <tbody className="divide-y divide-gray-100" {...props} />
 }
 
-export function TR({ className, ...rest }: HTMLAttributes<HTMLTableRowElement>) {
-  return <tr className={cn('hover:bg-gray-50', className)} {...rest} />
+/** A row with onClick is also reachable and usable by keyboard: Tab to it, Enter or Space opens it. */
+export function TR({ className, onClick, onKeyDown, ...rest }: HTMLAttributes<HTMLTableRowElement>) {
+  const keys = onClick
+    ? {
+        tabIndex: 0,
+        onKeyDown: (e: KeyboardEvent<HTMLTableRowElement>) => {
+          onKeyDown?.(e)
+          if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+            e.preventDefault()
+            e.currentTarget.click()
+          }
+        },
+      }
+    : { onKeyDown }
+  return (
+    <tr
+      className={cn('hover:bg-gray-50', onClick && 'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-indigo-600', className)}
+      onClick={onClick}
+      {...keys}
+      {...rest}
+    />
+  )
 }
 
 export function TH({ className, ...rest }: ThHTMLAttributes<HTMLTableCellElement>) {

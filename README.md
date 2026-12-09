@@ -1,10 +1,34 @@
 # Training Optimiser (v2)
 
-> **Status: Planned.** This repository is new and nothing is built yet. This README describes the system we plan to build in 14 phases. Every section describes planned work unless it says otherwise.
+Training Optimiser is a mini ERP web app for a driver training department.
+- It tracks yearly training targets per course against actual completions.
+- It forecasts which courses will miss their target.
+- It uses generative AI and an optimisation solver to propose schedule fixes.
+- A trainer approves a plan, which is synced to Google Calendar.
+- The app updates live as a simulated clock moves through the year.
 
-Training Optimiser is a mini ERP web app for a driver training department. It tracks yearly training targets per course against actual completions. It forecasts which courses will miss their target. It uses generative AI and an optimisation solver to propose schedule fixes. A trainer approves a plan, and the plan is synced to Google Calendar. The app updates live as a simulated clock moves through the year.
+This is a Generative AI course project for Topic 5, "Dynamic Training Efficiency & Smart Calendar Optimiser". **All 14 phases are built** (see the roadmap below).
 
-This is a Generative AI course project for Topic 5, "Dynamic Training Efficiency & Smart Calendar Optimiser".
+**Hosted demo:** HOSTED_LINK_PENDING. The backend runs on Render's free tier, so the first request after a quiet spell can take up to a minute.
+
+## Screenshots
+
+| Dashboard with the guided demo | Alerts inbox |
+|---|---|
+| ![Dashboard](docs/images/dashboard.jpg) | ![Alerts inbox](docs/images/alerts.jpg) |
+| **Disruptions (typed in plain English)** | **Fairness** |
+| ![Disruptions](docs/images/disruptions.jpg) | ![Fairness](docs/images/fairness.jpg) |
+
+## Results
+
+From [docs/evaluation.md](docs/evaluation.md): a full simulated year, 5 seeds, each variant on its own database. The table shows the mean over seeds.
+
+EVAL_TABLE_PENDING
+
+- **Plan validity** was 100% (v1: 44.4%). The solver and the independent checker never disagreed (0 refused plans).
+- **Prompt leakage** was 0: no ids, employee codes, names or nationality in any stored prompt. See [docs/responsible_ai.md](docs/responsible_ai.md).
+- **Parser accuracy** on the 60-message labelled set was 100% entity match and 0 wrong auto-resolves. See [docs/parser_eval.md](docs/parser_eval.md).
+- **One course is never met in any variant.** First Aid stays behind because an approved alert stays locked, so a course gets one plan per alert. This is a design limit explained in the evaluation's Limitations.
 
 ## Core idea
 
@@ -22,10 +46,10 @@ An earlier version used a tool-calling LLM agent that built each plan step by st
 
 This version changes two things:
 
-- LLM use is cut to a few short JSON calls per alert. The target is about 4,500 to 7,000 tokens per alert.
+- LLM use is cut to a few short JSON calls per alert. The target was about 4,500 to 7,000 tokens per alert.
 - Plans are valid by construction, because the solver builds them and the constraint checker re-checks them.
 
-## Architecture (Planned)
+## Architecture
 
 ### Architecture diagram
 
@@ -104,7 +128,7 @@ Purple = uses the LLM, grey = plain code, teal = storage and outside services.
 
 All locations are inside `backend/`.
 
-| Component | Type | What it does | Planned location |
+| Component | Type | What it does | Location |
 |---|---|---|---|
 | Simulator and clock | code | Moves a simulated clock through the year. Generates attendance and random disruptions. | `app/simulator/` |
 | Tracking and forecast | code | Compares targets with actual completions. Computes show-up rates and a year-end forecast for each course. | `app/services/tracking.py` |
@@ -141,13 +165,13 @@ All locations are inside `backend/`.
 | `llm_cache` | Cached LLM responses, keyed by a hash |
 | `audit_log` | Every strategy, solver run and human decision |
 
-## Pipeline (Planned)
+## Pipeline
 
 1. **Detect (code).** The weekly forecast opens an alert when a course will likely miss its target. There are three shortfall types: capacity gap, attendance gap and pool gap. Disruptions also trigger alerts. They can be random ones from the simulator, or ones a trainer types.
 2. **Disruption parser (LLM).** Turns a typed message like "Trainer Ahmed is off sick next week" into structured JSON. Code matches names to real records with rapidfuzz. Unsure matches ask the trainer to confirm.
 3. **Impact digest (code).** Writes a short summary of the alert with counts only, no names or IDs.
 4. **Strategist agent (LLM, the main generative part).** One call returns 5 different strategy specs (levers, priority, weights, caps, rationale). They are sampled at a higher temperature for diversity. The solver is the agent's tool. After seeing a score table of the resulting plans, the agent keeps or replaces weak strategies. The maximum is 2 rounds.
-5. **Solver (code, OR-Tools CP-SAT).** Turns each strategy into an exact plan (enroll, move, add session) that follows every hard rule. There is a 3 second time limit per strategy.
+5. **Solver (code, OR-Tools CP-SAT).** Turns each strategy into an exact plan (enroll, move, add session) that follows every hard rule. There is a short time limit per strategy.
 6. **Constraint checker (code).** Independently re-checks every plan. Any disagreement with the solver is logged as a bug.
 7. **Pareto ranking (code).** Keeps up to 3 plans that no other plan beats on every score. Each plan gets a trade-off tag: "fewest changes", "highest chance of hitting target" or "fairest".
 8. **Explainer (LLM).** Writes the alert message and plan summaries. Every number and name is checked against real data. A template is used if the check fails.
@@ -184,7 +208,7 @@ flowchart LR
 
 Purple = uses the LLM, grey = plain code, teal = storage and outside services.
 
-## GenAI components (Planned)
+## GenAI components
 
 | Component | What the LLM generates | Model |
 |---|---|---|
@@ -197,168 +221,132 @@ Purple = uses the LLM, grey = plain code, teal = storage and outside services.
 
 The LLM generates the data, the strategies and every message a person reads. Code makes sure every plan follows the rules.
 
-## LLM setup (Planned)
+## LLM setup
 
-One router tries providers in this order:
+One router (`app/llm/router.py`) is the only way any module reaches an LLM. It tries providers in `PROVIDER_ORDER`:
 
 1. Groq
-2. Gemini Flash-Lite (free tier)
-3. Ollama with `qwen2.5:7b`, running locally
+2. Gemini (OpenAI-compatible endpoint)
+3. Ollama, local
 4. Built-in rule-based strategies and templates, so the app never blocks
 
-Other points:
+**How each call is handled:**
+- **JSON mode:** every call uses it, and every reply is validated against a pydantic schema.
+- **Cache:** responses are cached by a hash of the task, prompt version, model, messages, temperature and nonce. Demo mode (`LLM_DEMO_MODE=true`) replays the cache first, so the hosted demo costs very few tokens.
+- **Limits:** a token budget per provider and model respects Groq's per-minute and per-day limits.
+- **Logging:** every call is logged with tokens, latency and status. See the LLM usage page.
+- **Prompts:** versioned files in `app/llm/prompts/<task>_v<N>.txt`.
 
-- Groq limits count per model, so jobs are split across `gpt-oss-120b` and `gpt-oss-20b`.
-- All calls use JSON mode.
-- Responses are cached by a hash of prompt version + model + input, so repeat runs cost 0 tokens.
-- Every call is logged with tokens and latency.
-- Model names come from `.env`, so they can be swapped without code changes.
+## Responsible AI
 
-## Tech stack (Planned)
+The rules that never bend are in [CLAUDE.md](CLAUDE.md). How each one is measured is in [docs/responsible_ai.md](docs/responsible_ai.md).
+
+- **No hallucinated people or slots.** The LLM never sees or outputs database ids. Code maps names to records. A leakage scan checks every stored prompt.
+- **Valid by construction.** The solver builds every plan, and `check_plan` re-checks it before it is stored and again before it is applied.
+- **Fairness.**
+  - The solver caps any shift's or depot's share of changes.
+  - The Fairness page compares each group's share of the burden with its share of the drivers who need the course, by shift, depot and nationality.
+  - Nationality is never sent to any LLM.
+- **Human in the loop.** No plan changes the schedule until a trainer approves it.
+- **Audit.** Every LLM call, strategy, solver run, decision and data change is logged. The Audit log page has filters, CSV export and a step-by-step timeline per planner run.
+- **Optional reviewer agent** (`REVIEWER_ENABLED`). It checks the top 3 plans for fairness and sense before the trainer sees them.
+
+## Tech stack
 
 | Area | Tools |
 |---|---|
-| Backend | Python 3.12, FastAPI, SQLAlchemy 2.0, pydantic-settings |
-| Optimisation | Google OR-Tools (CP-SAT) |
+| Backend | Python 3.12+ (tested on 3.13), FastAPI, SQLAlchemy 2.0, pydantic v2, pydantic-settings |
+| Optimisation | Google OR-Tools CP-SAT |
 | Name matching | rapidfuzz |
-| Frontend | React, Vite, TypeScript, Tailwind CSS |
-| Database | SQLite in development, Postgres when deployed |
+| Frontend | React 18, Vite, TypeScript, Tailwind CSS, TanStack Query, Recharts, FullCalendar |
+| Live updates | Server-sent events (`/api/live/stream`) |
+| Database | SQLite in development, Postgres (Neon) when deployed |
 | LLM providers | Groq, Google Gemini, Ollama |
-| Calendar | Google Calendar API (sandbox calendar) |
-| Tests | pytest with a fake LLM client, so tests never call the network |
+| Calendar | Google Calendar API with a service account (dry run without one) |
+| Tests | pytest with a fake LLM client (no network), Vitest |
+| Hosting | Render (backend), Neon (Postgres), Vercel (frontend) |
 
-## Planned folder structure
-
-None of these folders exist yet. Only the files named in the component table are listed. Other files will be added as each phase is built.
+## Folder structure
 
 ```text
-<repo-root>/
-├── README.md
-├── backend/
-│   ├── requirements.txt
-│   ├── .env.example
-│   ├── app/
-│   │   ├── main.py
-│   │   ├── models/                  # SQLAlchemy tables
-│   │   ├── routers/                 # FastAPI endpoints
-│   │   ├── services/
-│   │   │   ├── tracking.py          # Tracking and forecast
-│   │   │   ├── alerts.py            # Alert manager
-│   │   │   ├── impact_digest.py     # Impact digest
-│   │   │   ├── constraints.py       # Constraint checker
-│   │   │   ├── ranking.py           # Pareto ranking
-│   │   │   ├── calendar_sync.py     # Calendar sync
-│   │   │   └── audit.py             # Audit and fairness
-│   │   ├── llm/
-│   │   │   ├── router.py            # LLM router
-│   │   │   ├── cache.py             # LLM cache
-│   │   │   ├── disruption_parser.py # Disruption parser
-│   │   │   ├── strategist.py        # Strategist agent
-│   │   │   ├── explainer.py         # Explainer
-│   │   │   └── reminders.py         # Driver reminders
-│   │   ├── solver/
-│   │   │   └── cp_model.py          # CP-SAT solver
-│   │   └── simulator/               # Simulator and clock
-│   ├── tests/
-│   └── scripts/
-├── frontend/
-│   └── src/
-│       ├── pages/                   # Dashboard, Master data pages, Calendar view,
-│       │                            # Alerts inbox, Disruptions page,
-│       │                            # Fairness and audit pages
-│       └── components/
-└── docs/
+backend/
+  app/
+    main.py, config.py, database.py
+    models/        SQLAlchemy tables
+    schemas/       pydantic request and response models, the Plan schema
+    routers/       one file per resource, all under /api
+    services/      tracking, forecasting, alerts, constraints, impact digest, ranking, resolver,
+                   decisions, calendar outbox and sync, reminders, fairness, responsible AI, audit views
+    solver/        CP-SAT model, greedy baseline, candidates, show-up model
+    llm/           router, cache, providers, fake client, schemas, strategist, disruption parser,
+                   explainer, reminders, reviewer, prompts/
+    simulator/     rules, seed, engine, clock, scenarios
+    live/          event bus for server-sent events
+  scripts/         full_year_eval, make_demo_db, parser_eval, solver_eval, smoke tests
+  tests/
+frontend/src/      pages/, components/, lib/, hooks/
+docs/              phase reports, evaluation, responsible AI, deploy guide, demo script
+render.yaml        Render blueprint for the backend
 ```
-
-## Configuration (Planned)
-
-Copy `.env.example` to `.env` and fill in your own keys.
-
-```env
-GROQ_API_KEY=
-GEMINI_API_KEY=
-OLLAMA_BASE_URL=http://localhost:11434/v1
-STRATEGIST_MODEL=openai/gpt-oss-120b
-PARSER_MODEL=openai/gpt-oss-20b
-EXPLAINER_MODEL=openai/gpt-oss-20b
-OLLAMA_MODEL=qwen2.5:7b
-DATABASE_URL=sqlite:///./training.db
-GOOGLE_CALENDAR_ID=
-LLM_CACHE_ENABLED=true
-```
-
-Never commit `.env`.
 
 ## Getting started
 
-These commands work from Phase 0 onward. They are written for Windows PowerShell. You need Python 3.12 (`py -3.12`) and Node.js.
+These are Windows PowerShell commands. You need Python 3.12 or newer (`py -3.12`) and Node.js 20 or newer.
 
-Clone the repository:
-
-```powershell
-git clone <repo-url>
-```
-
-Backend:
+**Backend:**
 
 ```powershell
 cd backend
 py -3.12 -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-Copy-Item .env.example .env
-uvicorn app.main:app --reload
+Copy-Item .env.example .env          # then add GROQ_API_KEY (optional: without it the app uses rule-based strategies and templates)
+python -m scripts.make_demo_db       # seed 42, 20 simulated weeks, plans waiting on the alerts
+uvicorn app.main:app --reload        # http://localhost:8000/docs
 ```
 
-Frontend, in a second terminal:
+**Frontend**, in a second terminal:
 
 ```powershell
 cd frontend
 npm install
 Copy-Item .env.example .env
-npm run dev
+npm run dev                          # http://localhost:5173
 ```
+
+Open the Dashboard and follow the **Guided demo** card. [docs/demo_script.md](docs/demo_script.md) is a 5-minute walkthrough.
+
+**Tests:**
+
+```powershell
+cd backend; pytest -q                # about 440 tests, no network
+cd frontend; npm test
+```
+
+**Deploying:** [docs/deploy.md](docs/deploy.md) covers Neon, Render and Vercel, every environment variable, and running against Postgres locally.
+
+Never commit `.env`, API keys, Google credentials or database files.
 
 ## Roadmap
 
-| # | Phase | What gets built | Status |
+| # | Phase | What was built | Status |
 |---|---|---|---|
-| 0 | Foundation | Repo, FastAPI + React skeletons, database schema, health endpoint | Planned |
-| 1 | LLM layer | Provider router, JSON mode, cache, token meter, call logging, fake client for tests | Planned |
-| 2 | Synthetic data + simulator | Seeded year of data, LLM-written text data, simulated clock with attendance and disruptions | Planned |
-| 3 | ERP pages | CRUD for drivers, trainers, courses, sessions; calendar view | Planned |
-| 4 | Tracking + forecast | Target vs actual, show-up rates, year-end forecast, P(hit), alerts, dashboard | Planned |
-| 5 | Constraint checker | All booking and session rules with violation codes | Planned |
-| 6 | Solver | OR-Tools CP-SAT plus a rule-based baseline planner | Planned |
-| 7 | Strategist agent | Impact digest, 5 strategies, solver as tool, refine loop | Planned |
-| 8 | Disruption parser | Parsing, name matching, confirm step, re-forecast | Planned |
-| 9 | Ranking + alerts inbox | Pareto top 3, explainer, approve / reject | Planned |
-| 10 | Driver reminders | Personalised reminders and measured show-up effect | Planned |
-| 11 | Calendar + live updates | Google Calendar sync, auto-refresh UI | Planned |
-| 12 | Responsible AI | Fairness cap and panel, audit page, hallucination metrics, optional reviewer agent | Planned |
-| 13 | Evaluation + deploy | Comparison report, hosted link | Planned |
+| 0 | Foundation | Repo, FastAPI + React skeletons, database schema, health endpoint | Done |
+| 1 | LLM layer | Provider router, JSON mode, cache, token meter, call logging, fake client for tests | Done |
+| 2 | Synthetic data + simulator | Seeded year of data, LLM-written text data, simulated clock with attendance and disruptions | Done |
+| 3 | ERP pages | Drivers, trainers, courses, rooms, sessions; calendar view | Done |
+| 4 | Tracking + forecast | Target vs actual, show-up rates, year-end forecast, P(hit), alerts, dashboard | Done |
+| 5 | Constraint checker | All booking and session rules with violation codes | Done |
+| 6 | Solver | OR-Tools CP-SAT plus a greedy baseline | Done |
+| 7 | Strategist agent | Impact digest, 5 strategies, solver as tool, refine round | Done |
+| 8 | Disruption parser | Parsing, name matching, confirm step, re-forecast | Done |
+| 9 | Ranking + alerts inbox | Pareto top 3, explainer, approve / reject | Done |
+| 10 | Driver reminders | Personalised reminders and a measured show-up trial | Done |
+| 11 | Calendar + live updates | Google Calendar sync with an outbox, live updates over server-sent events | Done |
+| 12 | Responsible AI | Fairness page, metrics page, audit log with run timelines, leakage scan, optional reviewer | Done |
+| 13 | Evaluation + deploy | Full-year evaluation, polish and guided demo, demo database, Postgres, hosted app | Done |
 
-## Responsible AI (Planned)
-
-- **Hallucination.** The LLM never handles IDs. This is measured by parser matching accuracy, strategy schema validity, and solver vs checker agreement.
-- **Fairness.** The share of schedule changes per shift, depot and nationality is capped inside the solver and shown on a fairness panel. Nationality is never sent to the LLM.
-- **Audit.** Every LLM call, strategy, solver run and human decision is logged.
-- **Human in the loop.** No plan changes the schedule until a trainer approves it.
-
-## Evaluation plan (Planned)
-
-| Metric | Target |
-|---|---|
-| Courses hitting target vs baseline planner and no replanning | Better than both |
-| Plan validity | 100% |
-| Solver vs checker disagreements | 0 |
-| Distinct plans from 5 strategies | 3 or more on average |
-| Parser accuracy on the 60-sentence test set | 90% or more |
-| Strategy schema validity | 95% or more |
-| Tokens per alert | Under 7,000 |
-| Alert message grounding pass rate | 95% or more |
-
-These are targets, not results. Results will be added after Phase 13.
+Each phase has a report in `docs/phase_XX_report.md`.
 
 ## Team and license
 

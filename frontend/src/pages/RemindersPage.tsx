@@ -87,7 +87,7 @@ export default function RemindersPage() {
                           <Badge tone={r.source === 'llm' ? 'success' : 'neutral'}>{r.source === 'llm' ? 'Written by AI' : 'Standard template'}</Badge>
                         </div>
                       ) : (
-                        <span className="text-sm text-gray-400">No message (control)</span>
+                        <span className="text-sm text-gray-500">No message (control)</span>
                       )}
                     </TD>
                     <TD><Badge tone={OUTCOME_TONES[r.outcome]}>{OUTCOME_LABELS[r.outcome]}</Badge></TD>

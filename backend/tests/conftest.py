@@ -19,6 +19,24 @@ from app.database import Base, enable_sqlite_foreign_keys, get_db, get_engine
 from app.main import create_app
 
 
+# Phase 13: Postgres enforces VARCHAR(n) lengths and SQLite does not. Fail any test that writes a string
+# longer than its column, so a value that would break on Postgres breaks here first.
+from sqlalchemy import String, event  # noqa: E402
+from sqlalchemy import inspect as sa_inspect  # noqa: E402
+
+
+@event.listens_for(Session, "before_flush")
+def _check_string_lengths(session, _ctx, _instances) -> None:
+    for obj in list(session.new) + list(session.dirty):
+        mapper = sa_inspect(obj).mapper
+        for col in mapper.columns:
+            if isinstance(col.type, String) and col.type.length:
+                value = getattr(obj, mapper.get_property_by_column(col).key, None)
+                if isinstance(value, str) and len(value) > col.type.length:
+                    raise AssertionError(f"{mapper.class_.__name__}.{col.key} is {len(value)} characters, "
+                                         f"over its limit of {col.type.length} (Postgres would refuse it)")
+
+
 @pytest.fixture(autouse=True)
 def block_network(monkeypatch: pytest.MonkeyPatch) -> None:
     """CLAUDE.md rule 7: tests never call the network. Real httpx transports fail loudly.
@@ -33,6 +51,17 @@ def block_network(monkeypatch: pytest.MonkeyPatch) -> None:
 
 @pytest.fixture
 def engine() -> Iterator[Engine]:
+    """In-memory SQLite. With TEST_DATABASE_URL set (Phase 13), a real Postgres instead: every table is
+    dropped and created again for each test, so point it at a throwaway database only."""
+    url = os.environ.get("TEST_DATABASE_URL")
+    if url:
+        from app.database import make_engine
+        eng = make_engine(url)
+        Base.metadata.drop_all(eng)
+        Base.metadata.create_all(eng)
+        yield eng
+        eng.dispose()
+        return
     eng = create_engine(
         "sqlite://",
         connect_args={"check_same_thread": False},

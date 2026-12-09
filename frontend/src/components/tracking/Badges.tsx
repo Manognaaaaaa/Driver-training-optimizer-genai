@@ -7,7 +7,7 @@ export function RiskBadge({ level }: { level: RiskLevel }) {
 }
 
 export function ShortfallLabel({ type }: { type: ShortfallType | null }) {
-  if (!type) return <span className="text-gray-400">-</span>
+  if (!type) return <span className="text-gray-500">-</span>
   return (
     <span className="text-gray-700" title={SHORTFALL_HELP[type]}>
       {SHORTFALL_LABELS[type]}

@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="420" font-family="sans-serif" font-size="12"><rect width="900" height="420" fill="white"/>
+<text x="60" y="22" font-size="15" font-weight="bold">Completions vs target per course, seed 42, full year</text>
+<line x1="60" x2="880" y1="340.0" y2="340.0" stroke="#e5e7eb"/><text x="54" y="344.0" text-anchor="end" fill="#6b7280">0</text>
+<line x1="60" x2="880" y1="297.1" y2="297.1" stroke="#e5e7eb"/><text x="54" y="301.1" text-anchor="end" fill="#6b7280">50</text>
+<line x1="60" x2="880" y1="254.3" y2="254.3" stroke="#e5e7eb"/><text x="54" y="258.3" text-anchor="end" fill="#6b7280">100</text>
+<line x1="60" x2="880" y1="211.4" y2="211.4" stroke="#e5e7eb"/><text x="54" y="215.4" text-anchor="end" fill="#6b7280">150</text>
+<line x1="60" x2="880" y1="168.6" y2="168.6" stroke="#e5e7eb"/><text x="54" y="172.6" text-anchor="end" fill="#6b7280">200</text>
+<line x1="60" x2="880" y1="125.7" y2="125.7" stroke="#e5e7eb"/><text x="54" y="129.7" text-anchor="end" fill="#6b7280">250</text>
+<line x1="60" x2="880" y1="82.9" y2="82.9" stroke="#e5e7eb"/><text x="54" y="86.9" text-anchor="end" fill="#6b7280">300</text>
+<line x1="60" x2="880" y1="40.0" y2="40.0" stroke="#e5e7eb"/><text x="54" y="44.0" text-anchor="end" fill="#6b7280">350</text>
+<rect x="73.7" y="89.7" width="25.3" height="250.3" fill="#9ca3af"><title>No replanning: 292</title></rect>
+<rect x="101.0" y="88.0" width="25.3" height="252.0" fill="#f59e0b"><title>Greedy, auto-approve: 294</title></rect>
+<rect x="128.3" y="89.7" width="25.3" height="250.3" fill="#6366f1"><title>v2 pipeline, approve rank 1: 292</title></rect>
+<rect x="155.7" y="88.9" width="25.3" height="251.1" fill="#10b981"><title>v2 pipeline + reminders: 293</title></rect>
+<line x1="69.7" x2="185.0" y1="168.6" y2="168.6" stroke="#dc2626" stroke-width="2" stroke-dasharray="5 3"/>
+<text x="128.3" y="358" text-anchor="middle">Customer Service</text>
+<rect x="210.3" y="97.4" width="25.3" height="242.6" fill="#9ca3af"><title>No replanning: 283</title></rect>
+<rect x="237.7" y="94.9" width="25.3" height="245.1" fill="#f59e0b"><title>Greedy, auto-approve: 286</title></rect>
+<rect x="265.0" y="100.9" width="25.3" height="239.1" fill="#6366f1"><title>v2 pipeline, approve rank 1: 279</title></rect>
+<rect x="292.3" y="89.7" width="25.3" height="250.3" fill="#10b981"><title>v2 pipeline + reminders: 292</title></rect>
+<line x1="206.3" x2="321.7" y1="134.3" y2="134.3" stroke="#dc2626" stroke-width="2" stroke-dasharray="5 3"/>
+<text x="265.0" y="358" text-anchor="middle">Defensive Driving</text>
+<rect x="347.0" y="176.3" width="25.3" height="163.7" fill="#9ca3af"><title>No replanning: 191</title></rect>
+<rect x="374.3" y="175.4" width="25.3" height="164.6" fill="#f59e0b"><title>Greedy, auto-approve: 192</title></rect>
+<rect x="401.7" y="178.0" width="25.3" height="162.0" fill="#6366f1"><title>v2 pipeline, approve rank 1: 189</title></rect>
+<rect x="429.0" y="175.4" width="25.3" height="164.6" fill="#10b981"><title>v2 pipeline + reminders: 192</title></rect>
+<line x1="343.0" x2="458.3" y1="237.1" y2="237.1" stroke="#dc2626" stroke-width="2" stroke-dasharray="5 3"/>
+<text x="401.7" y="358" text-anchor="middle">EV Handling</text>
+<rect x="483.7" y="232.0" width="25.3" height="108.0" fill="#9ca3af"><title>No replanning: 126</title></rect>
+<rect x="511.0" y="206.3" width="25.3" height="133.7" fill="#f59e0b"><title>Greedy, auto-approve: 156</title></rect>
+<rect x="538.3" y="198.6" width="25.3" height="141.4" fill="#6366f1"><title>v2 pipeline, approve rank 1: 165</title></rect>
+<rect x="565.7" y="198.6" width="25.3" height="141.4" fill="#10b981"><title>v2 pipeline + reminders: 165</title></rect>
+<line x1="479.7" x2="595.0" y1="117.1" y2="117.1" stroke="#dc2626" stroke-width="2" stroke-dasharray="5 3"/>
+<text x="538.3" y="358" text-anchor="middle">First Aid</text>
+<rect x="620.3" y="249.1" width="25.3" height="90.9" fill="#9ca3af"><title>No replanning: 106</title></rect>
+<rect x="647.7" y="221.7" width="25.3" height="118.3" fill="#f59e0b"><title>Greedy, auto-approve: 138</title></rect>
+<rect x="675.0" y="211.4" width="25.3" height="128.6" fill="#6366f1"><title>v2 pipeline, approve rank 1: 150</title></rect>
+<rect x="702.3" y="206.3" width="25.3" height="133.7" fill="#10b981"><title>v2 pipeline + reminders: 156</title></rect>
+<line x1="616.3" x2="731.7" y1="220.0" y2="220.0" stroke="#dc2626" stroke-width="2" stroke-dasharray="5 3"/>
+<text x="675.0" y="358" text-anchor="middle">Fuel Efficiency</text>
+<rect x="757.0" y="254.3" width="25.3" height="85.7" fill="#9ca3af"><title>No replanning: 100</title></rect>
+<rect x="784.3" y="253.4" width="25.3" height="86.6" fill="#f59e0b"><title>Greedy, auto-approve: 101</title></rect>
+<rect x="811.7" y="254.3" width="25.3" height="85.7" fill="#6366f1"><title>v2 pipeline, approve rank 1: 100</title></rect>
+<rect x="839.0" y="254.3" width="25.3" height="85.7" fill="#10b981"><title>v2 pipeline + reminders: 100</title></rect>
+<line x1="753.0" x2="868.3" y1="256.0" y2="256.0" stroke="#dc2626" stroke-width="2" stroke-dasharray="5 3"/>
+<text x="811.7" y="358" text-anchor="middle">Hazmat Awareness</text>
+<rect x="60" y="390" width="12" height="12" fill="#9ca3af"/><text x="76" y="400">a) No replanning</text>
+<rect x="260" y="390" width="12" height="12" fill="#f59e0b"/><text x="276" y="400">b) Greedy, auto-approve</text>
+<rect x="460" y="390" width="12" height="12" fill="#6366f1"/><text x="476" y="400">c) v2 pipeline, approve rank 1</text>
+<rect x="660" y="390" width="12" height="12" fill="#10b981"/><text x="676" y="400">d) v2 pipeline + reminders</text>
+<line x1="860" x2="880" y1="396" y2="396" stroke="#dc2626" stroke-width="2" stroke-dasharray="5 3"/><text x="886" y="400">target</text></svg>

@@ -183,8 +183,8 @@ function DriverDrawer({ id, onClose, onEdit }: { id: number | null; onClose: () 
         <>
           <Facts
             items={[
-              ['Employee code', <span className="font-mono">{d.employee_code}</span>],
-              ['Status', <ActiveBadge active={d.is_active} />],
+              ['Employee code', <span key="code" className="font-mono">{d.employee_code}</span>],
+              ['Status', <ActiveBadge key="status" active={d.is_active} />],
               ['Depot', d.depot_name],
               ['Shift', SHIFT_LABELS[d.shift]],
               ['Hired', `${formatDate(d.hire_date)} ${d.hire_date.slice(0, 4)}`],
@@ -194,7 +194,7 @@ function DriverDrawer({ id, onClose, onEdit }: { id: number | null; onClose: () 
           {d.note && (
             <Section title="Supervisor note">
               <p className="rounded-lg bg-gray-50 px-3 py-2 text-sm text-gray-700">{d.note}</p>
-              <p className="mt-1 text-xs text-gray-400">Sample note written by AI for a driver with this shift, depot and length of service.</p>
+              <p className="mt-1 text-xs text-gray-500">Sample note written by AI for a driver with this shift, depot and length of service.</p>
             </Section>
           )}
           <Section title={`Upcoming bookings (${d.upcoming.length})`}>

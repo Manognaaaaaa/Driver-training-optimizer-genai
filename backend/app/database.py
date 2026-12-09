@@ -15,7 +15,12 @@ class Base(DeclarativeBase):
 
 
 def resolve_database_url(url: str) -> str:
-    """Make a relative SQLite path relative to backend/, not to the working directory."""
+    """Make a relative SQLite path relative to backend/, not to the working directory. Postgres URLs as
+    hosts hand them out (postgres:// or postgresql://) are pointed at the psycopg 3 driver."""
+    if url.startswith("postgres://"):
+        url = "postgresql://" + url[len("postgres://"):]
+    if url.startswith("postgresql://"):
+        url = "postgresql+psycopg://" + url[len("postgresql://"):]
     parsed = make_url(url)
     if parsed.get_backend_name() != "sqlite" or parsed.database in (None, "", ":memory:"):
         return url
@@ -38,8 +43,10 @@ def enable_sqlite_foreign_keys(engine: Engine) -> None:
 
 def make_engine(url: str) -> Engine:
     url = resolve_database_url(url)
-    connect_args = {"check_same_thread": False} if url.startswith("sqlite") else {}
-    eng = create_engine(url, connect_args=connect_args)
+    if url.startswith("sqlite"):
+        eng = create_engine(url, connect_args={"check_same_thread": False})
+    else:   # Postgres (Neon closes idle connections, so check each one before use)
+        eng = create_engine(url, pool_pre_ping=True, pool_recycle=300, pool_size=5, max_overflow=5)
     enable_sqlite_foreign_keys(eng)
     return eng
 
