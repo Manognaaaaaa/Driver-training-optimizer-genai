@@ -1,5 +1,6 @@
 import { Link, useParams } from 'react-router-dom'
 import { PageHeader } from '../components/PageHeader'
+import { DecisionPanel } from '../components/inbox/DecisionPanel'
 import { PlannerPanel } from '../components/planner/PlannerPanel'
 import { AlertFacts } from '../components/tracking/AlertFacts'
 import { Card, CardBody, ErrorState, LoadingState } from '../components/ui'
@@ -19,6 +20,7 @@ export default function AlertDetailPage() {
         title={`${a.course_name} alert`}
         actions={<Link to={`/courses/${a.course_id}`} className="text-sm text-indigo-600 hover:underline">Open the course</Link>}
       />
+      <DecisionPanel alert={a} />
       <Card><CardBody><AlertFacts a={a} /></CardBody></Card>
       <PlannerPanel alert={a} />
     </div>

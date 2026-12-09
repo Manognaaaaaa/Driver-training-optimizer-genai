@@ -1,9 +1,10 @@
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { PageHeader } from '../components/PageHeader'
 import { AlertFacts } from '../components/tracking/AlertFacts'
 import { AlertStatusBadge, RiskBadge, ShortfallLabel } from '../components/tracking/Badges'
 import { Badge, Card, CardBody, Drawer, ErrorState, LoadingState, Pagination, Select, Table, TBody, TD, TH, THead, TR } from '../components/ui'
 import { formatDate } from '../lib/format'
+import { ageText } from '../lib/inbox'
 import { ALERT_STATUS_LABELS, RISK_LABELS } from '../lib/risk'
 import { useAlert, useAlerts, type Alert } from '../lib/tracking'
 
@@ -11,6 +12,7 @@ const PAGE_SIZE = 20
 
 export default function AlertsPage() {
   const [params, setParams] = useSearchParams()
+  const navigate = useNavigate()
   const status = params.get('status') ?? 'active'
   const risk = params.get('risk') ?? ''
   const offset = Number(params.get('offset') ?? 0)
@@ -38,7 +40,7 @@ export default function AlertsPage() {
     <div className="space-y-4">
       <PageHeader
         title="Alerts"
-        description="A course gets an alert when its forecast says it may miss the target. Alerts update every simulated week and close themselves after two weeks back on track."
+        description="A course gets an alert when its forecast says it may miss the target. Alerts with plans waiting for a decision come first. Alerts update every simulated week and close themselves after two weeks back on track."
       />
       <div className="flex flex-wrap gap-2">
         <Select className="w-48" aria-label="Status" value={status} onChange={(e) => set({ status: e.target.value, offset: null })}>
@@ -60,11 +62,12 @@ export default function AlertsPage() {
           <CardBody className="p-0">
             <Table>
               <THead>
-                <tr><TH>Course</TH><TH>Risk</TH><TH>Main problem</TH><TH>Forecast</TH><TH>Status</TH><TH>Opened</TH><TH>Updated</TH></tr>
+                <tr><TH>Course</TH><TH>Risk</TH><TH>Main problem</TH><TH>Forecast</TH><TH>Status</TH><TH>Age</TH><TH>Updated</TH><TH><span className="sr-only">Quick view</span></TH></tr>
               </THead>
               <TBody>
                 {data.items.map((a) => (
-                  <TR key={a.id} className="cursor-pointer" onClick={() => set({ id: String(a.id) })}>
+                  <TR key={a.id} className={a.status === 'plans_ready' ? 'cursor-pointer bg-indigo-50/60' : 'cursor-pointer'}
+                    onClick={() => navigate(`/alerts/${a.id}`)}>
                     <TD className="font-medium">{a.course_name}</TD>
                     <TD><RiskBadge level={a.risk_level} /></TD>
                     <TD><ShortfallLabel type={a.shortfall_type} /></TD>
@@ -73,10 +76,17 @@ export default function AlertsPage() {
                       <div className="flex items-center gap-1">
                         <AlertStatusBadge status={a.status} />
                         {a.stale && <Badge tone="warning">Numbers changed</Badge>}
+                        {a.status === 'plans_ready' && a.has_message && <Badge tone="success">Needs a decision</Badge>}
                       </div>
                     </TD>
-                    <TD className="whitespace-nowrap">{formatDate(a.opened_at)}</TD>
+                    <TD className="whitespace-nowrap" title={`Opened ${formatDate(a.opened_at)}`}>{ageText(a.age_days)}</TD>
                     <TD className="whitespace-nowrap">{formatDate(a.updated_at)}</TD>
+                    <TD>
+                      <button type="button" className="text-sm text-indigo-600 hover:underline"
+                        onClick={(e) => { e.stopPropagation(); set({ id: String(a.id) }) }}>
+                        Quick view
+                      </button>
+                    </TD>
                   </TR>
                 ))}
               </TBody>
@@ -113,7 +123,9 @@ function AlertBody({ a }: { a: Alert }) {
     <div className="space-y-6">
       <AlertFacts a={a} />
       <div className="flex flex-wrap gap-4 text-sm">
-        <Link to={`/alerts/${a.id}`} className="font-medium text-indigo-600 hover:underline">Open planning</Link>
+        <Link to={`/alerts/${a.id}`} className="font-medium text-indigo-600 hover:underline">
+          {a.status === 'plans_ready' ? 'Review the plans' : 'Open planning'}
+        </Link>
         <Link to={`/courses/${a.course_id}`} className="text-indigo-600 hover:underline">Open the course</Link>
       </div>
     </div>

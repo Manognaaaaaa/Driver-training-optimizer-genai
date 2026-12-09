@@ -250,12 +250,18 @@ def template_message(sheet: dict[str, Any]) -> ExplainerReply:
     """A deterministic message from the same facts. Always grounded."""
     n = len(sheet["plans"])
     best = max((p["p_hit_after_pct"] for p in sheet["plans"]), default=sheet["p_hit_before_pct"])
+    most = max((p["expected_gain"] for p in sheet["plans"]), default=0)
+    plans_word = "One plan" if n == 1 else f"{n} plans"
+    if best > sheet["p_hit_before_pct"]:
+        offer = f"{plans_word} can raise the chance to as much as {best}%."
+    else:
+        offer = (f"{plans_word} add up to about {most} more completions, but the target stays out of reach "
+                 f"this year.")
     title = _cut(f"{sheet['course']} may miss its target of {sheet['target']}", 80)
     summary = _cut(
         f"{sheet['course']} has {sheet['attended']} of {sheet['target']} completions and is forecast to reach about "
         f"{sheet['forecast']}, a {sheet['p_hit_before_pct']}% chance of hitting the target. "
-        f"The main problem is {sheet['shortfall']}. "
-        f"{'One plan' if n == 1 else f'{n} plans'} can raise the chance to as much as {best}%.", 300)
+        f"The main problem is {sheet['shortfall']}. {offer}", 300)
     plans = []
     for p in sheet["plans"]:
         new = len(p["new_sessions"])
@@ -263,10 +269,13 @@ def template_message(sheet: dict[str, Any]) -> ExplainerReply:
         if p["moves"]:
             what.append(f"move {p['moves']} bookings")
         if new:
-            what.insert(0, f"add {new} new session{'s' if new != 1 else ''}")
-        headline = _cut(f"{p['tag']}: " + (", ".join(what) or "small changes"), 90)
-        tradeoff = _cut(f"About {p['expected_gain']} more completions, {p['p_hit_after_pct']}% chance, "
-                        f"{p['changes']} changes, fairness gap {p['fairness_gap']}.", 140)
+            first = p["new_sessions"][0]
+            what.insert(0, f"add {new} new session{'s' if new != 1 else ''} (first {first['when']}, "
+                           f"{first['trainer']})")
+        text = ", ".join(what) or "small changes"
+        headline = _cut(text[0].upper() + text[1:], 90)
+        tradeoff = _cut(f"About {p['expected_gain']} more completions and a {p['p_hit_after_pct']}% chance, for "
+                        f"{p['changes']} booking changes. Fairness gap {p['fairness_gap']}.", 140)
         plans.append({"plan_rank": p["plan_rank"], "headline": headline, "tradeoff": tradeoff})
     return ExplainerReply(title=title, summary=summary,
                           bullets=[_cut(b, 160) for b in sheet["reasons"][:4]], plans=plans)

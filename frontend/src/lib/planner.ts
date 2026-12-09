@@ -47,6 +47,8 @@ export interface PlanAction {
   driver?: { employee_code: string; name: string; shift: string }
   from?: string
   to?: string
+  course?: string
+  text?: string
 }
 
 export interface RunPlan {
@@ -103,7 +105,9 @@ export interface PlannerRun {
   llm_calls: number
   progress: { stage?: string; round?: number; solved?: number; total?: number }
   trace: TraceRound[]
-  outcome: { status: string; reason?: string; valid_plans?: number } | null
+  outcome: { status: string; reason?: string; valid_plans?: number; ranked?: number } | null
+  ranking?: { candidates: number; non_dominated: number; dropped_zero_gain: number; dropped_duplicates: number } | null
+  explainer?: { source: 'llm' | 'template'; attempts: number; tokens: number; error?: string | null } | null
   rounds: { round: number; specs: RunSpec[] }[]
   greedy: RunPlan | null
 }
@@ -152,6 +156,8 @@ export const STAGE_LABELS: Record<string, string> = {
   asking: 'Asking the AI for strategies',
   solving: 'Building and checking plans',
   refining: 'Asking the AI to improve the strategies',
+  ranking: 'Picking the best plans',
+  explaining: 'Writing the summary',
   done: 'Finished',
 }
 

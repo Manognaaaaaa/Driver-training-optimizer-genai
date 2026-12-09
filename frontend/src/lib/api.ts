@@ -6,12 +6,15 @@ export const API_URL: string = (import.meta.env.VITE_API_URL as string | undefin
 export class ApiError extends Error {
   readonly status: number
   readonly code: string
+  /** The whole error body, for fields beyond detail and code (for example a refused plan's violations). */
+  readonly data: Record<string, unknown>
 
-  constructor(status: number, detail: string, code: string) {
+  constructor(status: number, detail: string, code: string, data: Record<string, unknown> = {}) {
     super(detail)
     this.name = 'ApiError'
     this.status = status
     this.code = code
+    this.data = data
   }
 }
 
@@ -35,7 +38,7 @@ async function request<T>(method: string, path: string, body?: unknown, signal?:
     const err = (data ?? {}) as { detail?: unknown; code?: unknown }
     const detail = typeof err.detail === 'string' ? err.detail : `Request failed (${resp.status}).`
     const code = typeof err.code === 'string' ? err.code : 'http_error'
-    throw new ApiError(resp.status, detail, code)
+    throw new ApiError(resp.status, detail, code, (data ?? {}) as Record<string, unknown>)
   }
   return data as T
 }

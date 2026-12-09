@@ -20,8 +20,8 @@ export function PlannerPanel({ alert }: { alert: Alert }) {
   return (
     <Card>
       <CardHeader
-        title="Plans"
-        description="The AI suggests five different strategies, an exact solver turns each into a schedule change, and every change is checked against the booking rules. The AI then sees the results and improves its strategies once."
+        title="Plan generation"
+        description="The AI suggests five different strategies, an exact solver turns each into a schedule change, and every change is checked against the booking rules. The AI then sees the results and improves its strategies once. The best 3 plans are shown above."
         actions={
           <Button disabled={!canStart} onClick={() => start.mutate(undefined, { onSuccess: (r) => setStarted(r.id) })}>
             {busy ? 'Generating...' : runId ? 'Generate again' : 'Generate plans'}
@@ -64,7 +64,15 @@ function RunView({ run }: { run: PlannerRun }) {
   const fallback = run.trace.some((t) => t.fallback)
   const providers = [...new Set(run.trace.map((t) => t.provider).filter(Boolean))].join(', ')
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
+      {run.outcome?.status === 'no_valid_plans' && (
+        <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">No valid plans. {run.outcome.reason}</p>
+      )}
+    <details className="group space-y-5">
+      <summary className="cursor-pointer select-none text-sm font-medium text-indigo-600 hover:underline">
+        How these were made
+      </summary>
+      <div className="mt-4 space-y-5">
       <div className="flex flex-wrap items-center gap-2 text-sm text-gray-600">
         <Badge tone={run.n_plans_valid > 0 ? 'success' : 'warning'}>{run.n_plans_valid} valid plan{run.n_plans_valid === 1 ? '' : 's'}</Badge>
         <span>{run.llm_calls} AI call{run.llm_calls === 1 ? '' : 's'}</span>
@@ -72,9 +80,19 @@ function RunView({ run }: { run: PlannerRun }) {
         {run.duration_ms !== null && <span>{formatMs(run.duration_ms)}</span>}
         {providers && <span>by {providers}</span>}
         {fallback && <Badge tone="warning">AI unavailable: built-in strategies used</Badge>}
+        {run.explainer && (
+          <span>
+            Summary: {run.explainer.source === 'llm' ? `AI, ${formatNumber(run.explainer.tokens)} tokens` : 'template'}
+            {run.explainer.attempts > 1 ? ` (${run.explainer.attempts} tries)` : ''}
+          </span>
+        )}
       </div>
-      {run.outcome?.status === 'no_valid_plans' && (
-        <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">No valid plans. {run.outcome.reason}</p>
+      {run.ranking && (
+        <p className="text-sm text-gray-600">
+          {run.ranking.candidates} valid plan{run.ranking.candidates === 1 ? '' : 's'} compared; {run.ranking.non_dominated} could
+          not be beaten on every measure at once{run.ranking.dropped_duplicates ? `, ${run.ranking.dropped_duplicates} exact copies dropped` : ''}
+          {run.ranking.dropped_zero_gain ? `, ${run.ranking.dropped_zero_gain} that added nothing dropped` : ''}.
+        </p>
       )}
       {run.trace.find((t) => t.round === 2 && t.error) && (
         <p className="text-sm text-gray-500">The AI could not improve the strategies this time, so the first round stands.</p>
@@ -96,6 +114,8 @@ function RunView({ run }: { run: PlannerRun }) {
           <PlanSummary plan={run.greedy} />
         </section>
       )}
+      </div>
+    </details>
     </div>
   )
 }

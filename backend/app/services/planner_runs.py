@@ -171,6 +171,7 @@ def run_view(db: Session, run_id: int, with_actions: bool = True) -> dict[str, A
         "llm_calls": details.get("llm_calls", sum(1 for r in details.get("rounds", []) if "prompt_version" in r)),
         "progress": details.get("progress", {}), "trace": details.get("rounds", []),
         "outcome": details.get("outcome"),
+        "ranking": details.get("ranking"), "explainer": details.get("explainer"),
         "rounds": [{"round": k, "specs": v} for k, v in sorted(rounds.items())],
         "greedy": plan_out(greedy),
     }
