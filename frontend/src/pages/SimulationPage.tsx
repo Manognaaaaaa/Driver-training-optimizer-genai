@@ -1,13 +1,15 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { PageHeader } from '../components/PageHeader'
 import {
   Button,
   Card,
   CardBody,
   CardHeader,
+  Badge,
   EmptyState,
   ErrorState,
   LoadingState,
+  Select,
   Table,
   TBody,
   TD,
@@ -17,7 +19,8 @@ import {
   cn,
 } from '../components/ui'
 import { ApiError } from '../lib/api'
-import { formatNumber, formatPercent, formatSimDate } from '../lib/format'
+import { ACTION_LABELS, AUTOPLAY_SPEEDS, outboxStatusText, useOutbox, useSyncNow } from '../lib/calendarSync'
+import { formatDateTime, formatNumber, formatPercent, formatSimDate } from '../lib/format'
 import { useAdvance, useReset, useSimProgress, useSimState, type AdvanceResult, type CourseProgress } from '../lib/sim'
 
 const STEPS = [
@@ -47,6 +50,7 @@ export default function SimulationPage() {
         <>
           <ClockCard now={state.data.now} dayOfYear={state.data.day_of_year} seed={state.data.seed} />
           <ProgressCard />
+          <CalendarSyncCard />
         </>
       )}
     </div>
@@ -72,8 +76,21 @@ function ClockCard({ now, dayOfYear, seed }: { now: string; dayOfYear: number; s
   const advance = useAdvance()
   const reset = useReset()
   const [confirming, setConfirming] = useState(false)
+  const [playRequested, setPlaying] = useState(false)
+  const [speed, setSpeed] = useState<number>(3)
   const busy = advance.isPending || reset.isPending
   const error = advance.error ?? reset.error
+  const yearOver = now.slice(5, 10) === '12-31'
+  const playing = playRequested && !yearOver
+
+  // Autoplay: one day every `speed` seconds. The next tick is only set once the last advance has finished,
+  // so ticks never pile up. A failed advance (for example while plans are being made) or the year's end
+  // stops it; leaving the page stops it too.
+  useEffect(() => {
+    if (!playing || busy) return
+    const t = window.setTimeout(() => advance.mutate(1, { onError: () => setPlaying(false) }), speed * 1000)
+    return () => window.clearTimeout(t)
+  }, [playing, busy, speed, now, advance])
 
   return (
     <Card>
@@ -89,13 +106,20 @@ function ClockCard({ now, dayOfYear, seed }: { now: string; dayOfYear: number; s
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <Button variant={playing ? 'danger' : 'primary'} onClick={() => setPlaying((p) => !p)}
+              disabled={!playing && (busy || yearOver)} aria-pressed={playing}>
+              {playing ? 'Pause' : 'Play'}
+            </Button>
+            <Select className="w-32" aria-label="Autoplay speed" value={speed} onChange={(e) => setSpeed(Number(e.target.value))}>
+              {AUTOPLAY_SPEEDS.map((n) => <option key={n} value={n}>1 day / {n} s</option>)}
+            </Select>
             {STEPS.map((s) => (
-              <Button key={s.days} onClick={() => advance.mutate(s.days)} disabled={busy}>
+              <Button key={s.days} variant="secondary" onClick={() => advance.mutate(s.days)} disabled={busy || playing}>
                 {s.label}
               </Button>
             ))}
             {!confirming && (
-              <Button variant="secondary" onClick={() => setConfirming(true)} disabled={busy}>
+              <Button variant="secondary" onClick={() => setConfirming(true)} disabled={busy || playing}>
                 Reset
               </Button>
             )}
@@ -123,7 +147,12 @@ function ClockCard({ now, dayOfYear, seed }: { now: string; dayOfYear: number; s
           </div>
         )}
 
-        {busy && <p className="text-sm text-gray-500" role="status">Simulating...</p>}
+        {playing && (
+          <p className="text-sm text-indigo-700" role="status">
+            Playing: one day every {speed} {speed === 1 ? 'second' : 'seconds'}. Other open pages update by themselves.
+          </p>
+        )}
+        {busy && !playing && <p className="text-sm text-gray-500" role="status">Simulating...</p>}
         {error && <ErrorState title="That did not work" message={error.message} />}
         {advance.data && !busy && <LastRun result={advance.data} />}
       </CardBody>
@@ -223,5 +252,68 @@ function ProgressRow({ p }: { p: CourseProgress }) {
         </div>
       </TD>
     </TR>
+  )
+}
+
+function CalendarSyncCard() {
+  const outbox = useOutbox()
+  const sync = useSyncNow()
+  const data = outbox.data
+  return (
+    <Card>
+      <CardHeader
+        title="Google Calendar"
+        description={
+          data?.mode === 'live'
+            ? 'Sessions added or changed by approved plans and manual edits are sent to the shared Google Calendar.'
+            : `Dry run: changes are logged here but not sent to Google${data?.reason ? ` (${data.reason})` : ''}.`
+        }
+        actions={
+          <Button size="sm" variant="secondary" onClick={() => sync.mutate()} disabled={sync.isPending}>
+            {sync.isPending ? 'Sending...' : 'Sync now'}
+          </Button>
+        }
+      />
+      <CardBody className="space-y-3">
+        {outbox.isPending ? (
+          <LoadingState message="Loading the calendar queue..." />
+        ) : outbox.isError ? (
+          <ErrorState title="Could not load the calendar queue" message={outbox.error.message} onRetry={() => outbox.refetch()} />
+        ) : (
+          <>
+            <div className="flex flex-wrap gap-2 text-sm">
+              <Badge tone={data!.mode === 'live' ? 'success' : 'neutral'}>{data!.mode === 'live' ? 'Live' : 'Dry run'}</Badge>
+              <Badge>{data!.counts.pending} waiting</Badge>
+              <Badge tone="success">{data!.counts.done} done</Badge>
+              {data!.counts.failed > 0 && <Badge tone="danger">{data!.counts.failed} failed</Badge>}
+            </div>
+            {data!.items.length === 0 ? (
+              <p className="text-sm text-gray-500">Nothing queued yet. Approving a plan or editing a session adds changes here.</p>
+            ) : (
+              <Table>
+                <THead>
+                  <tr><TH>Change</TH><TH>Session</TH><TH>Event</TH><TH>Status</TH></tr>
+                </THead>
+                <TBody>
+                  {data!.items.map((r) => (
+                    <TR key={r.id}>
+                      <TD className="whitespace-nowrap">{ACTION_LABELS[r.action]}</TD>
+                      <TD>
+                        <div>{r.course}</div>
+                        <div className="whitespace-nowrap text-xs text-gray-500">{formatDateTime(r.session_start)}</div>
+                      </TD>
+                      <TD className="text-xs text-gray-600">
+                        {r.event ? <><div className="font-medium text-gray-800">{r.event.summary}</div><div>{r.event.location}</div></> : '-'}
+                      </TD>
+                      <TD className={cn('text-sm', r.status === 'failed' ? 'text-red-700' : 'text-gray-700')}>{outboxStatusText(r)}</TD>
+                    </TR>
+                  ))}
+                </TBody>
+              </Table>
+            )}
+          </>
+        )}
+      </CardBody>
+    </Card>
   )
 }
