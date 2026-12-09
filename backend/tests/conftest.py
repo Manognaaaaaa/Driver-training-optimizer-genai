@@ -66,3 +66,35 @@ def client(engine: Engine) -> Iterator[TestClient]:
     application.dependency_overrides[get_engine] = lambda: engine
     with TestClient(application) as c:
         yield c
+
+
+@pytest.fixture
+def fake_router(engine: Engine):
+    """make(script, available=True) -> (FakeLLMClient, LLMRouter) on the test database. No network."""
+    from app.config import Settings
+    from app.llm.budget import TokenBudget
+    from app.llm.fake import FakeLLMClient
+    from app.llm.router import LLMRouter
+
+    def make(script, available: bool = True):
+        fake = FakeLLMClient(script=script, available=available)
+        router = LLMRouter([fake], sessionmaker(bind=engine, expire_on_commit=False),
+                           Settings(_env_file=None, LLM_CACHE_ENABLED=True, LLM_DEMO_MODE=False),
+                           budget=TokenBudget({}), sleep=lambda s: None)
+        return fake, router
+
+    return make
+
+
+@pytest.fixture
+def march(db: Session) -> Session:
+    """Seed 42 with the clock on Sun 1 Mar 2026 00:00: the day the labelled disruption messages use."""
+    from datetime import datetime
+
+    from app.simulator.clock import set_sim_now
+    from app.simulator.seed import seed_database
+
+    seed_database(db, 42)
+    set_sim_now(db, datetime(2026, 3, 1))
+    db.commit()
+    return db

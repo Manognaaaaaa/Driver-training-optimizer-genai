@@ -3,6 +3,7 @@
 Later phases add their schemas here (strategy specs, parsed disruptions, alert text, ...).
 """
 
+from datetime import date
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field, model_validator
@@ -114,3 +115,44 @@ class StrategiesReply(BaseModel):
 class RefineReply(BaseModel):
     keep: list[str] = Field(default_factory=list, max_length=10)
     replace: list[dict[str, Any]] = Field(default_factory=list, max_length=10)
+
+
+# ---- disruption parser (Phase 8, task "parser") ----------------------------------------------
+
+DISRUPTION_EVENT_TYPES = ("trainer_absent", "room_closed", "session_cancelled", "driver_absent", "other")
+TIMES_OF_DAY = ("morning", "afternoon", "evening", "all_day")
+
+
+class ParsedEvent(BaseModel):
+    event_type: Literal["trainer_absent", "room_closed", "session_cancelled", "driver_absent", "other"]
+    trainer_name: str | None = Field(default=None, max_length=80)
+    room_name: str | None = Field(default=None, max_length=80)
+    course_name: str | None = Field(default=None, max_length=80)
+    driver_name: str | None = Field(default=None, max_length=80)
+    start_date: date | None = None
+    end_date: date | None = None
+    time_of_day: Literal["morning", "afternoon", "evening", "all_day"] | None = None
+    confidence: float = Field(default=0.5, ge=0, le=1)
+    note: str | None = Field(default=None, max_length=200)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _blank_to_none(cls, data: Any) -> Any:
+        if isinstance(data, dict):
+            data = {k: (None if isinstance(v, str) and v.strip().lower() in ("", "null", "none") else v)
+                    for k, v in data.items()}
+        return data
+
+    @model_validator(mode="after")
+    def _dates_in_order(self) -> "ParsedEvent":
+        if self.start_date and not self.end_date:
+            self.end_date = self.start_date
+        if self.end_date and not self.start_date:
+            self.start_date = self.end_date
+        if self.start_date and self.end_date and self.end_date < self.start_date:
+            self.start_date, self.end_date = self.end_date, self.start_date
+        return self
+
+
+class ParsedDisruption(BaseModel):
+    events: list[ParsedEvent] = Field(min_length=1, max_length=3)

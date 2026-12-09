@@ -5,7 +5,9 @@ Each test makes its own trainer and room, so slots are free whatever the seed ca
 import pytest
 from sqlalchemy import select
 
-from app.models import AuditLog, Driver, Enrollment
+from datetime import date
+
+from app.models import AuditLog, Driver, Enrollment, ResourceBlock
 
 SUN = "2026-01-11"   # Sunday
 MON = "2026-01-12"   # Monday, same ISO week as Tue 13 Jan
@@ -94,6 +96,18 @@ def test_room_double_booking(api, setup):
     assert new_session(api, dd, setup["trainer"](name="A"), room, f"{SUN}T09:00:00").status_code == 201
     r = new_session(api, dd, setup["trainer"](name="B"), room, f"{SUN}T09:00:00")
     assert code(r) == "room_busy"
+
+
+def test_blocked_trainer_and_room(api, db, setup):
+    """A Phase 8 block: the trainer is away on the morning of Sun 11 Jan, the room is closed all day Mon 12 Jan."""
+    dd, t, room = setup["courses"]["DD"]["id"], setup["trainer"](), setup["room"]("R1")
+    db.add(ResourceBlock(kind="trainer", trainer_id=t, start_date=date(2026, 1, 11), end_date=date(2026, 1, 11),
+                         time_of_day="morning"))
+    db.add(ResourceBlock(kind="room", room_id=room, start_date=date(2026, 1, 12), end_date=date(2026, 1, 12)))
+    db.commit()
+    assert code(new_session(api, dd, t, room, f"{SUN}T09:00:00")) == "trainer_away"
+    assert new_session(api, dd, t, room, f"{SUN}T14:00:00").status_code == 201
+    assert code(new_session(api, dd, t, room, f"{MON}T18:00:00")) == "room_closed"
 
 
 def test_room_too_small(api, setup):

@@ -83,6 +83,7 @@ The examples use the hand-built test world in `tests/test_constraints.py`. In th
 | `TRAINER_INACTIVE` | The trainer is not active. | An inactive trainer. |
 | `TRAINER_NOT_QUALIFIED` | The course is not in the trainer's `trainer_courses`. | A trainer qualified only for Defensive Driving, on Fuel Efficiency. |
 | `TRAINER_DOUBLE_BOOKED` | The trainer already has a scheduled session, real or new in this plan, that overlaps. | A new session at the same time as one the trainer teaches. |
+| `TRAINER_UNAVAILABLE` | A `resource_blocks` row (Phase 8 disruptions) says the trainer is away on that date, for the whole day or for that part of the day (morning before 12:00, afternoon before 17:00, evening after). | Trainer One is away on the morning of Wed 11 Mar. |
 | `TRAINER_WEEKLY_LOAD` | The trainer already has `max_sessions_per_week` sessions that are not cancelled in that ISO week (Monday to Sunday). This is the same count `sessions.validate_session` uses. | A trainer with a limit of 2 who already has 2 that week. |
 
 ### Room (for `add_session`)
@@ -90,6 +91,7 @@ The examples use the hand-built test world in `tests/test_constraints.py`. In th
 | Code | Rule | Example |
 |---|---|---|
 | `ROOM_DOUBLE_BOOKED` | The room already has a scheduled session, real or new, that overlaps. | Big Room is in use on Tue 10 Mar, 14:00. |
+| `ROOM_CLOSED` | A `resource_blocks` row says the room is closed on that date (whole day or that part of the day). | Small Room is closed on Thu 12 Mar. |
 | `ROOM_CAPACITY` | The session capacity is bigger than the room's capacity. | Capacity 12 in an 8-seat room. |
 
 ### Schedule

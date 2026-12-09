@@ -28,8 +28,8 @@ from typing import Any
 from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Session
 
-from app.models import (Course, Depot, Driver, DriverAbsence, Enrollment, Room, Trainer, TrainerCourse,
-                        TrainingSession)
+from app.models import (Course, Depot, Driver, DriverAbsence, Enrollment, ResourceBlock, Room, Trainer,
+                        TrainerCourse, TrainingSession)
 from app.schemas.plan import (AddSession, CheckResult, EnrollDriver, MoveDriver, Plan, Violation, parse_plan,
                               violation)
 from app.simulator import rules
@@ -90,12 +90,36 @@ class DriverInfo:
 
 
 @dataclass
+class Block:
+    """A trainer away or a room closed (Phase 8). time_of_day None means the whole day."""
+    start_date: date
+    end_date: date
+    time_of_day: str | None
+    reason: str = ""
+
+    def covers(self, start: datetime) -> bool:
+        return (self.start_date <= start.date() <= self.end_date
+                and (self.time_of_day is None or self.time_of_day == rules.time_of_day(start.hour)))
+
+
+def blocked(blocks: Iterable[Block], start: datetime) -> Block | None:
+    return next((b for b in blocks if b.covers(start)), None)
+
+
+def _span(b: Block) -> str:
+    first, last = f"{b.start_date:%a} {b.start_date.day} {b.start_date:%b}", f"{b.end_date:%a} {b.end_date.day} {b.end_date:%b}"
+    days = first if b.start_date == b.end_date else f"{first} to {last}"
+    return f"{days} ({b.time_of_day})" if b.time_of_day else days
+
+
+@dataclass
 class TrainerInfo:
     id: int
     name: str
     is_active: bool
     course_ids: set[int]
     max_per_week: int
+    blocks: list[Block] = field(default_factory=list)
 
 
 @dataclass
@@ -103,6 +127,7 @@ class RoomInfo:
     id: int
     name: str
     capacity: int
+    blocks: list[Block] = field(default_factory=list)
 
 
 @dataclass
@@ -203,6 +228,14 @@ def load_context(db: Session, now: datetime, driver_ids: Iterable[int] = (), ses
             trainers[tc.trainer_id].course_ids.add(tc.course_id)
     rooms = ({r.id: RoomInfo(r.id, r.name, r.capacity) for r in db.scalars(select(Room).where(Room.id.in_(room_ids)))}
              if room_ids else {})
+    if trainers or rooms:
+        for b in db.scalars(select(ResourceBlock).where(or_(ResourceBlock.trainer_id.in_(trainers),
+                                                            ResourceBlock.room_id.in_(rooms)))):
+            info = Block(b.start_date, b.end_date, b.time_of_day, b.reason)
+            if b.kind == "trainer" and b.trainer_id in trainers:
+                trainers[b.trainer_id].blocks.append(info)
+            elif b.kind == "room" and b.room_id in rooms:
+                rooms[b.room_id].blocks.append(info)
     return Snapshot(now=now, courses=courses, sessions=sessions, drivers=drivers, trainers=trainers, rooms=rooms,
                     seats=dict(seats))
 
@@ -438,6 +471,13 @@ def rule_trainer_qualified(snap: Snapshot, c: TrainerCtx) -> list[Violation]:
                                         f"{course.name if course else 'this course'}.", c)
 
 
+def rule_trainer_unavailable(snap: Snapshot, c: TrainerCtx) -> list[Violation]:
+    b = blocked(c.trainer.blocks, c.slot.start)
+    if b is None:
+        return []
+    return _tv("TRAINER_UNAVAILABLE", f"{c.trainer.name} is away {_span(b)}.", c)
+
+
 def _owned(snap: Snapshot, attr: str, owner_id: int, exclude: SessionRef | None) -> list[SessionInfo]:
     return [s for s in snap.sessions.values()
             if getattr(s, attr) == owner_id and s.status != "cancelled" and s.ref != exclude]
@@ -467,6 +507,13 @@ def rule_room_double_booked(snap: Snapshot, c: RoomCtx) -> list[Violation]:
     return []
 
 
+def rule_room_closed(snap: Snapshot, c: RoomCtx) -> list[Violation]:
+    b = blocked(c.room.blocks, c.slot.start)
+    if b is None:
+        return []
+    return [violation("ROOM_CLOSED", f"{c.room.name} is closed {_span(b)}.", c.slot.index, "room", c.room.id)]
+
+
 def rule_room_capacity(snap: Snapshot, c: RoomCtx) -> list[Violation]:
     if c.capacity <= c.room.capacity:
         return []
@@ -475,9 +522,9 @@ def rule_room_capacity(snap: Snapshot, c: RoomCtx) -> list[Violation]:
 
 
 SLOT_RULES: tuple[Rule, ...] = (rule_off_grid, rule_duration, rule_slot_timing)
-TRAINER_RULES: tuple[Rule, ...] = (rule_trainer_inactive, rule_trainer_qualified, rule_trainer_double_booked,
-                                   rule_trainer_weekly_load)
-ROOM_RULES: tuple[Rule, ...] = (rule_room_double_booked, rule_room_capacity)
+TRAINER_RULES: tuple[Rule, ...] = (rule_trainer_inactive, rule_trainer_qualified, rule_trainer_unavailable,
+                                   rule_trainer_double_booked, rule_trainer_weekly_load)
+ROOM_RULES: tuple[Rule, ...] = (rule_room_closed, rule_room_double_booked, rule_room_capacity)
 
 
 def _run(rule_list: Iterable[Rule], snap: Snapshot, ctx: Any) -> list[Violation]:

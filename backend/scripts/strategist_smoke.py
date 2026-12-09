@@ -23,34 +23,17 @@ from sqlalchemy.orm import sessionmaker
 
 from app.config import BACKEND_DIR, get_settings
 from app.database import Base, ensure_columns, make_engine
-from app.llm.base import LLMRequest, LLMResult
-from app.llm.budget import estimate_request_tokens
 from app.llm.providers import build_providers
 from app.llm.router import LLMRouter
 from app.llm.schemas import StrategySpec
 from app.llm.strategist import run_planner, weight_distance
 from app.models import Alert, Course
 from app.services.planner_runs import STARTABLE, fail_stale_runs, run_view, start_run
+from scripts._live import waiting_call
 
 SOURCE = BACKEND_DIR / "training.db"
 SMOKE = BACKEND_DIR / "smoke.db"
 REPORT_PATH = BACKEND_DIR.parent / "docs" / "strategist_report.md"
-MAX_WAIT = 60.0
-
-
-def waiting_call(router: LLMRouter, wait: bool):
-    """router.call, but first wait until Groq's rolling minute has room for this request."""
-    def call(request: LLMRequest) -> LLMResult:
-        if wait:
-            groq = next((p for p in router.configured_providers() if p.name == "groq"), None)
-            if groq is not None:
-                model = groq.model_for(request.task)
-                need = estimate_request_tokens(request.message_dicts(), request.max_tokens)
-                start = time.monotonic()
-                while router.budget.before_call("groq", model, need) == "skip" and time.monotonic() - start < MAX_WAIT:
-                    time.sleep(2)
-        return router.call(request)
-    return call
 
 
 def diversity(specs: list[dict[str, Any]]) -> dict[str, Any]:

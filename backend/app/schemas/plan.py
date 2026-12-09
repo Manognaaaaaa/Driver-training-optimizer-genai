@@ -52,9 +52,11 @@ CODE_CATEGORY: dict[str, str] = {
     "TRAINER_NOT_QUALIFIED": "trainer",
     "TRAINER_DOUBLE_BOOKED": "trainer",
     "TRAINER_WEEKLY_LOAD": "trainer",
+    "TRAINER_UNAVAILABLE": "trainer",
     # room
     "ROOM_DOUBLE_BOOKED": "room",
     "ROOM_CAPACITY": "room",
+    "ROOM_CLOSED": "room",
     # schedule
     "SESSION_NOT_SCHEDULED": "schedule",
     "SESSION_IN_PAST": "schedule",

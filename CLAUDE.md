@@ -168,7 +168,7 @@ npm run dev                          # http://localhost:5173
 | 5 | Constraint checker | Done |
 | 6 | Solver | Done |
 | 7 | Strategist agent | Done |
-| 8 | Disruption parser | Not started |
+| 8 | Disruption parser | Done |
 | 9 | Ranking + explainer + alerts inbox | Not started |
 | 10 | Driver reminders | Not started |
 | 11 | Calendar sync + live updates | Not started |

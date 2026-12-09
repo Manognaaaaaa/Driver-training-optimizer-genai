@@ -1,4 +1,4 @@
-"""Import every model so Base.metadata knows all 22 tables."""
+"""Import every model so Base.metadata knows all 23 tables."""
 
 from app.models.audit import AuditLog
 from app.models.llm import LLMCache, LLMCall
@@ -13,13 +13,13 @@ from app.models.planning import (
     Reminder,
     StrategySpec,
 )
-from app.models.scheduling import DriverAbsence, Enrollment, SimState, TrainingSession
+from app.models.scheduling import DriverAbsence, Enrollment, ResourceBlock, SimState, TrainingSession
 
 __all__ = [
     "Alert", "AuditLog", "CalendarOutbox", "Course", "Depot", "DisruptionEvent", "Driver",
     "DriverAbsence", "Enrollment", "ForecastSnapshot", "LLMCache", "LLMCall", "Plan",
-    "PlannerRun", "Reminder", "Room", "SimState", "StrategySpec", "Trainer", "TrainerCourse",
+    "PlannerRun", "Reminder", "ResourceBlock", "Room", "SimState", "StrategySpec", "Trainer", "TrainerCourse",
     "TrainingSession", "TrainingTarget",
 ]
 
-EXPECTED_TABLE_COUNT = 22
+EXPECTED_TABLE_COUNT = 23

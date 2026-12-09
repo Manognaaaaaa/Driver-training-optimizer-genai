@@ -7,8 +7,8 @@ def test_health_ok(client):
     assert resp.json() == {"status": "ok", "database": "ok", "tables": EXPECTED_TABLE_COUNT}
 
 
-def test_health_reports_22_tables(client):
-    assert client.get("/api/health").json()["tables"] == 22
+def test_health_reports_23_tables(client):
+    assert client.get("/api/health").json()["tables"] == 23
 
 
 def test_cors_allows_vite_dev_server(client):

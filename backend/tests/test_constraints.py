@@ -14,8 +14,8 @@ import pytest
 from sqlalchemy import func, select
 
 from app.database import Base
-from app.models import (Course, Depot, Driver, DriverAbsence, Enrollment, Room, Trainer, TrainerCourse,
-                        TrainingSession)
+from app.models import (Course, Depot, Driver, DriverAbsence, Enrollment, ResourceBlock, Room, Trainer,
+                        TrainerCourse, TrainingSession)
 from app.schemas.plan import ALL_CODES
 from app.services import constraints as cc
 
@@ -88,6 +88,11 @@ def w(db):
     enroll("night", "fe")
     db.add(DriverAbsence(driver_id=drivers["absent"].id, start_date=date(2026, 3, 8), end_date=date(2026, 3, 10),
                          reason="Unwell"))
+    # Trainer One is away on the morning of Wed 11 Mar; Small Room is closed all of Thu 12 Mar.
+    db.add(ResourceBlock(kind="trainer", trainer_id=t1.id, start_date=date(2026, 3, 11), end_date=date(2026, 3, 11),
+                         time_of_day="morning", reason="Sick"))
+    db.add(ResourceBlock(kind="room", room_id=small.id, start_date=date(2026, 3, 12), end_date=date(2026, 3, 12),
+                         reason="Air conditioning repair"))
     db.commit()
     return SimpleNamespace(dd=dd.id, fe=fe.id, t1=t1.id, t2=t2.id, t3=t3.id, big=big.id, small=small.id,
                            **{k: v.id for k, v in drivers.items()}, **{f"s_{k}": v.id for k, v in sessions.items()})
@@ -155,6 +160,10 @@ CASES = {
                                       plan(w.dd, add(w, dt(10, 9), dt(10, 13), trainer=w.t2))),
     "ROOM_DOUBLE_BOOKED": lambda w: (plan(w.dd, add(w, dt(10, 14), dt(10, 18), trainer=w.t2, room=w.big)),
                                      plan(w.dd, add(w, dt(10, 14), dt(10, 18), trainer=w.t2, room=w.small))),
+    "TRAINER_UNAVAILABLE": lambda w: (plan(w.dd, add(w, dt(11, 9), dt(11, 13))),
+                                      plan(w.dd, add(w, dt(11, 14), dt(11, 18)))),
+    "ROOM_CLOSED": lambda w: (plan(w.dd, add(w, dt(12, 9), dt(12, 13))),
+                              plan(w.dd, add(w, dt(12, 9), dt(12, 13), room=w.big))),
     "ROOM_CAPACITY": lambda w: (plan(w.dd, add(w, dt(10, 9), dt(10, 13), cap=12)),
                                 plan(w.dd, add(w, dt(10, 9), dt(10, 13), cap=8))),
     "NEW_SESSION_TOO_SMALL": lambda w: (plan(w.dd, *new_session_with(w, w.day, w.day2, w.day3)),
