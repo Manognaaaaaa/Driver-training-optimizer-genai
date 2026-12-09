@@ -12,7 +12,7 @@ const BAR: Record<MetricStatus, string> = {
 export default function ResponsibleAiPage() {
   const q = useRaiMetrics()
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <PageHeader
         title="Responsible AI"
         description="How well the AI parts of the planner behave: are the strategies valid, are the messages grounded in facts, does any personal data reach a prompt, who carries the burden of changes, and how reliable the AI services are."
@@ -73,7 +73,7 @@ function MetricCard({ m }: { m: Metric }) {
         {formatTarget(m)}{m.n !== null && ` · based on ${m.n}`}
       </div>
       {m.note && <div className="mt-1 text-xs text-gray-600">{m.note}</div>}
-      {m.link && <Link className="mt-1 inline-block text-xs text-indigo-600 hover:underline" to={m.link}>Details</Link>}
+      {m.link && <Link className="mt-1 inline-block text-xs text-indigo-700 hover:underline" to={m.link}>Details</Link>}
     </div>
   )
 }

@@ -29,7 +29,7 @@ export default function RemindersPage() {
   const list = useReminders({ limit: PAGE_SIZE, offset, group: group || undefined, outcome: outcome || undefined })
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <PageHeader
         title="Reminders"
         description="Every simulated Saturday, bookings in the coming week that look likely to be missed are split at random: half get a short personal reminder, half do not. Comparing the two groups shows whether the reminders help."

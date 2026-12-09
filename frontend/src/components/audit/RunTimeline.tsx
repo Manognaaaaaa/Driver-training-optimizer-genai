@@ -27,7 +27,7 @@ export function RunTimelineDrawer({ runId, onClose }: { runId: number | null; on
             <Badge>{q.data.llm_calls} AI calls</Badge>
             <Badge>{formatNumber(q.data.total_tokens)} tokens</Badge>
             {q.data.duration_ms !== null && <Badge>{formatMs(q.data.duration_ms)}</Badge>}
-            <Link className="text-indigo-600 hover:underline" to={`/alerts/${q.data.alert_id}`}>Open the alert</Link>
+            <Link className="text-indigo-700 hover:underline" to={`/alerts/${q.data.alert_id}`}>Open the alert</Link>
           </div>
           <ol className="relative space-y-4 border-l border-gray-200 pl-5">
             {q.data.steps.map((s, i) => (
@@ -40,7 +40,7 @@ export function RunTimelineDrawer({ runId, onClose }: { runId: number | null; on
                 <p className="text-sm text-gray-700">{s.summary}</p>
                 {Object.keys(s.details).length > 0 && (
                   <details className="mt-1">
-                    <summary className="cursor-pointer text-xs text-indigo-600">Details</summary>
+                    <summary className="cursor-pointer text-xs text-indigo-700">Details</summary>
                     <KeyValues lines={flattenDetails(s.details)} />
                   </details>
                 )}

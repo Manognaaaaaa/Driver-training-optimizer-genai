@@ -79,7 +79,7 @@ export default function CourseDetailPage() {
                   <span className="text-gray-600">Opened {formatDate(c.alert.opened_at)}, updated {formatDate(c.alert.updated_at)}</span>
                 </div>
                 {c.alert.stale && <p className="text-amber-700">The numbers have changed a lot since planning started.</p>}
-                <Link to={`/alerts?id=${c.alert.id}`} className="text-indigo-600 hover:underline">Open the alert</Link>
+                <Link to={`/alerts?id=${c.alert.id}`} className="text-indigo-700 hover:underline">Open the alert</Link>
               </div>
             ) : (
               <p className="text-gray-500">No open alert for this course.</p>

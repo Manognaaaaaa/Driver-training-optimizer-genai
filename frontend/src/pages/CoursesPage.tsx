@@ -16,7 +16,7 @@ export default function CoursesPage() {
     })
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <PageHeader
         title="Courses"
         description="Progress, forecast and risk for each course. Forecasts refresh every simulated week; recompute to update them now."

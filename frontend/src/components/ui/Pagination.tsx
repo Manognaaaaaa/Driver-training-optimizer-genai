@@ -47,7 +47,7 @@ export function SortHeader({ field, sort, onSort, children, className }: {
     <th
       scope="col"
       aria-sort={active ? (sort.order === 'asc' ? 'ascending' : 'descending') : 'none'}
-      className={cn('px-4 py-2 text-left text-xs font-semibold uppercase tracking-wide text-gray-500', className)}
+      className={cn('px-4 py-2 text-left text-xs font-semibold uppercase tracking-wide text-gray-600', className)}
     >
       <button type="button" className="inline-flex items-center gap-1 uppercase hover:text-gray-800" onClick={() => onSort(next)}>
         {children}

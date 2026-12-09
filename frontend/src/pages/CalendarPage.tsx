@@ -78,7 +78,7 @@ export default function CalendarPage() {
   const clearOnly = () => setSearch((p) => { p.delete('sessions'); return p })
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <PageHeader
         title="Calendar"
         description="Every training session, coloured by how full it is. Click a session to see its roster."

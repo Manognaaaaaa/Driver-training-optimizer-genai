@@ -75,7 +75,7 @@ function RunView({ run }: { run: PlannerRun }) {
         <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">No valid plans. {run.outcome.reason}</p>
       )}
     <details className="group space-y-5">
-      <summary className="cursor-pointer select-none text-sm font-medium text-indigo-600 hover:underline">
+      <summary className="cursor-pointer select-none text-sm font-medium text-indigo-700 hover:underline">
         How these were made
       </summary>
       <div className="mt-4 space-y-5">
@@ -86,7 +86,7 @@ function RunView({ run }: { run: PlannerRun }) {
         {run.duration_ms !== null && <span>{formatMs(run.duration_ms)}</span>}
         {providers && <span>by {providers}</span>}
         {fallback && <Badge tone="warning">AI unavailable: built-in strategies used</Badge>}
-        <Link className="text-indigo-600 hover:underline" to={`/audit-log?run=${run.id}`}>Step-by-step timeline</Link>
+        <Link className="text-indigo-700 hover:underline" to={`/audit-log?run=${run.id}`}>Step-by-step timeline</Link>
         {run.explainer && (
           <span>
             Summary: {run.explainer.source === 'llm' ? `AI, ${formatNumber(run.explainer.tokens)} tokens` : 'template'}

@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom'
-import { Table, TBody, TD, TH, THead, TR } from '../ui'
+import { flashClass, useChangedRows } from '../../hooks/useChangedRows'
+import { Table, TBody, TD, TH, THead, TR, cn } from '../ui'
 import { formatPercent } from '../../lib/format'
 import { hitChance } from '../../lib/risk'
 import type { CourseRow } from '../../lib/tracking'
@@ -9,6 +10,7 @@ import { ProgressBar } from './ProgressBar'
 /** One row per course: progress, year-end forecast, chance of hitting the target and risk. */
 export function CourseTable({ rows }: { rows: CourseRow[] }) {
   const navigate = useNavigate()
+  const flash = useChangedRows(rows, (r) => r.course_id, (r) => `${r.attended}|${Math.round(r.projected)}|${r.risk_level}|${r.alert_status}`)
   return (
     <>
     <Table>
@@ -24,7 +26,7 @@ export function CourseTable({ rows }: { rows: CourseRow[] }) {
       </THead>
       <TBody>
         {rows.map((r) => (
-          <TR key={r.course_id} className="cursor-pointer" onClick={() => navigate(`/courses/${r.course_id}`)}>
+          <TR key={r.course_id} className={cn('cursor-pointer', flashClass(flash, r.course_id))} onClick={() => navigate(`/courses/${r.course_id}`)}>
             <TD>
               <div className="font-medium text-gray-900">{r.name}</div>
             </TD>

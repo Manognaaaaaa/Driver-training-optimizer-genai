@@ -18,7 +18,7 @@ export default function FairnessPage() {
   const q = useFairness(scope, from || undefined, to || undefined)
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <PageHeader
         title="Fairness"
         description="Who carries the extra load of plan changes. A group's share of the burden is compared with its share of the drivers who still need the course. A ratio above 1.25 means that group carries noticeably more than its share."
@@ -122,7 +122,7 @@ function Body({ data, kind, setKind }: { data: FairnessSummary; kind: GroupType;
             <TBody>
               {data.plans.map((p) => (
                 <TR key={p.plan_id}>
-                  <TD>{p.alert_id ? <Link className="text-indigo-600 hover:underline" to={`/alerts/${p.alert_id}`}>{p.course}</Link> : p.course}</TD>
+                  <TD>{p.alert_id ? <Link className="text-indigo-700 hover:underline" to={`/alerts/${p.alert_id}`}>{p.course}</Link> : p.course}</TD>
                   <TD>{p.tag ?? '-'} <span className="text-xs text-gray-500">({p.status})</span></TD>
                   <TD className="whitespace-nowrap">{p.sim_time ? formatDate(p.sim_time) : '-'}</TD>
                   <TD numeric>{p.drivers}</TD>

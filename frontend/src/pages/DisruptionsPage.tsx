@@ -5,12 +5,14 @@ import { ManualForm } from '../components/disruptions/ManualForm'
 import { PageHeader } from '../components/PageHeader'
 import {
   Badge, Button, Card, CardBody, CardHeader, ErrorState, LoadingState, Pagination, Select, Table, TBody, TD, TH, THead,
-  TR, Tabs,
+  TR, Tabs, cn,
 } from '../components/ui'
 import {
   STATUS_INFO, disruptionSummary, fetchDisruption, sourceLabel, useDisruptions, useParse, type Disruption, type DisruptionStatus,
 } from '../lib/disruptions'
 import { formatWhen } from '../lib/format'
+import { flashClass, useChangedRows } from '../hooks/useChangedRows'
+import { UpdatedAt } from '../components/ui/UpdatedAt'
 
 type Tab = 'describe' | 'manual'
 const PAGE_SIZE = 15
@@ -80,7 +82,7 @@ function DescribeBox({ onParsed, quiet }: { onParsed: (d: Disruption) => void; q
         <Button type="submit" variant={quiet ? 'secondary' : 'primary'} disabled={!text.trim()} loading={parse.isPending}>{parse.isPending ? 'Reading...' : 'Read message'}</Button>
         <span className="text-xs text-gray-500">Try:</span>
         {EXAMPLES.map((x) => (
-          <button key={x} type="button" className="text-xs text-indigo-600 hover:underline" onClick={() => setText(x)}>{x}</button>
+          <button key={x} type="button" className="text-xs text-indigo-700 hover:underline" onClick={() => setText(x)}>{x}</button>
         ))}
       </div>
       {parse.isError && <ErrorState title="Could not read the message" message={parse.error.message} />}
@@ -92,16 +94,18 @@ function History({ onOpen }: { onOpen: (d: Disruption) => void }) {
   const [status, setStatus] = useState('')
   const [source, setSource] = useState('')
   const [offset, setOffset] = useState(0)
-  const { data, isPending, isError, error, refetch } = useDisruptions({
+  const { data, isPending, isError, error, refetch, dataUpdatedAt } = useDisruptions({
     status: status || undefined, source: source || undefined, limit: PAGE_SIZE, offset,
   })
+  const flash = useChangedRows(data?.items, (d) => d.id, (d) => d.status)
   return (
     <Card>
       <CardHeader
         title="History"
         description="Typed messages, manual entries and the disruptions the simulator creates. Click a row that needs checking to open it."
         actions={
-          <div className="flex gap-2">
+          <div className="flex items-center gap-2">
+            <UpdatedAt at={dataUpdatedAt} />
             <Select className="w-44" aria-label="Status" value={status} onChange={(e) => { setStatus(e.target.value); setOffset(0) }}>
               <option value="">Any status</option>
               {(Object.keys(STATUS_INFO) as DisruptionStatus[]).map((s) => <option key={s} value={s}>{STATUS_INFO[s].label}</option>)}
@@ -130,7 +134,7 @@ function History({ onOpen }: { onOpen: (d: Disruption) => void }) {
                   const info = STATUS_INFO[d.status]
                   const open = d.status === 'parsed' || d.status === 'needs_confirmation' || d.source === 'typed'
                   return (
-                    <TR key={d.id} className={open ? 'cursor-pointer' : undefined} onClick={open ? () => onOpen(d) : undefined}>
+                    <TR key={d.id} className={cn(open && 'cursor-pointer', flashClass(flash, d.id))} onClick={open ? () => onOpen(d) : undefined}>
                       <TD className="whitespace-nowrap">{d.sim_time ? formatWhen(d.sim_time) : '-'}</TD>
                       <TD>{sourceLabel(d)}</TD>
                       <TD className="max-w-xl">

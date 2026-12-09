@@ -2,7 +2,9 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { PageHeader } from '../components/PageHeader'
 import { AlertFacts } from '../components/tracking/AlertFacts'
 import { AlertStatusBadge, RiskBadge, ShortfallLabel } from '../components/tracking/Badges'
-import { Badge, Card, CardBody, Drawer, ErrorState, LoadingState, Pagination, Select, Table, TBody, TD, TH, THead, TR } from '../components/ui'
+import { flashClass, useChangedRows } from '../hooks/useChangedRows'
+import { Badge, Card, CardBody, Drawer, ErrorState, LoadingState, Pagination, Select, Table, TBody, TD, TH, THead, TR, cn } from '../components/ui'
+import { UpdatedAt } from '../components/ui/UpdatedAt'
 import { formatDate } from '../lib/format'
 import { ageText } from '../lib/inbox'
 import { ALERT_STATUS_LABELS, RISK_LABELS } from '../lib/risk'
@@ -35,10 +37,11 @@ export default function AlertsPage() {
     status: status === 'active' || status === 'all' ? undefined : status,
     risk_level: risk || undefined,
   }
-  const { data, isPending, isError, error, refetch } = useAlerts(query)
+  const { data, isPending, isError, error, refetch, dataUpdatedAt } = useAlerts(query)
+  const flash = useChangedRows(data?.items, (a) => a.id, (a) => `${a.status}|${a.risk_level}|${a.updated_at}`)
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <PageHeader
         title="Alerts"
         description="A course gets an alert when its forecast says it may miss the target. Alerts with plans waiting for a decision come first. Alerts update every simulated week and close themselves after two weeks back on track."
@@ -53,6 +56,7 @@ export default function AlertsPage() {
           <option value="">Any risk</option>
           {(['high', 'medium', 'low', 'achieved'] as const).map((r) => <option key={r} value={r}>{RISK_LABELS[r]}</option>)}
         </Select>
+        <UpdatedAt at={dataUpdatedAt} className="ml-auto self-center" />
       </div>
       {isPending ? (
         <LoadingState message="Loading alerts..." />
@@ -67,7 +71,7 @@ export default function AlertsPage() {
               </THead>
               <TBody>
                 {data.items.map((a) => (
-                  <TR key={a.id} className={a.status === 'plans_ready' ? 'cursor-pointer bg-indigo-50/60' : 'cursor-pointer'}
+                  <TR key={a.id} className={cn('cursor-pointer', a.status === 'plans_ready' && 'bg-indigo-50/60', flashClass(flash, a.id))}
                     onClick={() => navigate(`/alerts/${a.id}`)}>
                     <TD>
                       <div className="font-medium">{a.course_name}</div>
@@ -127,10 +131,10 @@ function AlertBody({ a }: { a: Alert }) {
     <div className="space-y-6">
       <AlertFacts a={a} />
       <div className="flex flex-wrap gap-4 text-sm">
-        <Link to={`/alerts/${a.id}`} className="font-medium text-indigo-600 hover:underline">
+        <Link to={`/alerts/${a.id}`} className="font-medium text-indigo-700 hover:underline">
           {a.status === 'plans_ready' ? 'Review the plans' : 'Open planning'}
         </Link>
-        <Link to={`/courses/${a.course_id}`} className="text-indigo-600 hover:underline">Open the course</Link>
+        <Link to={`/courses/${a.course_id}`} className="text-indigo-700 hover:underline">Open the course</Link>
       </div>
     </div>
   )

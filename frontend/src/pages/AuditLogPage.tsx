@@ -41,11 +41,11 @@ export default function AuditLogPage() {
   )
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <PageHeader
         title="Audit log"
         description="Every change the system, the AI agents, the simulator and trainers made, newest first. Dates are simulated dates."
-        actions={<a className="text-sm font-medium text-indigo-600 hover:underline" href={csvUrl(filters)} download>Export CSV</a>}
+        actions={<a className="text-sm font-medium text-indigo-700 hover:underline" href={csvUrl(filters)} download>Export CSV</a>}
       />
       <div className="flex flex-wrap items-end gap-3">
         {select('actor', 'Who', facets.data?.actors, 'w-36')}
@@ -79,14 +79,14 @@ export default function AuditLogPage() {
                           {r.entity_type ? humanize(r.entity_type) : '-'}
                           {link && (
                             r.entity_type === 'planner_run' ? (
-                              <button type="button" className="ml-2 text-indigo-600 hover:underline"
+                              <button type="button" className="ml-2 text-indigo-700 hover:underline"
                                 onClick={(e) => { e.stopPropagation(); set({ run: String(r.entity_id) }) }}>{link.label}</button>
                             ) : (
-                              <Link className="ml-2 text-indigo-600 hover:underline" to={link.to} onClick={(e) => e.stopPropagation()}>{link.label}</Link>
+                              <Link className="ml-2 text-indigo-700 hover:underline" to={link.to} onClick={(e) => e.stopPropagation()}>{link.label}</Link>
                             )
                           )}
                         </TD>
-                        <TD className="text-right text-xs text-indigo-600">{expanded ? 'Hide' : 'Details'}</TD>
+                        <TD className="text-right text-xs text-indigo-700">{expanded ? 'Hide' : 'Details'}</TD>
                       </TR>
                       {expanded && (
                         <tr className="bg-gray-50">
