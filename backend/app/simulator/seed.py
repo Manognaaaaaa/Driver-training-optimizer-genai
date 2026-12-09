@@ -17,7 +17,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import text, delete, func, select
 from sqlalchemy.orm import Session
 
 import app.models  # noqa: F401  (registers tables)
@@ -57,9 +57,16 @@ class SeedSummary:
 # ---- reset and hash -------------------------------------------------------------------------
 
 def clear_simulation_data(db: Session) -> None:
-    """Delete all domain, planning and audit rows. LLM call logs and the LLM cache are kept."""
-    for table in reversed(Base.metadata.sorted_tables):
-        if table.name not in KEEP_ON_RESET:
+    """Delete all domain, planning and audit rows. LLM call logs and the LLM cache are kept.
+
+    On Postgres the id counters restart too, so a reset gives the same ids as a fresh database, as SQLite
+    does (rule 11: same seed, same data)."""
+    tables = [t for t in reversed(Base.metadata.sorted_tables) if t.name not in KEEP_ON_RESET]
+    if db.get_bind().dialect.name == "postgresql":
+        names = ", ".join(f'"{t.name}"' for t in tables)
+        db.execute(text(f"TRUNCATE {names} RESTART IDENTITY"))
+    else:
+        for table in tables:
             db.execute(delete(table))
     db.flush()
 

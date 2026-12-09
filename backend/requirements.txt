@@ -12,3 +12,4 @@ pytest==9.2.0
 pytest-asyncio==1.5.0
 google-api-python-client==2.203.0
 google-auth==2.63.3
+psycopg[binary]==3.3.10
