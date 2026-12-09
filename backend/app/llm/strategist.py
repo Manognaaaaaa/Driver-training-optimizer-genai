@@ -115,6 +115,7 @@ class Run:
     llm_calls: int = 0
     used_names: set[str] = field(default_factory=set)
     seen_call_ids: set[int] = field(default_factory=set)
+    nonce: str | None = None            # Phase 13: a fixed nonce lets evaluations and the demo DB replay
 
     # -- progress and trace --
     def save(self, **progress: Any) -> None:
@@ -161,7 +162,7 @@ def _ask(r: Run, which: tuple[str, int], schema, user: dict[str, Any],
                   ChatMessage(role="user", content=compact(user))],
         response_schema=schema, prompt_version=prompt_version(name, version), temperature=TEMPERATURE,
         max_tokens=MAX_TOKENS, cache_policy="use",
-        sample_nonce=f"run:{r.run.id}:{r.run.created_at.isoformat() if r.run.created_at else ''}",
+        sample_nonce=r.nonce or f"run:{r.run.id}:{r.run.created_at.isoformat() if r.run.created_at else ''}",
         related_type="planner_run", related_id=r.run.id, reasoning_effort=effort,
     )
     r.llm_calls += 1
@@ -343,8 +344,11 @@ def _round2(r: Run, solved: list[Solved], reviewer_note: str | None = None) -> l
     return new
 
 
-def run_planner(db: Session, run_id: int, call: LLMCallFn) -> PlannerRun:
-    """Run the whole agent for one queued run. The caller owns the session and handles exceptions."""
+def run_planner(db: Session, run_id: int, call: LLMCallFn, nonce: str | None = None) -> PlannerRun:
+    """Run the whole agent for one queued run. The caller owns the session and handles exceptions.
+
+    `nonce` fixes the strategist's cache key (evaluation and the demo database). Left out, every run is
+    sampled afresh, as in the live app (CLAUDE.md section 8)."""
     started = time.perf_counter()
     run = db.get(PlannerRun, run_id)
     alert = db.get(Alert, run.alert_id)
@@ -356,7 +360,7 @@ def run_planner(db: Session, run_id: int, call: LLMCallFn) -> PlannerRun:
     showup = build_showup(db, now)
     candidates = build_candidates(db, alert, now, showup)
     digest = build_digest(db, alert, candidates, showup, now)
-    r = Run(db, run, alert, now, candidates, showup, digest, call, started)
+    r = Run(db, run, alert, now, candidates, showup, digest, call, started, nonce=nonce)
     r.save(stage="preparing", round=0, solved=0, total=0)
 
     solved, llm_ok = _round1(r)

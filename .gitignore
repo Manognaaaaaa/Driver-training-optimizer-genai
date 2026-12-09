@@ -29,3 +29,6 @@ credentials/*.json
 .idea/
 .DS_Store
 Thumbs.db
+
+# Phase 13 evaluation working files (results are copied into docs/)
+backend/eval/
