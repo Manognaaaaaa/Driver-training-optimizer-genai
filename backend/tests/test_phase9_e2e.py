@@ -46,6 +46,11 @@ def test_alert_to_approved_plan(client, engine, db, world):  # noqa: F811
     msg = view["message"]
     assert msg["source"] == "llm" and msg["grounding"]["ok"] and msg["llm_call_id"]
     assert [c.task for c in fake.calls] == ["strategist", "strategist", "explainer"]
+    # Phase 12: the full strategist and explainer prompts carry no ids, codes, names or nationality
+    from app.services.responsible_ai import scan_text, vocabulary
+    vocab = vocabulary(db)
+    for c in fake.calls:
+        assert scan_text("\n".join(m["content"] for m in c.messages), c.task, vocab) == [], c.task
 
     best = plans[0]
     from app.live.bus import bus
