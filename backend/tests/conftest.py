@@ -1,5 +1,6 @@
 """Shared fixtures: an in-memory SQLite database and a TestClient wired to it."""
 
+import os
 from collections.abc import Iterator
 
 import httpx
@@ -10,7 +11,10 @@ from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
-import app.models  # noqa: F401  (registers every table)
+# Rule 7: tests never reach Google, whatever the developer's .env says (environment beats .env).
+os.environ["CALENDAR_SYNC_ENABLED"] = "false"
+
+import app.models  # noqa: E402,F401  (registers every table)
 from app.database import Base, enable_sqlite_foreign_keys, get_db, get_engine
 from app.main import create_app
 

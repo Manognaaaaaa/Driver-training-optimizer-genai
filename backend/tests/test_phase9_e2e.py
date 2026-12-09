@@ -61,7 +61,10 @@ def test_alert_to_approved_plan(client, engine, db, world):  # noqa: F811
     assert db.scalar(select(func.count()).select_from(TrainingSession)
                      .where(TrainingSession.source == "plan")) == n_new
     outbox = db.scalars(select(CalendarOutbox)).all()
-    assert len(outbox) == out["outbox"] > 0 and all(o.status == "pending" for o in outbox)
+    assert len(outbox) == out["outbox"] > 0
+    # the approval queues the sync as a background task: with no Google credentials it is a dry run
+    assert all(o.status == "done" and o.note == "dry_run" and o.payload["event"]["summary"] for o in outbox)
+    assert {o.action for o in outbox} <= {"create", "update"}
     assert db.scalar(select(func.count()).select_from(Enrollment).where(Enrollment.status == "booked")) > 0
 
     view = client.get(f"/api/alerts/{alert.id}/plans").json()

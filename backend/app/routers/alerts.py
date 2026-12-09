@@ -1,18 +1,21 @@
 """Alerts opened by the weekly forecast, and the trainer's decisions on their ranked plans (Phase 9)."""
 
+from collections.abc import Callable
 from typing import Any, Literal
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, BackgroundTasks, Depends
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models.planning import ALERT_STATUSES, RISK_LEVELS
 from app.routers._common import page_params
+from app.routers.planner import get_session_factory
 from app.schemas.tracking import AlertOut
 from app.services import decisions
 from app.services import planner_runs
 from app.services import tracking_views as views
+from app.services.calendar_sync import sync_in_background
 from app.services.pagination import Page, PageParams
 
 router = APIRouter(prefix="/alerts", tags=["alerts"])
@@ -46,8 +49,11 @@ class Reason(BaseModel):
 
 
 @router.post("/{alert_id}/plans/{plan_id}/approve")
-def approve_plan(alert_id: int, plan_id: int, db: Session = Depends(get_db)) -> dict[str, Any]:
-    return decisions.approve(db, alert_id, plan_id)
+def approve_plan(alert_id: int, plan_id: int, background: BackgroundTasks, db: Session = Depends(get_db),
+                 factory: Callable[[], Session] = Depends(get_session_factory)) -> dict[str, Any]:
+    out = decisions.approve(db, alert_id, plan_id)
+    background.add_task(sync_in_background, factory)     # after the approval has committed
+    return out
 
 
 @router.post("/{alert_id}/plans/{plan_id}/reject")

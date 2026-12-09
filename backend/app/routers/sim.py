@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from datetime import date, datetime
 
-from fastapi import APIRouter, Depends
+from collections.abc import Callable
+
+from fastapi import APIRouter, BackgroundTasks, Depends
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -15,7 +17,8 @@ from app.llm.reminders import LLMCallFn
 from app.models import AuditLog, Course, Enrollment, TrainingSession, TrainingTarget
 from app.simulator.clock import get_sim_state
 from app.simulator.engine import advance
-from app.routers.planner import get_llm_call
+from app.routers.planner import get_llm_call, get_session_factory
+from app.services.calendar_sync import sync_in_background
 from app.services.planner_runs import ensure_no_active_run
 from app.simulator.seed import seed_database
 
@@ -73,10 +76,12 @@ def sim_state(db: Session = Depends(get_db)) -> SimStateOut:
 
 
 @router.post("/advance", response_model=AdvanceOut)
-def sim_advance(body: AdvanceIn, db: Session = Depends(get_db),
-                call: LLMCallFn = Depends(get_llm_call)) -> AdvanceOut:
+def sim_advance(body: AdvanceIn, background: BackgroundTasks, db: Session = Depends(get_db),
+                call: LLMCallFn = Depends(get_llm_call),
+                factory: Callable[[], Session] = Depends(get_session_factory)) -> AdvanceOut:
     ensure_no_active_run(db, "advance the simulation")
     r = advance(db, body.days, llm_call=call)       # the LLM writes the Saturday reminders (Phase 10)
+    background.add_task(sync_in_background, factory)  # e.g. disruption cancellations of synced sessions
     return AdvanceOut(state=_state(db), sessions_completed=r.sessions_completed, attended=r.attended,
                       no_shows=r.no_shows, disruptions=r.disruptions, absences=r.absences, bookings=r.bookings)
 
