@@ -32,6 +32,7 @@ from app.models import (
     Driver,
     DriverAbsence,
     Enrollment,
+    Reminder,
     Room,
     Trainer,
     TrainingSession,
@@ -128,8 +129,12 @@ def audit(db: Session, action: str, sim_time: datetime, entity_type: str | None 
 # ---- phase hooks ----------------------------------------------------------------------------
 
 def reminder_effect(db: Session, enrollment: Enrollment) -> float:
-    """Phase 10 hook: extra show-up probability for drivers who got a reminder. 0 until then."""
-    return 0.0
+    """Phase 10 hook: rules.REMINDER_EFFECT for a treatment driver whose reminder was sent for this session,
+    else 0. Control drivers, failed reminders and unreminded bookings get nothing (a simulation assumption)."""
+    sent = db.scalar(select(Reminder.id).where(
+        Reminder.driver_id == enrollment.driver_id, Reminder.session_id == enrollment.session_id,
+        Reminder.group == "treatment", Reminder.status == "sent").limit(1))
+    return rules.REMINDER_EFFECT if sent is not None else 0.0
 
 
 def on_week_end(db: Session, sim_now: datetime) -> None:

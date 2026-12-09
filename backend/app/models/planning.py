@@ -24,6 +24,8 @@ SPEC_STATUSES = ("active", "kept", "replaced", "dropped", "invalid", "duplicate"
 PLAN_SOURCES = ("solver", "greedy")
 PLAN_STATUSES = ("proposed", "approved", "rejected", "superseded")
 REMINDER_GROUPS = ("treatment", "control")
+REMINDER_STATUSES = ("pending", "sent", "failed", "control")
+REMINDER_SOURCES = ("llm", "template")
 OUTBOX_ACTIONS = ("create", "update", "delete")
 OUTBOX_STATUSES = ("pending", "done", "failed")
 
@@ -143,6 +145,10 @@ class Plan(Base):
 
 
 class Reminder(Base):
+    """One booking picked for the Phase 10 reminder trial. Control rows are stored too, with no text.
+
+    status: pending (treatment, not written yet) | sent | failed | control."""
+
     __tablename__ = "reminders"
     __table_args__ = (one_of("group", REMINDER_GROUPS, "ck_reminders_group"),)
 
@@ -153,6 +159,13 @@ class Reminder(Base):
     group: Mapped[str] = mapped_column(String(20))
     status: Mapped[str] = mapped_column(String(20), default="pending")
     created_at: Mapped[datetime] = mapped_column(DateTime, default=wall_clock_now)
+    # Phase 10 (nullable, so ensure_columns can add them to an older database file)
+    enrollment_id: Mapped[int | None] = mapped_column(ForeignKey("enrollments.id"), index=True, default=None)
+    predicted_show_up: Mapped[float | None] = mapped_column(Float, default=None)
+    source: Mapped[str | None] = mapped_column(String(20), default=None)        # llm | template; None for control
+    llm_call_id: Mapped[int | None] = mapped_column(Integer, default=None)
+    batch_week: Mapped[date | None] = mapped_column(Date, default=None)          # the Saturday that picked it
+    sim_time: Mapped[datetime | None] = mapped_column(DateTime, default=None)
 
 
 class CalendarOutbox(Base):
