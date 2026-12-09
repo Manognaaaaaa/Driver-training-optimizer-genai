@@ -1,4 +1,5 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { DisruptionCard } from '../components/disruptions/DisruptionCard'
 import { ManualForm } from '../components/disruptions/ManualForm'
 import { PageHeader } from '../components/PageHeader'
@@ -7,7 +8,7 @@ import {
   TR, Tabs,
 } from '../components/ui'
 import {
-  STATUS_INFO, disruptionSummary, sourceLabel, useDisruptions, useParse, type Disruption, type DisruptionStatus,
+  STATUS_INFO, disruptionSummary, fetchDisruption, sourceLabel, useDisruptions, useParse, type Disruption, type DisruptionStatus,
 } from '../lib/disruptions'
 import { formatDateTime } from '../lib/format'
 
@@ -19,6 +20,16 @@ const EXAMPLES = ['Ahmed is off sick from next Sunday to Wednesday', 'Quoz A roo
 export default function DisruptionsPage() {
   const [tab, setTab] = useState<Tab>('describe')
   const [current, setCurrent] = useState<Disruption | null>(null)
+  // ?open=<id> (from the Dashboard's "Needs your attention") opens that disruption's check card.
+  const [params, setParams] = useSearchParams()
+  const openId = Number(params.get('open'))
+  useEffect(() => {
+    if (!openId) return
+    let live = true
+    fetchDisruption(openId).then((d) => { if (live) setCurrent(d) }).catch(() => {})
+    setParams((p) => { p.delete('open'); return p }, { replace: true })
+    return () => { live = false }
+  }, [openId, setParams])
 
   return (
     <div className="space-y-6">
