@@ -11,6 +11,7 @@ from app.models.planning import ALERT_STATUSES, RISK_LEVELS
 from app.routers._common import page_params
 from app.schemas.tracking import AlertOut
 from app.services import decisions
+from app.services import planner_runs
 from app.services import tracking_views as views
 from app.services.pagination import Page, PageParams
 
@@ -31,6 +32,12 @@ def list_alerts(params: PageParams = Depends(page_params), status: AlertStatus |
 @router.get("/{alert_id}", response_model=AlertOut)
 def get_alert(alert_id: int, db: Session = Depends(get_db)):
     return views.alert_detail(db, alert_id)
+
+
+@router.get("/{alert_id}/plans")
+def alert_plans(alert_id: int, db: Session = Depends(get_db)) -> dict[str, Any]:
+    """The message and the up to 3 ranked plans of the alert's latest ranked run."""
+    return planner_runs.alert_plans_view(db, alert_id)
 
 
 class Reason(BaseModel):

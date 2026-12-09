@@ -84,6 +84,8 @@ class AlertOut(BaseModel):
     opened_at: datetime
     updated_at: datetime
     resolved_at: datetime | None
+    age_days: int = 0                 # days since opened, at sim now
+    has_message: bool = False         # the explainer has written a message (Phase 9)
 
 
 class CourseDetail(CourseRow):
