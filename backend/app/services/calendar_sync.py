@@ -32,6 +32,7 @@ from typing import Any, Protocol
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.live.bus import publish_after_commit
 from app.config import BACKEND_DIR, Settings, get_settings
 from app.models import CalendarOutbox, Course, Depot, Enrollment, Room, Trainer, TrainingSession
 from app.models._common import wall_clock_now
@@ -206,6 +207,7 @@ def process_outbox(db: Session, client: CalendarClient | None = None, sleep: Cal
         if rows:
             audit.record(db, "calendar_synced", "calendar_outbox", None, actor="system", **out.counts(),
                          reason=mode.reason or None)
+            publish_after_commit(db, "calendar_synced", **out.counts())
             db.commit()
         return out
 

@@ -31,6 +31,7 @@ from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.live.bus import alert_changed, publish_after_commit
 from app.llm.base import ChatMessage, LLMError, LLMRequest, LLMResult
 from app.llm.explainer import explain_alert
 from app.llm.prompts import load_prompt, prompt_version
@@ -119,6 +120,10 @@ class Run:
             self.trace["progress"] = {**self.trace.get("progress", {}), **progress}
         self.run.details = json.loads(json.dumps(self.trace, default=str))   # a new object, so it is saved
         self.run.total_tokens = self.tokens
+        prog = self.trace.get("progress", {})
+        publish_after_commit(self.db, "planner_progress", run_id=self.run.id, alert_id=self.run.alert_id,
+                             status=self.run.status, stage=prog.get("stage"), solved=prog.get("solved"),
+                             total=prog.get("total"))
         self.db.commit()
 
     def new_call_ids(self) -> list[int]:
@@ -394,6 +399,7 @@ def run_planner(db: Session, run_id: int, call: LLMCallFn) -> PlannerRun:
     r.trace["progress"] = {"stage": "done", "round": n_rounds, "solved": len(plans), "total": len(plans)}
     audit.record(db, "alert_status_changed", "alert", alert.id, actor="system", old=old, new=alert.status,
                  run_id=run.id)
+    alert_changed(db, alert, alert.status, notify=alert.status == "plans_ready")
     audit.record(db, "planner_run_finished", "planner_run", run.id, actor="system", rounds=n_rounds,
                  specs=run.n_specs, valid_plans=run.n_plans_valid, tokens=r.tokens, llm_calls=r.llm_calls,
                  duration_ms=run.duration_ms)
@@ -417,4 +423,8 @@ def execute_run(session_factory: Callable[[], Session], run_id: int, call: LLMCa
             if alert is not None and alert.status == "planning":
                 alert.status = "open"
             audit.record(db, "planner_run_failed", "planner_run", run.id, actor="system", error=run.error)
+            publish_after_commit(db, "planner_progress", run_id=run.id, alert_id=run.alert_id, status="failed",
+                                 stage="failed", solved=None, total=None)
+            if alert is not None:
+                alert_changed(db, alert, "planner_failed")
             db.commit()

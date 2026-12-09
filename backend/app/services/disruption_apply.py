@@ -18,6 +18,7 @@ from datetime import date
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.live.bus import publish_after_commit
 from app.models import DisruptionEvent, DriverAbsence, Enrollment, ResourceBlock, TrainingSession
 from app.services import audit
 from app.services.calendar_outbox import enqueue_if_synced
@@ -117,6 +118,8 @@ def apply_events(db: Session, event: DisruptionEvent, items: list[ApplyEvent], a
                  event_type=event.event_type, cancelled_sessions=out.cancelled_sessions,
                  cancelled_bookings=out.cancelled_bookings, absences=out.absences, blocks=out.blocks,
                  courses=sorted(out.course_ids), events=(event.payload or {}).get("events"))
+    publish_after_commit(db, "disruption_applied", event_type=event.event_type, actor=actor,
+                         cancelled_sessions=out.cancelled_sessions, cancelled_bookings=out.cancelled_bookings)
     if recompute and out.course_ids:
         from app.services.alerts import recompute_courses  # late import: alerts pulls in the forecast
         recompute_courses(db, out.course_ids)

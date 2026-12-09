@@ -25,6 +25,7 @@ from sqlalchemy.orm import Session
 from app.models import Alert, Course, Driver, Enrollment, PlannerRun, TrainingSession
 from app.models import Plan as PlanRow
 from app.schemas.plan import AddSession, EnrollDriver, MoveDriver, Plan, parse_plan
+from app.live.bus import alert_changed, publish_after_commit
 from app.services import audit
 from app.services.calendar_outbox import enqueue
 from app.services.common import get_or_404, sim_now
@@ -177,6 +178,11 @@ def approve(db: Session, alert_id: int, plan_id: int) -> dict[str, Any]:
         _set_alert(db, alert, "approved", now, plan_id=row.id)
         audit.record(db, "plan_approved", "plan", row.id, actor=ACTOR, alert_id=alert.id, tag=row.tag,
                      **{k: v for k, v in approved.items() if k not in ("plan_id", "tag", "at")})
+        course = db.get(Course, alert.course_id)
+        publish_after_commit(db, "plan_approved", alert_id=alert.id, course=course.name, tag=row.tag,
+                             sessions_created=approved["sessions_created"], bookings=approved["bookings"],
+                             moves=approved["moves"])
+        alert_changed(db, alert, "approved")
         db.commit()
     except Exception:
         db.rollback()
@@ -201,6 +207,7 @@ def reject(db: Session, alert_id: int, plan_id: int, reason: str) -> dict[str, A
     left = [p for p in _alert_plans(db, alert.id) if p.rank is not None]
     if not left:
         _set_alert(db, alert, "rejected", now, reason="every plan was rejected")
+    alert_changed(db, alert, "plan_rejected")
     db.commit()
     return {"alert_id": alert.id, "plan_id": row.id, "alert_status": alert.status, "plans_left": len(left)}
 
@@ -215,5 +222,6 @@ def reject_all(db: Session, alert_id: int, reason: str) -> dict[str, Any]:
     audit.record(db, "plans_rejected_all", "alert", alert.id, actor=ACTOR, reason=reason,
                  plan_ids=[p.id for p in plans if p.rank is not None])
     _set_alert(db, alert, "rejected", now, reason=reason)
+    alert_changed(db, alert, "rejected")
     db.commit()
     return {"alert_id": alert.id, "alert_status": alert.status, "rejected": sum(1 for p in plans if p.rank)}

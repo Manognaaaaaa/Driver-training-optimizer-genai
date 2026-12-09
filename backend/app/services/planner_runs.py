@@ -14,6 +14,7 @@ from typing import Any
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.live.bus import alert_changed
 from app.models import Alert, Course, Driver, LLMCall, PlannerRun, Room, Trainer, TrainingSession
 from app.models import Plan as PlanRow
 from app.models import StrategySpec as SpecRow
@@ -51,6 +52,7 @@ def start_run(db: Session, alert_id: int) -> PlannerRun:
     alert.status = "planning"
     alert.updated_at = sim_now(db)
     audit.record(db, "planner_run_queued", "planner_run", run.id, actor="trainer", alert_id=alert.id)
+    alert_changed(db, alert, "planning")
     audit.record(db, "alert_status_changed", "alert", alert.id, actor="trainer", old=old, new="planning",
                  run_id=run.id)
     db.commit()

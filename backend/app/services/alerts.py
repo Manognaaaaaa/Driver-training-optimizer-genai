@@ -16,6 +16,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models import Alert, ForecastSnapshot
+from app.live.bus import alert_changed
 from app.services import audit
 from app.services.common import sim_now
 from app.services.errors import not_found
@@ -35,8 +36,12 @@ def active_alert(db: Session, course_id: int) -> Alert | None:
     ).first()
 
 
+NOTIFY = {"alert_opened": "opened", "alert_auto_resolved": "resolved"}
+
+
 def _audit(db: Session, action: str, alert: Alert, **details: Any) -> None:
     audit.record(db, action, "alert", alert.id, actor="system", course_id=alert.course_id, **details)
+    alert_changed(db, alert, NOTIFY.get(action, action.removeprefix("alert_")), notify=action in NOTIFY)
 
 
 def _latest(fc: CourseForecast, now: datetime) -> dict[str, Any]:

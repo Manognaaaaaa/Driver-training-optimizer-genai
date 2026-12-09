@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.live.bus import publish_after_commit
 from app.config import get_settings
 from app.database import get_db
 from app.llm.reminders import LLMCallFn
@@ -93,6 +94,7 @@ def sim_reset(body: ResetIn, db: Session = Depends(get_db)) -> SimStateOut:
     seed_database(db, seed, reset=True)
     state = _state(db)
     db.add(AuditLog(actor="simulator", action="reset", details={"seed": seed}, sim_time=state.now))
+    publish_after_commit(db, "sim_advanced", now=state.now, days=0, reset=True, seed=seed)
     db.commit()
     return state
 
