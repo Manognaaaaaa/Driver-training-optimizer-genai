@@ -78,6 +78,31 @@ The app accepts both `postgres://` and `postgresql://` URLs and uses the psycopg
    5. See the calendar
 3. Open the Responsible AI and Fairness pages.
 
+## Option: one Vercel project with services (beta)
+
+Instead of Render plus a separate Vercel frontend, the whole app can run as **one Vercel project**. The root `vercel.json` defines two services. Neon stays the database (step 1).
+
+| Service | Folder | Public path | What it runs |
+|---|---|---|---|
+| `training-optimiser-api` | `backend/` | `/api/*` | FastAPI (`app.main:app`) as a Python function, Python 3.12 (`backend/.python-version`) |
+| `frontend` | `frontend/` | everything else | The Vite build, with page links such as `/alerts/3` falling back to `index.html` |
+
+There are no bindings. Neither service calls the other from a server. The browser calls `/api/...` on the same domain, so no `VITE_API_URL` or `CORS_ORIGINS` is needed.
+
+**Steps**
+
+1. In Vercel, **Add New → Project**, import the repository and keep the **Root Directory** at the repository root. Vercel reads `vercel.json` and shows both services.
+2. **Environment Variables:** `DATABASE_URL` (the Neon string; the app cannot use SQLite on Vercel, because the file system is read-only) and, if wanted, `GROQ_API_KEY` and `GEMINI_API_KEY`. Also add the values that `render.yaml` sets: `PROVIDER_ORDER=groq,gemini`, `LLM_DEMO_MODE=true`, `LLM_CACHE_ENABLED=true`, `CALENDAR_SYNC_ENABLED=false` and `REVIEWER_ENABLED=false`. Do not set `VITE_API_URL`.
+3. Deploy, then open `https://<project>.vercel.app/api/health`.
+
+**Local check:** `vercel dev` from the repository root runs both services together. Plain `npm run dev` also works: Vite forwards `/api` to `http://localhost:8000` (change it with `VITE_PROXY_TARGET`).
+
+**Limits to know (serverless, not a long-running server like Render):**
+
+- **Live updates are best effort.** The event bus is in-process (`app/live/bus.py`), and each request may run on a different instance. Streams are also cut at the function's maximum duration (300 s here). The "Live" badge may drop out. Pages still refresh through the polling fallback and on every click.
+- **Background work after a response.** Planner runs, sim advance and plan approval start work with FastAPI `BackgroundTasks`. Vercel does not promise that work keeps running after the response is sent. If a planner run stays on "planning", use the Render setup above for demos, or move that work into the request or a queue.
+- **Cold starts.** OR-Tools and numpy make the function large, so the first request after a quiet spell is slow.
+
 ## Environment variables, all in one place
 
 | Variable | Where | Required | Notes |
@@ -89,7 +114,8 @@ The app accepts both `postgres://` and `postgresql://` URLs and uses the psycopg
 | `PROVIDER_ORDER` | Render | no | `groq,gemini` on the server |
 | `LLM_DEMO_MODE` | Render | no | `true` for the demo |
 | `CALENDAR_SYNC_ENABLED` | Render | no | `false` unless a Google service account is set up (Phase 11 report) |
-| `VITE_API_URL` | Vercel | yes | Backend URL, no trailing slash |
+| `VITE_API_URL` | Vercel (Render setup only) | Render setup: yes | Backend URL, no trailing slash. Leave unset for the one-project Vercel setup and for local `npm run dev` |
+| `VITE_PROXY_TARGET` | local only | no | Where `npm run dev` forwards `/api` (default `http://localhost:8000`) |
 
 ## Running against Postgres locally
 

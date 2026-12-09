@@ -1,7 +1,9 @@
 // Small fetch wrapper for the backend API.
-// Base URL comes from VITE_API_URL (see frontend/.env.example).
+// By default the API is on the same domain under /api: on Vercel (services mode) a rewrite sends /api/* to
+// the FastAPI service, and in `npm run dev` Vite's proxy sends it to localhost:8000 (vite.config.ts).
+// Set VITE_API_URL only when the API lives elsewhere, for example on Render (see frontend/.env.example).
 
-export const API_URL: string = (import.meta.env.VITE_API_URL as string | undefined) ?? 'http://localhost:8000'
+export const API_URL: string = ((import.meta.env.VITE_API_URL as string | undefined) ?? '').replace(/\/+$/, '')
 
 export class ApiError extends Error {
   readonly status: number
