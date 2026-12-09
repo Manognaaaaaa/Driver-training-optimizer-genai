@@ -64,8 +64,10 @@ def _outs(db: Session, rows) -> list[SessionOut]:
 
 def list_sessions(db: Session, params: PageParams, course_id: int | None = None, trainer_id: int | None = None,
                   room_id: int | None = None, start: datetime | None = None, end: datetime | None = None,
-                  status: str | None = None) -> tuple[list[SessionOut], int]:
+                  status: str | None = None, ids: list[int] | None = None) -> tuple[list[SessionOut], int]:
     stmt = _base_stmt()
+    if ids is not None:
+        stmt = stmt.where(TrainingSession.id.in_(ids))
     for col, value in ((TrainingSession.course_id, course_id), (TrainingSession.trainer_id, trainer_id),
                        (TrainingSession.room_id, room_id), (TrainingSession.status, status)):
         if value is not None:

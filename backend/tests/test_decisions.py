@@ -56,6 +56,14 @@ def test_approve_applies_every_action(db, ready):
     assert alert.status == "approved" and alert.details["approved"]["plan_id"] == plan.id
     assert alert.details["message"] == before["message"] and not alert.details.get("stale")
     assert out["projected_after"] > out["projected_before"]
+    # the result banner links the calendar to exactly the sessions this plan touched
+    new_ids = set(db.scalars(select(TrainingSession.id).where(TrainingSession.source == "plan")))
+    assert set(out["new_session_ids"]) == new_ids
+    moved_from = {m["from_session_id"] for m in moves}
+    existing_to = {a["session_ref"] for a in enrolls if isinstance(a["session_ref"], int)}
+    assert set(out["changed_session_ids"]) == (moved_from | existing_to | {m["to_session_ref"] for m in moves
+                                                                           if isinstance(m["to_session_ref"], int)})
+    assert alert.details["approved"]["changed_session_ids"] == out["changed_session_ids"]
     actions = {a.action: a.actor for a in db.scalars(select(AuditLog).where(AuditLog.actor == "trainer"))}
     assert {"plan_approved", "alert_status_changed"} <= set(actions)
     assert ("enrollment_created" in actions) == bool(enrolls) and ("session_created" in actions) == bool(adds)

@@ -212,3 +212,12 @@ def test_calendar_fill_rate_and_filters(api, db, setup):
 
     bad = api.get("/api/calendar?start=2026-02-01T00:00:00&end=2026-01-01T00:00:00")
     assert bad.status_code == 422 and bad.json()["code"] == "bad_range"
+
+
+def test_list_sessions_filtered_by_ids(api, setup):
+    dd, room = setup["courses"]["DD"]["id"], setup["room"]("R1")
+    first = new_session(api, dd, setup["trainer"](name="A"), room, f"{SUN}T09:00:00").json()
+    new_session(api, dd, setup["trainer"](name="B"), setup["room"]("R2"), f"{SUN}T14:00:00")
+    r = api.get("/api/sessions", params={"ids": str(first["id"])})
+    assert r.status_code == 200 and [s["id"] for s in r.json()["items"]] == [first["id"]]
+    assert api.get("/api/sessions", params={"ids": "1,x"}).status_code == 422
