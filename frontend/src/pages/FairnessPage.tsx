@@ -87,7 +87,7 @@ function Body({ data, kind, setKind }: { data: FairnessSummary; kind: GroupType;
                 <ReferenceLine x={data.flag_ratio} stroke="#dc2626" strokeDasharray="4 4"
                   label={{ value: `${data.flag_ratio}`, position: 'top', fontSize: 11, fill: '#dc2626' }} />
                 <ReferenceLine x={1} stroke="#9ca3af" />
-                <Bar dataKey="ratio" radius={[0, 4, 4, 0]}>
+                <Bar dataKey="ratio" radius={[0, 4, 4, 0]} isAnimationActive={false}>
                   {chart.map((r) => <Cell key={r.group} fill={r.flag ? '#dc2626' : '#6366f1'} />)}
                 </Bar>
               </BarChart>
