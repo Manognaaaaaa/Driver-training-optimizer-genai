@@ -76,11 +76,11 @@ export function DisruptionCard({ d, onChange, onUseManual }: {
         {(pending || d.status === 'failed') && (
           <div className="flex flex-wrap items-center gap-2 pt-1">
             {pending && (
-              <Button disabled={!canConfirm(d.events, picks) || confirm.isPending} onClick={doConfirm}>
+              <Button disabled={!canConfirm(d.events, picks)} loading={confirm.isPending} onClick={doConfirm}>
                 {confirm.isPending ? 'Applying...' : 'Confirm and apply'}
               </Button>
             )}
-            <Button variant="secondary" disabled={reject.isPending}
+            <Button variant="secondary" loading={reject.isPending}
               onClick={() => reject.mutate(d.id, { onSuccess: (out) => onChange(out) })}>
               Reject
             </Button>

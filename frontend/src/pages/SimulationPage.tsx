@@ -17,6 +17,7 @@ import {
   THead,
   TR,
   cn,
+  useToast,
 } from '../components/ui'
 import { ApiError } from '../lib/api'
 import { ACTION_LABELS, AUTOPLAY_SPEEDS, dryRunReason, outboxStatusText, useOutbox, useSyncNow } from '../lib/calendarSync'
@@ -64,7 +65,7 @@ function NotSeeded() {
       title="The simulation has not been set up yet"
       message="Create the starting data for 1 January. This takes a few seconds."
       action={
-        <Button onClick={() => reset.mutate(undefined)} disabled={reset.isPending}>
+        <Button onClick={() => reset.mutate(undefined)} loading={reset.isPending}>
           {reset.isPending ? 'Setting up...' : 'Set up the simulation'}
         </Button>
       }
@@ -75,6 +76,7 @@ function NotSeeded() {
 function ClockCard({ now, dayOfYear, seed }: { now: string; dayOfYear: number; seed: number }) {
   const advance = useAdvance()
   const reset = useReset()
+  const toast = useToast()
   const [confirming, setConfirming] = useState(false)
   const [playRequested, setPlaying] = useState(false)
   const [speed, setSpeed] = useState<number>(3)
@@ -110,17 +112,20 @@ function ClockCard({ now, dayOfYear, seed }: { now: string; dayOfYear: number; s
               disabled={!playing && (busy || yearOver)} aria-pressed={playing}>
               {playing ? 'Pause' : 'Play'}
             </Button>
-            <Select className="w-32" aria-label="Autoplay speed" value={speed} onChange={(e) => setSpeed(Number(e.target.value))}>
-              {AUTOPLAY_SPEEDS.map((n) => <option key={n} value={n}>1 day / {n} s</option>)}
+            <Select className="w-44" aria-label="Autoplay speed" value={speed} onChange={(e) => setSpeed(Number(e.target.value))}>
+              {AUTOPLAY_SPEEDS.map((n) => <option key={n} value={n}>1 day every {n} s</option>)}
             </Select>
             {STEPS.map((s) => (
-              <Button key={s.days} variant="secondary" onClick={() => advance.mutate(s.days)} disabled={busy || playing}>
+              <Button key={s.days} variant="secondary" onClick={() => advance.mutate(s.days, {
+                  onSuccess: (r) => toast.success(`Moved to ${formatSimDate(r.state.now)}: ${r.sessions_completed} session${r.sessions_completed === 1 ? '' : 's'} took place.`),
+                })} disabled={busy || playing}
+                loading={advance.isPending && advance.variables === s.days}>
                 {s.label}
               </Button>
             ))}
             {!confirming && (
-              <Button variant="secondary" onClick={() => setConfirming(true)} disabled={busy || playing}>
-                Reset
+              <Button variant="ghost" className="ml-4 text-red-700 hover:bg-red-50" onClick={() => setConfirming(true)} disabled={busy || playing}>
+                Reset…
               </Button>
             )}
           </div>
@@ -138,8 +143,12 @@ function ClockCard({ now, dayOfYear, seed }: { now: string; dayOfYear: number; s
               <Button
                 variant="danger"
                 size="sm"
+                loading={reset.isPending}
                 disabled={busy}
-                onClick={() => reset.mutate(seed, { onSettled: () => setConfirming(false) })}
+                onClick={() => reset.mutate(seed, {
+                  onSettled: () => setConfirming(false),
+                  onSuccess: () => toast.success('Back to 1 January with fresh data.'),
+                })}
               >
                 Yes, reset
               </Button>
@@ -258,6 +267,7 @@ function ProgressRow({ p }: { p: CourseProgress }) {
 function CalendarSyncCard() {
   const outbox = useOutbox()
   const sync = useSyncNow()
+  const toast = useToast()
   const data = outbox.data
   return (
     <Card>
@@ -269,7 +279,12 @@ function CalendarSyncCard() {
             : `Dry run: changes are logged here but not sent to Google${data?.reason ? `: ${dryRunReason(data.reason)}` : ''}.`
         }
         actions={
-          <Button size="sm" variant="secondary" onClick={() => sync.mutate()} disabled={sync.isPending}>
+          <Button size="sm" variant="secondary" loading={sync.isPending} onClick={() => sync.mutate(undefined, {
+            onSuccess: (r) => r.failed > 0
+              ? toast.error(`${r.failed} change${r.failed === 1 ? '' : 's'} could not be sent. They will be tried again.`)
+              : toast.success(r.mode === 'live' ? `Sent ${r.done} change${r.done === 1 ? '' : 's'} to Google Calendar.` : 'Checked the queue (dry run, nothing sent to Google).'),
+            onError: (e) => toast.error(e.message),
+          })}>
             {sync.isPending ? 'Sending...' : 'Sync now'}
           </Button>
         }

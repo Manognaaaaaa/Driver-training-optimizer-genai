@@ -44,7 +44,7 @@ export default function DisruptionsPage() {
             value={tab}
             onChange={setTab}
           />
-          {tab === 'describe' ? <DescribeBox onParsed={setCurrent} /> : <ManualForm onCreated={setCurrent} />}
+          {tab === 'describe' ? <DescribeBox onParsed={setCurrent} quiet={current !== null} /> : <ManualForm onCreated={setCurrent} />}
         </CardBody>
       </Card>
       {current && (
@@ -55,7 +55,8 @@ export default function DisruptionsPage() {
   )
 }
 
-function DescribeBox({ onParsed }: { onParsed: (d: Disruption) => void }) {
+/** quiet: a check card is open below, so its Confirm button is this screen's main action. */
+function DescribeBox({ onParsed, quiet }: { onParsed: (d: Disruption) => void; quiet: boolean }) {
   const [text, setText] = useState('')
   const parse = useParse()
   const submit = (e: FormEvent) => {
@@ -76,7 +77,7 @@ function DescribeBox({ onParsed }: { onParsed: (d: Disruption) => void }) {
         />
       </label>
       <div className="flex flex-wrap items-center gap-2">
-        <Button type="submit" disabled={!text.trim() || parse.isPending}>{parse.isPending ? 'Reading...' : 'Read message'}</Button>
+        <Button type="submit" variant={quiet ? 'secondary' : 'primary'} disabled={!text.trim()} loading={parse.isPending}>{parse.isPending ? 'Reading...' : 'Read message'}</Button>
         <span className="text-xs text-gray-500">Try:</span>
         {EXAMPLES.map((x) => (
           <button key={x} type="button" className="text-xs text-indigo-600 hover:underline" onClick={() => setText(x)}>{x}</button>

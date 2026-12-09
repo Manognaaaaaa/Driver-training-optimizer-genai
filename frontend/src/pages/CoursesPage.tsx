@@ -20,7 +20,7 @@ export default function CoursesPage() {
       <PageHeader
         title="Courses"
         description="Progress, forecast and risk for each course. Forecasts refresh every simulated week; recompute to update them now."
-        actions={<Button variant="secondary" onClick={run} disabled={recompute.isPending}>{recompute.isPending ? 'Recomputing...' : 'Recompute now'}</Button>}
+        actions={<Button variant="secondary" onClick={run} loading={recompute.isPending}>{recompute.isPending ? 'Recomputing...' : 'Recompute now'}</Button>}
       />
       {rows.isPending ? (
         <LoadingState message="Loading courses..." />

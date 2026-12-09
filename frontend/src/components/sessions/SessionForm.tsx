@@ -56,7 +56,7 @@ export function SessionForm({ session, initialDate, onClose }: { session: Traini
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>Cancel</Button>
-          <Button type="submit" form="session-form" disabled={save.isPending}>{save.isPending ? 'Saving...' : 'Save'}</Button>
+          <Button type="submit" form="session-form" loading={save.isPending}>{save.isPending ? 'Saving...' : 'Save'}</Button>
         </>
       }
     >
