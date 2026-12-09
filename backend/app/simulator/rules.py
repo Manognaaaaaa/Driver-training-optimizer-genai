@@ -203,6 +203,9 @@ LOW_SHOW_UP_MARGIN = 0.05        # show-up this far below the fleet rate is a re
 LOW_FILL = 0.70                  # fill rate below this is a reason
 STALE_SHIFT = 0.10               # a locked alert is stale when the projection moves by 10% of the target
 RESOLVE_WEEKS = 2                # weeks in a row at low or achieved before an alert auto-resolves
+REPLAN_AFTER_DAYS = 14           # an approved alert still at risk this long after approval may be re-planned
+REPLAN_MIN_PHIT_GAIN = 0.15      # ...unless p_hit has risen at least this much since approval
+REPLAN_COOLDOWN_DAYS = 28        # at most one re-planned alert per course in this many days
 
 # ---- constraint checker (Phase 5) ---------------------------------------------------------
 

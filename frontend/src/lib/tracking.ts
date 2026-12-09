@@ -69,6 +69,14 @@ export interface Snapshot {
   risk_level: RiskLevel
 }
 
+export interface AlertFollows {
+  alert_id: number
+  approved_at: string
+  plan_id: number | null
+  p_hit_at_approval: number
+  p_hit_now: number
+}
+
 export interface Alert {
   id: number
   course_id: number
@@ -87,6 +95,11 @@ export interface Alert {
     target?: number
     reasons?: Reason[]
     latest?: { risk_level: RiskLevel; projected: number; p_hit: number; at: string }
+    /** Set on an alert opened because an approved one was still behind (re-planning). */
+    follows?: AlertFollows
+    /** Set on an approved alert closed because its plan was not enough. */
+    closed_as?: 'approved_insufficient'
+    followed_by?: number
     [key: string]: unknown
   }
   opened_at: string

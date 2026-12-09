@@ -4,6 +4,11 @@ Runs from the simulator's weekly hook (with a forecast snapshot per course) and 
 recompute_courses / recompute_course / recompute_all (Phase 8 disruptions), which never write snapshots, so a manual
 recompute is never counted as one of the "weeks in a row" needed to auto-resolve.
 Every change is audited with actor "system" (CLAUDE.md rule 9).
+
+Re-planning: an approved alert stays locked while its plan works. If, REPLAN_AFTER_DAYS after approval,
+the course is still medium or high risk and p_hit has not risen by REPLAN_MIN_PHIT_GAIN, the weekly hook
+closes it (resolved, details.closed_as = "approved_insufficient") and opens a new alert that links back
+(details.follows), at most once per course per REPLAN_COOLDOWN_DAYS. Setting REPLAN_APPROVED_ALERTS.
 """
 
 from __future__ import annotations
@@ -15,6 +20,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.config import get_settings
 from app.models import Alert, ForecastSnapshot
 from app.live.bus import alert_changed
 from app.services import audit
@@ -36,7 +42,7 @@ def active_alert(db: Session, course_id: int) -> Alert | None:
     ).first()
 
 
-NOTIFY = {"alert_opened": "opened", "alert_auto_resolved": "resolved"}
+NOTIFY = {"alert_opened": "opened", "alert_auto_resolved": "resolved", "alert_reopened": "opened"}
 
 
 def _audit(db: Session, action: str, alert: Alert, **details: Any) -> None:
@@ -56,6 +62,49 @@ def _settled_weeks(db: Session, course_id: int) -> bool:
         .order_by(ForecastSnapshot.sim_date.desc(), ForecastSnapshot.id.desc()).limit(rules.RESOLVE_WEEKS)
     ).all()
     return len(risks) == rules.RESOLVE_WEEKS and all(r in SETTLED for r in risks)
+
+
+def _last_reopen(db: Session, course_id: int) -> datetime | None:
+    """When this course last got an alert by re-planning (an alert that follows an approved one)."""
+    rows = db.scalars(select(Alert).where(Alert.course_id == course_id).order_by(Alert.id.desc())).all()
+    return next((a.opened_at for a in rows if (a.details or {}).get("follows")), None)
+
+
+def _should_replan(db: Session, alert: Alert, fc: CourseForecast, now: datetime) -> bool:
+    """An approved alert is re-planned when, 2 weeks after approval, the course is still medium or high
+    risk and p_hit has not risen by REPLAN_MIN_PHIT_GAIN since approval (counted from p_hit just before
+    the plan was applied, so the plan's own lift counts). At most one re-plan per course per cooldown."""
+    if not get_settings().REPLAN_APPROVED_ALERTS or fc.risk_level not in AT_RISK:
+        return False
+    approved = (alert.details or {}).get("approved") or {}
+    if not approved.get("at") or approved.get("p_hit_before") is None:
+        return False
+    if now - datetime.fromisoformat(approved["at"]) < timedelta(days=rules.REPLAN_AFTER_DAYS):
+        return False
+    if round(fc.projection.p_hit - approved["p_hit_before"], 3) >= rules.REPLAN_MIN_PHIT_GAIN:
+        return False
+    last = _last_reopen(db, alert.course_id)
+    return last is None or now - last >= timedelta(days=rules.REPLAN_COOLDOWN_DAYS)
+
+
+def _replan(db: Session, old: Alert, fc: CourseForecast, now: datetime) -> str:
+    """Close the approved alert as not enough and open a new one for the course that links back to it."""
+    approved = old.details["approved"]
+    p_now = round(fc.projection.p_hit, 3)
+    follows = {"alert_id": old.id, "approved_at": approved["at"], "plan_id": approved.get("plan_id"),
+               "p_hit_at_approval": approved["p_hit_before"], "p_hit_now": p_now}
+    new = Alert(course_id=old.course_id, status="open", risk_level=fc.risk_level,
+                shortfall_type=fc.shortfall_type or old.shortfall_type, details={**fc.details(), "follows": follows},
+                opened_at=now, updated_at=now)
+    db.add(new)
+    db.flush()
+    old.status, old.resolved_at, old.updated_at = "resolved", now, now
+    old.details = {**old.details, "closed_as": "approved_insufficient", "followed_by": new.id}
+    _audit(db, "alert_closed_insufficient", old, followed_by=new.id, p_hit_at_approval=approved["p_hit_before"],
+           p_hit_now=p_now, risk_level=fc.risk_level)
+    _audit(db, "alert_reopened", new, follows=old.id, risk_level=fc.risk_level, shortfall_type=new.shortfall_type,
+           projected=new.details["projected"], target=new.details["target"], p_hit=new.details["p_hit"])
+    return "replanned"
 
 
 def apply_forecast(db: Session, course_id: int, fc: CourseForecast, now: datetime, weekly: bool) -> str | None:
@@ -99,6 +148,9 @@ def apply_forecast(db: Session, course_id: int, fc: CourseForecast, now: datetim
                 _audit(db, "alert_marked_stale" if first else "alert_stale_updated", alert,
                        projected_at_lock=base, projected_now=latest["projected"], risk_now=fc.risk_level)
                 action = "stale"
+
+    if weekly and alert.status == "approved" and _should_replan(db, alert, fc, now):
+        return _replan(db, alert, fc, now)
 
     if weekly and alert.status in RESOLVABLE and _settled_weeks(db, course_id):
         alert.status, alert.resolved_at, alert.updated_at = "resolved", now, now

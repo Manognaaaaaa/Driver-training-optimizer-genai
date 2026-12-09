@@ -6,6 +6,7 @@ import { Badge, Card, CardBody, Drawer, ErrorState, LoadingState, Pagination, Se
 import { formatDate } from '../lib/format'
 import { ageText } from '../lib/inbox'
 import { ALERT_STATUS_LABELS, RISK_LABELS } from '../lib/risk'
+import { followsText } from '../lib/alertChain'
 import { useAlert, useAlerts, type Alert } from '../lib/tracking'
 
 const PAGE_SIZE = 20
@@ -68,7 +69,10 @@ export default function AlertsPage() {
                 {data.items.map((a) => (
                   <TR key={a.id} className={a.status === 'plans_ready' ? 'cursor-pointer bg-indigo-50/60' : 'cursor-pointer'}
                     onClick={() => navigate(`/alerts/${a.id}`)}>
-                    <TD className="font-medium">{a.course_name}</TD>
+                    <TD>
+                      <div className="font-medium">{a.course_name}</div>
+                      {followsText(a) && <div className="text-xs text-gray-500">{followsText(a)}</div>}
+                    </TD>
                     <TD><RiskBadge level={a.risk_level} /></TD>
                     <TD><ShortfallLabel type={a.shortfall_type} /></TD>
                     <TD>{a.details.projected !== undefined ? `${Math.round(a.details.projected)} of ${a.details.target}` : '-'}</TD>
@@ -76,6 +80,7 @@ export default function AlertsPage() {
                       <div className="flex items-center gap-1">
                         <AlertStatusBadge status={a.status} />
                         {a.stale && <Badge tone="warning">Numbers changed</Badge>}
+                        {a.details.closed_as === 'approved_insufficient' && <Badge tone="warning">Plan not enough</Badge>}
                         {a.status === 'plans_ready' && a.has_message && <Badge tone="success">Needs a decision</Badge>}
                       </div>
                     </TD>

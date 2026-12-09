@@ -60,6 +60,7 @@ class Settings(BaseSettings):
     PLANNER_HORIZON_DAYS: int = 42
     PLANNER_MIN_LEAD_HOURS: int = 48
     SOLVER_TIME_LIMIT_SECONDS: int = 3
+    REPLAN_APPROVED_ALERTS: bool = True   # reopen an approved alert that is still behind (rules.REPLAN_*)
 
     @property
     def provider_list(self) -> list[str]:
