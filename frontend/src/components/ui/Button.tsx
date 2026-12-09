@@ -19,12 +19,16 @@ const sizes: Record<Size, string> = {
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: Variant
   size?: Size
+  /** Shows a spinner and blocks clicks while an action runs. The label stays, so the button keeps its size. */
+  loading?: boolean
 }
 
-export function Button({ variant = 'primary', size = 'md', className, type = 'button', ...rest }: ButtonProps) {
+export function Button({ variant = 'primary', size = 'md', className, type = 'button', loading, disabled, children, ...rest }: ButtonProps) {
   return (
     <button
       type={type}
+      disabled={disabled || loading}
+      aria-busy={loading || undefined}
       className={cn(
         'inline-flex items-center justify-center gap-2 rounded-lg text-sm font-medium transition-colors',
         'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600',
@@ -34,6 +38,11 @@ export function Button({ variant = 'primary', size = 'md', className, type = 'bu
         className,
       )}
       {...rest}
-    />
+    >
+      {loading && (
+        <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent" aria-hidden="true" />
+      )}
+      {children}
+    </button>
   )
 }

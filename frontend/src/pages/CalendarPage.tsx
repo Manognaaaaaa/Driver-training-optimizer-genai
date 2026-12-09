@@ -4,13 +4,16 @@ import FullCalendar from '@fullcalendar/react'
 import timeGridPlugin from '@fullcalendar/timegrid'
 import { useQuery } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { PageHeader } from '../components/PageHeader'
 import { SessionDrawer } from '../components/sessions/SessionDrawer'
 import { SessionForm } from '../components/sessions/SessionForm'
 import { Button, Card, CardBody, ErrorState, LoadingState, Select, cn } from '../components/ui'
 import { apiGet } from '../lib/api'
+import { firstDate, parseSessionIds } from '../lib/calendarFilter'
+import { formatDate } from '../lib/format'
 import { FILL_COLORS, FILL_LABELS, fillLevel, type FillLevel } from '../lib/fill'
-import { queryKeys, toQuery, useAll, useDepots, type Course, type TrainingSession } from '../lib/resources'
+import { queryKeys, toQuery, useAll, useDepots, type Course, type Page, type TrainingSession } from '../lib/resources'
 import { useSimState } from '../lib/sim'
 
 /** Local date-time without a zone, the way the API stores times: "2026-01-11T00:00:00". */
@@ -28,6 +31,14 @@ export default function CalendarPage() {
   const [range, setRange] = useState<{ start: string; end: string } | null>(null)
   const [openId, setOpenId] = useState<number | null>(null)
   const [editing, setEditing] = useState<TrainingSession | 'new' | null>(null)
+  // ?sessions=1,2,3: show only these sessions (from an approved plan's result banner).
+  const [search, setSearch] = useSearchParams()
+  const onlyIds = parseSessionIds(search.get('sessions'))
+  const only = useQuery({
+    queryKey: ['sessions', 'ids', onlyIds],
+    queryFn: ({ signal }) => apiGet<Page<TrainingSession>>(`/api/sessions?ids=${onlyIds!.join(',')}&limit=200`, signal),
+    enabled: onlyIds !== null,
+  })
 
   const params = { start: range?.start, end: range?.end, course_id: courseId, depot_id: depotId }
   const events = useQuery({
@@ -37,9 +48,11 @@ export default function CalendarPage() {
     placeholderData: (prev) => prev,
   })
 
+  const onlyKey = onlyIds?.join(',') ?? ''
+  const onlySet = useMemo(() => (onlyKey ? new Set(onlyKey.split(',').map(Number)) : null), [onlyKey])
   const items: EventInput[] = useMemo(
     () =>
-      (events.data ?? []).map((s) => {
+      (events.data ?? []).filter((s) => !onlySet || onlySet.has(s.id)).map((s) => {
         const level = fillLevel(s.fill_rate, s.status)
         const c = FILL_COLORS[level]
         return {
@@ -54,11 +67,15 @@ export default function CalendarPage() {
           extendedProps: { session: s, level },
         }
       }),
-    [events.data],
+    [events.data, onlySet],
   )
 
   if (sim.isPending) return <LoadingState message="Loading the calendar..." />
   if (sim.isError) return <ErrorState title="Could not load the calendar" message={sim.error.message} onRetry={() => sim.refetch()} />
+  if (onlyIds && only.isPending) return <LoadingState message="Finding the sessions..." />
+  const onlyStarts = (only.data?.items ?? []).map((s) => s.start)
+  const startDate = (onlyIds && firstDate(onlyStarts)) || sim.data.now.slice(0, 10)
+  const clearOnly = () => setSearch((p) => { p.delete('sessions'); return p })
 
   return (
     <div className="space-y-4">
@@ -85,13 +102,29 @@ export default function CalendarPage() {
         </div>
         <Legend />
       </div>
+      {onlyIds && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm text-emerald-900" role="status">
+          <p>
+            {only.isError
+              ? 'Could not find those sessions.'
+              : <>Showing only the {onlyStarts.length} session{onlyStarts.length === 1 ? '' : 's'} changed by the approved plan
+                {onlyStarts.length > 0 && <>, from {formatDate([...onlyStarts].sort()[0])} to {formatDate([...onlyStarts].sort().at(-1)!)}</>}.
+                Use the arrows to see the following weeks.</>}
+          </p>
+          <span className="flex gap-3">
+            <button type="button" onClick={() => window.history.back()} className="font-medium text-emerald-900 underline">Back</button>
+            <button type="button" onClick={clearOnly} className="font-medium text-emerald-900 underline">Show every session</button>
+          </span>
+        </div>
+      )}
       {events.isError && <ErrorState title="Could not load sessions" message={events.error.message} onRetry={() => events.refetch()} />}
       <Card>
         <CardBody className="calendar">
           <FullCalendar
+            key={startDate}
             plugins={[timeGridPlugin, dayGridPlugin]}
             initialView="timeGridWeek"
-            initialDate={sim.data.now.slice(0, 10)}
+            initialDate={startDate}
             headerToolbar={{ left: 'prev,next today', center: 'title', right: 'timeGridWeek,dayGridMonth' }}
             buttonText={{ today: 'Sim today', week: 'Week', month: 'Month' }}
             now={sim.data.now}

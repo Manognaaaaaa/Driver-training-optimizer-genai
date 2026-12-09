@@ -43,6 +43,8 @@ export interface Approved {
   sessions_created: number
   bookings: number
   moves: number
+  new_session_ids?: number[]       // approvals before this field existed have none
+  changed_session_ids?: number[]
 }
 
 export interface AlertPlans {
@@ -64,6 +66,29 @@ export interface ApproveResult {
   projected_after: number
   p_hit_before: number
   p_hit_after: number
+  new_session_ids: number[]
+  changed_session_ids: number[]
+}
+
+/** Link to the calendar showing only the given sessions, or null if there are none. */
+export function calendarLink(a: Pick<Approved, 'new_session_ids' | 'changed_session_ids'>): string | null {
+  const ids = [...new Set([...(a.new_session_ids ?? []), ...(a.changed_session_ids ?? [])])].sort((x, y) => x - y)
+  return ids.length ? `/calendar?sessions=${ids.join(',')}` : null
+}
+
+/** Why a chance that does not move can still be a good plan. Null when the numbers speak for themselves. */
+export function chanceNote(s: Pick<PlanScores, 'p_hit_before' | 'p_hit_after' | 'expected_gain'>): string | null {
+  const same = Math.round(s.p_hit_before * 100) === Math.round(s.p_hit_after * 100)
+  if (s.p_hit_after < 0.05 && s.expected_gain > 0) {
+    return 'The full target is still out of reach this year, but this plan closes part of the gap.'
+  }
+  if (same && s.p_hit_after >= 0.95) return 'The target was already very likely; this plan adds a safety margin.'
+  return null
+}
+
+/** "1 driver", "3 drivers" */
+export function plural(n: number, word: string): string {
+  return `${n} ${word}${n === 1 ? '' : 's'}`
 }
 
 /** "Highest chance" or "Highest chance · Fairest" */

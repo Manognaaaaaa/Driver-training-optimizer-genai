@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { actionText, ageText, chanceChange, changes, fairnessText, gainText, tagLine } from './inbox'
+import { actionText, ageText, calendarLink, chanceChange, chanceNote, changes, fairnessText, gainText, plural, tagLine } from './inbox'
 
 describe('inbox helpers', () => {
   it('formats the chance before and after as percentages', () => {
@@ -36,5 +36,23 @@ describe('inbox helpers', () => {
       .toBe('Book Ravi Kumar into First Aid, Tue 13 Jan, 14:00')
     expect(actionText({ type: 'move_driver', driver: { name: 'Sara Ali', employee_code: 'D012', shift: 'day' }, from: 'A', to: 'B' }))
       .toBe('Move Sara Ali (D012) from A to B')
+  })
+})
+
+describe('approval result helpers', () => {
+  it('links the calendar to the new and changed sessions, once each, in order', () => {
+    expect(calendarLink({ new_session_ids: [12, 10], changed_session_ids: [10, 3] })).toBe('/calendar?sessions=3,10,12')
+    expect(calendarLink({})).toBeNull()
+  })
+
+  it('explains a chance that stays near zero', () => {
+    expect(chanceNote({ p_hit_before: 0, p_hit_after: 0.01, expected_gain: 24 })).toContain('closes part of the gap')
+    expect(chanceNote({ p_hit_before: 0.99, p_hit_after: 0.99, expected_gain: 3 })).toContain('safety margin')
+    expect(chanceNote({ p_hit_before: 0.2, p_hit_after: 0.7, expected_gain: 10 })).toBeNull()
+  })
+
+  it('pluralises', () => {
+    expect(plural(1, 'driver')).toBe('1 driver')
+    expect(plural(0, 'session')).toBe('0 sessions')
   })
 })

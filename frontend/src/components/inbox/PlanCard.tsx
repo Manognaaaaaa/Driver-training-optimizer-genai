@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { actionText, chanceChange, changes, fairnessText, gainText, tagLine, type RankedPlan } from '../../lib/inbox'
-import { Badge, Button, Card } from '../ui'
+import { actionText, chanceChange, chanceNote, fairnessText, gainText, type RankedPlan } from '../../lib/inbox'
+import { Badge, Button, Card, cn } from '../ui'
 
 const STATUS: Record<RankedPlan['status'], { label: string; tone: 'success' | 'neutral' | 'danger' | 'warning' } | null> = {
   proposed: null,
@@ -9,67 +9,90 @@ const STATUS: Record<RankedPlan['status'], { label: string; tone: 'success' | 'n
   superseded: { label: 'Not chosen', tone: 'neutral' },
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
+const PREVIEW = 4
+
+function Row({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
   return (
-    <div>
-      <dt className="text-xs text-gray-500">{label}</dt>
-      <dd className="text-sm font-medium text-gray-900">{value}</dd>
+    <div className="flex items-baseline justify-between gap-3 py-1.5">
+      <dt className="shrink-0 text-sm text-gray-600">{label}</dt>
+      <dd className={cn('text-right text-sm tabular-nums text-gray-900', strong && 'font-semibold')}>{value}</dd>
     </div>
   )
 }
 
-export function PlanCard({ plan, canDecide, onApprove, onReject }: {
+/** One plan: the trade-off tag as the title, the same numbers in the same order on every card, then what it does. */
+export function PlanCard({ plan, canDecide, recommended, busy, showTradeoff = true, onApprove, onReject }: {
   plan: RankedPlan
+  /** The template trade-off only repeats the numbers above it; show the AI's. */
+  showTradeoff?: boolean
   canDecide: boolean
+  recommended: boolean
+  busy?: boolean
   onApprove: () => void
   onReject: () => void
 }) {
-  const [open, setOpen] = useState(false)
+  const [all, setAll] = useState(false)
   const s = plan.scores
   // A superseded plan with violations was refused at approval: the schedule changed under it.
   const status = plan.status === 'superseded' && plan.violations.length > 0
     ? { label: 'No longer fits', tone: 'warning' as const }
     : STATUS[plan.status]
   const decidable = canDecide && plan.status === 'proposed'
+  const note = chanceNote(s)
+  const shown = all ? plan.actions : plan.actions.slice(0, PREVIEW)
+  const titleId = `plan-${plan.id}-title`
   return (
-    <Card className={plan.status === 'approved' ? 'border-emerald-400 ring-1 ring-emerald-300' : undefined}>
-      <div className="flex h-full flex-col gap-3 p-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <Badge tone="accent">{tagLine(plan)}</Badge>
-          {plan.source === 'greedy' && <Badge>Simple fill</Badge>}
+    <Card aria-labelledby={titleId}
+      className={cn('flex flex-col lg:row-span-5 lg:grid lg:grid-rows-subgrid lg:gap-0', plan.status === 'approved' && 'border-emerald-500 ring-1 ring-emerald-400',
+        decidable && recommended && 'border-indigo-300')}>
+      <div className="space-y-1 border-b border-gray-200 p-4">
+        <div className="flex items-start justify-between gap-2">
+          <h3 id={titleId} className="text-base font-semibold text-gray-900">{plan.tag || `Plan ${plan.rank}`}</h3>
           {status && <Badge tone={status.tone}>{status.label}</Badge>}
         </div>
-        <div>
-          <h3 className="text-sm font-semibold text-gray-900">{plan.headline ?? `Plan ${plan.rank}`}</h3>
-          {plan.tradeoff && <p className="mt-1 text-sm text-gray-600">{plan.tradeoff}</p>}
-        </div>
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-2">
-          <Stat label="Extra completions" value={gainText(s.expected_gain)} />
-          <Stat label="Chance of hitting target" value={chanceChange(s.p_hit_before, s.p_hit_after)} />
-          <Stat label="Booking changes" value={String(changes(s))} />
-          <Stat label="New sessions" value={String(s.n_new_sessions)} />
-          <div className="col-span-2"><Stat label="Fairness" value={fairnessText(s.fairness_gap)} /></div>
-        </dl>
-        <div>
-          <button type="button" className="text-sm font-medium text-indigo-600 hover:underline" onClick={() => setOpen((v) => !v)}
-            aria-expanded={open}>
-            {open ? 'Hide' : 'Show'} the {plan.actions.length} change{plan.actions.length === 1 ? '' : 's'}
+        {(plan.extra_tags.length > 0 || plan.source === 'greedy') && (
+          <p className="text-xs text-gray-600">
+            {plan.extra_tags.length > 0 && <>Also: {plan.extra_tags.join(', ')}. </>}
+            {plan.source === 'greedy' && 'Made by the simple fill-the-seats method, not the solver.'}
+          </p>
+        )}
+        {plan.headline && <p className="text-sm text-gray-700">{plan.headline}</p>}
+      </div>
+
+      <dl className="divide-y divide-gray-100 px-4 pt-3">
+        <Row label="Extra completions" value={gainText(s.expected_gain)} strong />
+        <Row label="Chance of hitting target" value={chanceChange(s.p_hit_before, s.p_hit_after)} strong />
+        <Row label="New sessions" value={String(s.n_new_sessions)} />
+        <Row label="Drivers booked" value={String(s.n_enrolls)} />
+        <Row label="Drivers moved" value={String(s.n_moves)} />
+        <Row label="Fairness" value={fairnessText(s.fairness_gap)} />
+      </dl>
+      <div className="space-y-2 px-4 pt-2">
+        {note && <p className="text-xs text-gray-600">{note}</p>}
+        {showTradeoff && plan.tradeoff && <p className="text-sm text-gray-700"><span className="font-medium">Trade-off:</span> {plan.tradeoff}</p>}
+      </div>
+      <div className="px-4 pt-3">
+        <h4 className="text-sm font-medium text-gray-900">What this plan does</h4>
+        <ul className="mt-1 max-h-72 space-y-1 overflow-y-auto text-sm text-gray-700">
+          {shown.map((a, i) => <li key={i} className="border-l-2 border-gray-200 pl-2">{actionText(a)}.</li>)}
+        </ul>
+        {plan.actions.length > PREVIEW && (
+          <button type="button" aria-expanded={all} onClick={() => setAll((v) => !v)}
+            className="mt-1 rounded text-sm font-medium text-indigo-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600">
+            {all ? 'Show fewer' : `Show all ${plan.actions.length} changes`}
           </button>
-          {open && (
-            <ul className="mt-2 max-h-64 space-y-1 overflow-y-auto text-sm text-gray-700">
-              {plan.actions.map((a, i) => <li key={i} className="border-l-2 border-gray-200 pl-2">{actionText(a)}</li>)}
-            </ul>
-          )}
-        </div>
+        )}
+      </div>
+      <div className="flex flex-col justify-end gap-2 p-4">
         {plan.status === 'superseded' && plan.violations.length > 0 && (
-          <ul className="list-disc space-y-0.5 rounded bg-amber-50 py-2 pl-6 pr-2 text-xs text-amber-800">
+          <ul className="list-disc space-y-0.5 rounded bg-amber-50 py-2 pl-6 pr-2 text-xs text-amber-900">
             {plan.violations.slice(0, 4).map((v, i) => <li key={i}>{v.message}</li>)}
           </ul>
         )}
         {decidable && (
-          <div className="mt-auto flex gap-2 pt-1">
-            <Button size="sm" onClick={onApprove}>Approve</Button>
-            <Button size="sm" variant="secondary" onClick={onReject}>Reject</Button>
+          <div className="flex items-center gap-2">
+            <Button variant={recommended ? 'primary' : 'secondary'} loading={busy} onClick={onApprove}>Approve this plan</Button>
+            <Button variant="ghost" onClick={onReject}>Reject</Button>
           </div>
         )}
       </div>

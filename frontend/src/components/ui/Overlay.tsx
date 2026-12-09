@@ -89,8 +89,8 @@ export function ConfirmDialog({ open, title, message, confirmLabel, tone = 'dang
           <Button variant="secondary" onClick={onCancel} disabled={busy}>
             Cancel
           </Button>
-          <Button variant={tone} onClick={onConfirm} disabled={busy}>
-            {busy ? 'Working...' : confirmLabel}
+          <Button variant={tone} onClick={onConfirm} loading={busy}>
+            {confirmLabel}
           </Button>
         </>
       }
