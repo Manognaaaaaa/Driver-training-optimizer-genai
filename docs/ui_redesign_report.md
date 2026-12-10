@@ -14,7 +14,7 @@ The first UI was built for the demo and spoke like an engineer: "plans", "alerts
 | Banned words on screen, including text from the server (`npm run jargon:live`) | not measured; the audit found "Read by groq, 1887 tokens", "Enrollment created × 41", "Planner run finished" and more | **0 on every page** |
 | Serious or critical accessibility issues (`npm run a11y`, axe, WCAG 2.1 AA) | 38 when first measured in UI-7 | **0 on every page and open state** ([report](a11y_report.md)) |
 | Layout jump while a page loads (cumulative layout shift) | not measured | 0 to 0.001 on every page (under 0.1 is good) |
-| Frontend tests | 196 before UI-4 | **320** |
+| Frontend tests | 196 before UI-4 | **322** |
 
 ### The 6 manager tasks
 
@@ -187,9 +187,15 @@ Two guards keep it that way:
   - links shown by colour only
   - unnamed calendar arrow icons
   - a misused attribute on table rows
+- **Keyboard only** (found in the live check, which axe cannot see):
+  - Tab used to leave an open dialog and reach the buttons behind it, so Enter could pick a different option from the one being confirmed. Dialogs and side panels now keep focus inside, and give it back to the button that opened them.
+  - A **Skip to main content** link is the first thing Tab reaches. It saves about 20 presses past the menu.
+  - Tasks 2 (choose an option) and 5 (add a driver) were done end to end with the keyboard alone, with a visible focus ring at every step.
+- **Phones:** the top bar used to push the page 72 px wider than a phone screen. It now shows only the date and icons there, the labels stay readable by screen readers, and card headers wrap their filters below the title. No page scrolls sideways at 390, 1024, 1280, 1440 or 1920 px.
 - **Faster feel:**
   - Discarding a report shows at once, and is put back if the server refuses.
   - Resting the pointer on (or tabbing to) a problem starts loading it, so the Problem page opens already filled.
+  - Measured live: with the server slowed to 3.4 s, a discarded report showed as Discarded after 36 ms. A problem opened in 70 ms after hovering, with no new requests.
 - **The manager test:** script and recording sheets in [manager_test.md](manager_test.md).
 
 ## Manager test results

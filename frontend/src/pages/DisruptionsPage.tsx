@@ -111,7 +111,7 @@ function History({ onOpen }: { onOpen: (d: Disruption) => void }) {
         title="History"
         description="Every problem report: typed by you, filled in with the form, or made by the demo clock. Click one to open it."
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <UpdatedAt at={dataUpdatedAt} />
             <Select className="w-44" aria-label="Status" value={status} onChange={(e) => { setStatus(e.target.value); setOffset(0) }}>
               <option value="">Any status</option>
