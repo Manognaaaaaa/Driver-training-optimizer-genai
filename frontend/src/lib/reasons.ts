@@ -75,3 +75,8 @@ export function topReason(row: { reasons: Reason[]; shortfall_type: string | nul
   const best = order.map((code) => row.reasons.find((r) => r.code === code)).find(Boolean) ?? row.reasons[0]
   return shortReason(best)
 }
+
+/** The reasons worth a bullet: at most 4, without the "expected by 31 Dec" one that the card already shows as a number. */
+export function summaryReasons(reasons: Reason[] | undefined): Reason[] {
+  return (reasons ?? []).filter((r) => r.code !== 'projected_short').slice(0, 4)
+}

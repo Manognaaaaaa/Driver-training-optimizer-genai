@@ -1,3 +1,4 @@
+import { formatDate } from './format'
 // The options on a problem, in a manager's words: verdict, recommended option, change lines, fairness, changes by day.
 import type { RankedPlan } from './inbox'
 import type { PlanAction, PlanScores } from './planner'
@@ -110,4 +111,17 @@ export function groupByDay(actions: PlanAction[]): { day: string; actions: PlanA
   return [...groups.entries()]
     .map(([day, list]) => ({ day, actions: list }))
     .sort((a, b) => (a.day === 'Other changes' ? 1 : b.day === 'Other changes' ? -1 : dayOrder(a.day) - dayOrder(b.day)))
+}
+
+const pctInt = (p: number) => Math.round(p * 100)
+
+/** The chance the options were made against: every option of one search shares the same "before". */
+export function chanceWhenMade(plans: { scores: { p_hit_before: number } }[]): number | null {
+  return plans.length ? plans[0].scores.p_hit_before : null
+}
+
+/** "These options were made on Thu 14 May, when the chance was 8%. It is now 14%." Null when the chance has not moved. */
+export function outOfDateText(made: number | null, now: number | null, madeOn: string | null): string | null {
+  if (made === null || now === null || pctInt(made) === pctInt(now)) return null
+  return `These options were made ${madeOn ? `on ${formatDate(madeOn)}` : 'earlier'}, when the chance was ${pctInt(made)}%. It is now ${pctInt(now)}%.`
 }

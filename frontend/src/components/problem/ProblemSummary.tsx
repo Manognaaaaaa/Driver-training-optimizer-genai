@@ -1,7 +1,7 @@
 import { CalendarX, Gauge, TrendingDown, TrendingUp, UserMinus, Users, Armchair, Trophy, Hourglass, type LucideIcon } from 'lucide-react'
 import { problemSentence, chanceNow } from '../../lib/problems'
-import { shortReason } from '../../lib/reasons'
-import type { Alert, Reason } from '../../lib/tracking'
+import { shortReason, summaryReasons } from '../../lib/reasons'
+import type { Alert } from '../../lib/tracking'
 import { Card, ChanceMeter, ProgressRing, STATUSES, statusForRisk } from '../ui'
 
 const ICONS: Record<string, LucideIcon> = {
@@ -14,11 +14,6 @@ const ICONS: Record<string, LucideIcon> = {
   ahead_of_pace: TrendingUp,
   achieved: Trophy,
   few_sessions: Hourglass,
-}
-
-/** The reasons worth a bullet: at most 4, without the "expected by 31 Dec" one that the card already shows as a number. */
-export function summaryReasons(reasons: Reason[] | undefined): Reason[] {
-  return (reasons ?? []).filter((r) => r.code !== 'projected_short').slice(0, 4)
 }
 
 /** The top of the Problem page: one sentence, done against target, where it is likely to end up, today's chance, and why. */

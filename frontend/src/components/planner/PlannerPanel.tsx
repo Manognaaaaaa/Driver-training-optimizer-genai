@@ -36,7 +36,7 @@ export function PlannerPanel({ alert, newRequest = 0 }: { alert: Alert; newReque
   // "Make new options" pressed elsewhere on the page (for example on the out-of-date warning).
   const seen = useRef(newRequest)
   const askRef = useRef(ask)
-  askRef.current = ask
+  useEffect(() => { askRef.current = ask })
   useEffect(() => {
     if (newRequest === seen.current) return
     seen.current = newRequest
