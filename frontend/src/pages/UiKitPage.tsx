@@ -235,7 +235,7 @@ export default function UiKitPage() {
           <Callout tone="info" title="The expected totals update every Saturday">Using an option updates this course's expected total straight away.</Callout>
           <Callout tone="success" title="Option in use" action={<Button variant="secondary" size="sm">See the calendar</Button>}>3 sessions added and 41 drivers booked.</Callout>
           <Callout tone="warning" title="Ahmed Saleh is off on Tue 26 May">No sessions are affected, but he cannot be given new ones that day.</Callout>
-          <Callout tone="danger" title="This option can no longer be used" action={<Button size="sm">Find new options</Button>}>A session it uses was cancelled after the option was made.</Callout>
+          <Callout tone="danger" title="This option can no longer be used" action={<Button size="sm">Make new options</Button>}>A session it uses was cancelled after the option was made.</Callout>
         </div>
       </Section>
 

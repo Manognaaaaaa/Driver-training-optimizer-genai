@@ -14,8 +14,8 @@ export function HowAiMadeThese({ run }: { run: PlannerRun }) {
   const providers = [...new Set(run.trace.map((t) => t.provider).filter(Boolean))].join(', ')
   return (
     <details className="group space-y-5" data-help-section>
-      <summary className="cursor-pointer select-none text-sm font-medium text-brand-700 hover:underline">
-        How the AI made these
+      <summary className="cursor-pointer select-none text-small font-medium text-brand-700 hover:underline">
+        How the AI made these options
       </summary>
       <div className="mt-4 space-y-5">
         <p className="flex items-start gap-2 text-sm text-gray-600">

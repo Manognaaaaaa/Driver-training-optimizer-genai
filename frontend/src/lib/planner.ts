@@ -244,3 +244,20 @@ export function useStartRun(alertId: number) {
     },
   })
 }
+
+/** The five stages shown while options are being made. */
+export const MAKING_STAGES = ['Reading the problem', 'AI is suggesting ideas', 'Scheduler is building options', 'Checking the rules', 'Picking the best 3'] as const
+
+/** Which of the five stages a running search is on (0 to 4), from the run's progress. */
+export function makingStage(progress: PlannerRun['progress'] | undefined): number {
+  switch (progress?.stage) {
+    case 'asking':
+    case 'refining': return 1
+    case 'solving': return 2
+    case 'reviewing': return 3
+    case 'ranking':
+    case 'explaining':
+    case 'done': return 4
+    default: return 0
+  }
+}

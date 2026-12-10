@@ -166,3 +166,16 @@ export function useDecisions(alertId: number) {
     }),
   }
 }
+
+const pctText = (p: number) => `${Math.round(p * 100)}%`
+
+/** What changed once an option was used, as plain lines. Lines with nothing to say are left out. */
+export function approvedLines(a: Approved): string[] {
+  const lines: string[] = []
+  if (a.sessions_created) lines.push(`${plural(a.sessions_created, 'session')} added`)
+  if (a.bookings) lines.push(`${plural(a.bookings, 'driver')} booked`)
+  if (a.moves) lines.push(`${plural(a.moves, 'driver')} moved to better times`)
+  lines.push(`Chance to hit the target: ${pctText(a.p_hit_before)} before, ${pctText(a.p_hit_after)} after`)
+  lines.push(`Expected by 31 Dec: ${Math.round(a.projected_before)} before, ${Math.round(a.projected_after)} after`)
+  return lines
+}

@@ -19,7 +19,7 @@ export const W = {
   useOption: 'Use this option',
   notThisOne: 'Not this one',
   noneOfThese: 'None of these',
-  makeOptions: 'Find new options',
+  makeOptions: 'Make new options',
   aiIdea: 'AI idea',
   aiIdeas: 'AI ideas',
   scheduler: 'scheduler',

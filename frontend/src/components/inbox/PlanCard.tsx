@@ -1,97 +1,110 @@
-import { useState } from 'react'
-import { actionText, chanceChange, chanceNote, fairnessText, gainText, type RankedPlan } from '../../lib/inbox'
-import { Badge, Button, Card, cn } from '../ui'
+import { ArrowRightLeft, CalendarPlus, CircleAlert, CircleCheck, Star, UserPlus, type LucideIcon } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { chanceNote, type RankedPlan } from '../../lib/inbox'
+import { changeLines, fairnessLine, optionTitle, type ChangeLine } from '../../lib/options'
 import { W, plain } from '../../lib/wording'
+import { Button, Card, ChanceMeter, StatusPill, cn } from '../ui'
 
-const STATUS: Record<RankedPlan['status'], { label: string; tone: 'success' | 'neutral' | 'danger' | 'warning' } | null> = {
-  proposed: null,
-  approved: { label: 'In use', tone: 'success' },
-  rejected: { label: 'Turned down', tone: 'neutral' },
-  superseded: { label: 'Not chosen', tone: 'neutral' },
+const LINE_ICONS: Record<ChangeLine['kind'], LucideIcon> = { book: UserPlus, move: ArrowRightLeft, add: CalendarPlus }
+
+/** What happened to an option, when it can no longer be chosen. */
+function optionStatus(plan: RankedPlan) {
+  if (plan.status === 'approved') return <StatusPill status="approved" size="sm" />
+  if (plan.status === 'rejected') return <StatusPill status="rejected" size="sm" />
+  if (plan.status === 'superseded') return <StatusPill status="cancelled" size="sm" label={plan.violations.length ? 'No longer fits' : 'Not chosen'} />
+  return null
 }
 
-const PREVIEW = 4
-
-function Row({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
-  return (
-    <div className="flex items-baseline justify-between gap-3 py-1.5">
-      <dt className="shrink-0 text-sm text-gray-600">{label}</dt>
-      <dd className={cn('text-right text-sm tabular-nums text-gray-900', strong && 'font-semibold')}>{value}</dd>
-    </div>
-  )
-}
-
-/** One plan: the trade-off tag as the title, the same numbers in the same order on every card, then what it does. */
-export function PlanCard({ plan, canDecide, recommended, busy, showTradeoff = true, onApprove, onReject }: {
+/**
+ * One option, laid out the same on every card so they line up side by side (a subgrid of 5 rows):
+ * title, chance before and after, what it does, fairness and the AI's note, then the buttons.
+ */
+export function PlanCard({ plan, canDecide, recommended, busy, showTradeoff = true, onApprove, onReject, onShowChanges }: {
   plan: RankedPlan
-  /** The template trade-off only repeats the numbers above it; show the AI's. */
+  /** The template trade-off only repeats the numbers; show the AI's. */
   showTradeoff?: boolean
   canDecide: boolean
   recommended: boolean
   busy?: boolean
   onApprove: () => void
   onReject: () => void
+  onShowChanges: () => void
 }) {
-  const [all, setAll] = useState(false)
   const s = plan.scores
-  // A superseded plan with violations was refused at approval: the schedule changed under it.
-  const status = plan.status === 'superseded' && plan.violations.length > 0
-    ? { label: 'No longer fits', tone: 'warning' as const }
-    : STATUS[plan.status]
   const decidable = canDecide && plan.status === 'proposed'
+  const fair = fairnessLine(s)
   const note = chanceNote(s)
-  const shown = all ? plan.actions : plan.actions.slice(0, PREVIEW)
-  const titleId = `plan-${plan.id}-title`
+  const titleId = `option-${plan.id}-title`
   return (
-    <Card aria-labelledby={titleId} data-tour="option"
-      className={cn('flex flex-col lg:row-span-5 lg:grid lg:grid-rows-subgrid lg:gap-0', plan.status === 'approved' && 'border-emerald-500 ring-1 ring-emerald-400',
-        decidable && recommended && 'border-indigo-300')}>
-      <div className="space-y-1 border-b border-gray-200 p-4">
-        <div className="flex items-start justify-between gap-2">
-          <h3 id={titleId} className="text-base font-semibold text-gray-900">{plan.tag || `${W.option} ${plan.rank}`}</h3>
-          {status && <Badge tone={status.tone}>{status.label}</Badge>}
-        </div>
-        {(plan.extra_tags.length > 0 || plan.source === 'greedy') && (
-          <p className="text-xs text-gray-600">
-            {plan.extra_tags.length > 0 && <>Also: {plan.extra_tags.join(', ')}. </>}
-            {plan.source === 'greedy' && 'Made by simply filling free seats, without the AI.'}
-          </p>
+    <Card role="group" aria-labelledby={titleId} data-tour="option" data-testid="option-card"
+      className={cn('relative flex flex-col lg:row-span-5 lg:grid lg:grid-rows-subgrid lg:gap-0',
+        plan.status === 'approved' && 'ring-2 ring-ok', decidable && recommended && 'ring-2 ring-brand-500')}>
+      {/* 1. Title: wraps instead of being cut off */}
+      <div className="space-y-1.5 px-5 pb-3 pt-5">
+        {decidable && recommended && (
+          <span className="inline-flex items-center gap-1 rounded-full bg-brand-600 px-2.5 py-0.5 text-xs font-semibold text-white" data-testid="recommended">
+            <Star className="h-3.5 w-3.5" aria-hidden="true" /> Recommended
+          </span>
         )}
-        {plan.headline && <p className="text-sm text-gray-700">{plain(plan.headline)}</p>}
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <h3 id={titleId} className="text-section text-gray-900">{optionTitle(plan.tag, plan.rank)}</h3>
+          {optionStatus(plan)}
+        </div>
+        {plan.extra_tags.length > 0 && <p className="text-xs text-gray-600">Also: {plan.extra_tags.map((t) => optionTitle(t, plan.rank)).join(', ')}</p>}
       </div>
 
-      <dl className="divide-y divide-gray-100 px-4 pt-3">
-        <Row label="Extra completions" value={gainText(s.expected_gain)} strong />
-        <Row label="Chance of hitting target" value={chanceChange(s.p_hit_before, s.p_hit_after)} strong />
-        <Row label="New sessions" value={String(s.n_new_sessions)} />
-        <Row label="Drivers booked" value={String(s.n_enrolls)} />
-        <Row label="Drivers moved" value={String(s.n_moves)} />
-        <Row label="Fairness" value={fairnessText(s.fairness_gap)} />
-      </dl>
-      <div className="space-y-2 px-4 pt-2">
-        {note && <p className="text-xs text-gray-600">{note}</p>}
-        {showTradeoff && plan.tradeoff && <p className="text-sm text-gray-700"><span className="font-medium">Trade-off:</span> {plain(plan.tradeoff)}</p>}
+      {/* 2. The chance before and after: the biggest thing on the card */}
+      <div className="border-y border-gray-100 bg-gray-50/60 px-5 py-4">
+        <ChanceMeter before={s.p_hit_before} after={s.p_hit_after} label="Chance to hit the target" className="[&_[data-testid=chance-after]]:text-xl" />
+        {note && <p className="mt-2 text-xs text-gray-600">{note}</p>}
       </div>
-      <div className="px-4 pt-3">
-        <h4 className="text-sm font-medium text-gray-900">What this option does</h4>
-        <ul className="mt-1 max-h-72 space-y-1 overflow-y-auto text-sm text-gray-700">
-          {shown.map((a, i) => <li key={i} className="border-l-2 border-gray-200 pl-2">{actionText(a)}.</li>)}
-        </ul>
-        {plan.actions.length > PREVIEW && (
-          <button type="button" aria-expanded={all} onClick={() => setAll((v) => !v)}
-            className="mt-1 rounded text-sm font-medium text-indigo-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600">
-            {all ? 'Show fewer' : `Show all ${plan.actions.length} changes`}
-          </button>
+
+      {/* 3. What it does */}
+      <ul className="space-y-2 px-5 py-4" data-testid="change-lines">
+        {changeLines(s).map((l) => {
+          const Icon = LINE_ICONS[l.kind]
+          return (
+            <li key={l.kind} className="flex items-center gap-2 text-small text-gray-800">
+              <Icon className="h-4 w-4 shrink-0 text-brand-700" aria-hidden="true" />
+              <span className="tabular-nums">{l.text}</span>
+            </li>
+          )
+        })}
+        {plan.actions.length > 0 && (
+          <li>
+            <button type="button" onClick={onShowChanges}
+              className="rounded text-small font-medium text-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600">
+              See every change ({plan.actions.length})
+            </button>
+          </li>
         )}
+      </ul>
+
+      {/* 4. Fairness and the AI's note */}
+      <div className="space-y-2 px-5 pb-4">
+        <p className={cn('flex items-start gap-2 text-small', fair.warning ? 'text-amber-800' : 'text-emerald-800')} data-testid="fairness">
+          {fair.warning
+            ? <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            : <CircleCheck className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />}
+          <span>
+            {fair.text}
+            {fair.warning && <> <Link to="/ai-checks?tab=fairness" className="font-medium underline">How fairness is checked</Link></>}
+          </span>
+        </p>
+        {plan.headline && <p className="text-small text-gray-700">{plain(plan.headline)}</p>}
+        {showTradeoff && plan.tradeoff && <p className="text-small text-gray-600">{plain(plan.tradeoff)}</p>}
+        {plan.source === 'greedy' && <p className="text-xs text-gray-500">Made by simply filling free seats, without the AI.</p>}
       </div>
-      <div className="flex flex-col justify-end gap-2 p-4">
+
+      {/* 5. Buttons, always at the bottom */}
+      <div className="mt-auto flex flex-col justify-end gap-2 px-5 pb-5">
         {plan.status === 'superseded' && plan.violations.length > 0 && (
-          <ul className="list-disc space-y-0.5 rounded bg-amber-50 py-2 pl-6 pr-2 text-xs text-amber-900">
+          <ul className="list-disc space-y-0.5 rounded-lg bg-watch-soft py-2 pl-6 pr-2 text-xs text-amber-900">
             {plan.violations.slice(0, 4).map((v, i) => <li key={i}>{v.message}</li>)}
           </ul>
         )}
         {decidable && (
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button variant={recommended ? 'primary' : 'secondary'} loading={busy} onClick={onApprove}>{W.useOption}</Button>
             <Button variant="ghost" onClick={onReject}>{W.notThisOne}</Button>
           </div>
