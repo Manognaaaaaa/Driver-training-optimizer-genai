@@ -72,7 +72,7 @@ export default function AlertsPage() {
               <TBody>
                 {data.items.map((a) => (
                   <TR key={a.id} className={cn('cursor-pointer', a.status === 'plans_ready' && 'bg-indigo-50/60', flashClass(flash, a.id))}
-                    onClick={() => navigate(`/alerts/${a.id}`)}>
+                    onClick={() => navigate(`/action-needed/${a.id}`)}>
                     <TD>
                       <div className="font-medium">{a.course_name}</div>
                       {followsText(a) && <div className="text-xs text-gray-500">{followsText(a)}</div>}
@@ -131,7 +131,7 @@ function AlertBody({ a }: { a: Alert }) {
     <div className="space-y-6">
       <AlertFacts a={a} />
       <div className="flex flex-wrap gap-4 text-sm">
-        <Link to={`/alerts/${a.id}`} className="font-medium text-indigo-700 hover:underline">
+        <Link to={`/action-needed/${a.id}`} className="font-medium text-indigo-700 hover:underline">
           {a.status === 'plans_ready' ? 'Review the plans' : 'Open planning'}
         </Link>
         <Link to={`/courses/${a.course_id}`} className="text-indigo-700 hover:underline">Open the course</Link>

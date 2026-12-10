@@ -26,17 +26,17 @@ export function attentionItems(ready: Alert[], open: Alert[], waiting: Disruptio
     ...ready.map((a): AttentionItem => ({
       key: `alert-${a.id}`, kind: 'decide', title: `${a.course_name}: plans ready`,
       detail: `${RISK_LABELS[a.risk_level]}, ${forecast(a)}. Compare the plans and approve one.`,
-      action: 'Review plans', to: `/alerts/${a.id}`, tone: a.risk_level === 'high' ? 'danger' : 'warning',
+      action: 'Review plans', to: `/action-needed/${a.id}`, tone: a.risk_level === 'high' ? 'danger' : 'warning',
     })),
     ...waiting.map((d): AttentionItem => ({
       key: `disruption-${d.id}`, kind: 'check', title: 'A disruption needs a check',
       detail: d.raw_text ? `"${d.raw_text}"` : 'Check what the app understood before anything changes.',
-      action: 'Check it', to: `/disruptions?open=${d.id}`, tone: 'accent',
+      action: 'Check it', to: `/report?open=${d.id}`, tone: 'accent',
     })),
     ...open.map((a): AttentionItem => ({
       key: `alert-${a.id}`, kind: 'plan', title: `${a.course_name}: may miss its target`,
       detail: `${RISK_LABELS[a.risk_level]}, ${forecast(a)}. No plans yet.`,
-      action: 'Make plans', to: `/alerts/${a.id}`, tone: a.risk_level === 'high' ? 'danger' : 'warning',
+      action: 'Make plans', to: `/action-needed/${a.id}`, tone: a.risk_level === 'high' ? 'danger' : 'warning',
     })),
   ]
 }

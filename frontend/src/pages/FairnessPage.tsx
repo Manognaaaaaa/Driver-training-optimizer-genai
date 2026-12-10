@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Bar, BarChart, CartesianGrid, Cell, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { PageHeader } from '../components/PageHeader'
 import {
   Badge, Card, CardBody, CardHeader, ErrorState, Field, Input, LoadingState, Select, Table, TBody, TD, TH, THead, TR, Tabs,
 } from '../components/ui'
@@ -19,10 +18,6 @@ export default function FairnessPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Fairness"
-        description="Who carries the extra load of plan changes. A group's share of the burden is compared with its share of the drivers who still need the course. A ratio above 1.25 means that group carries noticeably more than its share."
-      />
       <div className="flex flex-wrap items-end gap-3">
         <Field label="Plans">
           <Select className="w-56" value={scope} onChange={(e) => setScope(e.target.value as FairnessScope)}>
@@ -122,7 +117,7 @@ function Body({ data, kind, setKind }: { data: FairnessSummary; kind: GroupType;
             <TBody>
               {data.plans.map((p) => (
                 <TR key={p.plan_id}>
-                  <TD>{p.alert_id ? <Link className="text-indigo-700 hover:underline" to={`/alerts/${p.alert_id}`}>{p.course}</Link> : p.course}</TD>
+                  <TD>{p.alert_id ? <Link className="text-indigo-700 hover:underline" to={`/action-needed/${p.alert_id}`}>{p.course}</Link> : p.course}</TD>
                   <TD>{p.tag ?? '-'} <span className="text-xs text-gray-500">({p.status})</span></TD>
                   <TD className="whitespace-nowrap">{p.sim_time ? formatDate(p.sim_time) : '-'}</TD>
                   <TD numeric>{p.drivers}</TD>

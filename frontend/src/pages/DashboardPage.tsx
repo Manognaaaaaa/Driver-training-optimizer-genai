@@ -52,7 +52,7 @@ export default function DashboardPage() {
           label="Open alerts"
           value={s.open_alerts}
           tone={s.open_alerts > 0 ? 'warning' : undefined}
-          hint={<Link to="/alerts" className="text-indigo-700 hover:underline">See all alerts</Link>}
+          hint={<Link to="/action-needed" className="text-indigo-700 hover:underline">See all alerts</Link>}
         />
       </div>
 

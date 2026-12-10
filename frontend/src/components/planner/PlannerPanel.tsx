@@ -86,7 +86,7 @@ function RunView({ run }: { run: PlannerRun }) {
         {run.duration_ms !== null && <span>{formatMs(run.duration_ms)}</span>}
         {providers && <span>by {providers}</span>}
         {fallback && <Badge tone="warning">AI unavailable: built-in strategies used</Badge>}
-        <Link className="text-indigo-700 hover:underline" to={`/audit-log?run=${run.id}`}>Step-by-step timeline</Link>
+        <Link className="text-indigo-700 hover:underline" to={`/activity?run=${run.id}`}>Step-by-step timeline</Link>
         {run.explainer && (
           <span>
             Summary: {run.explainer.source === 'llm' ? `AI, ${formatNumber(run.explainer.tokens)} tokens` : 'template'}

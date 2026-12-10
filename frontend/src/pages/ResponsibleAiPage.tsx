@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom'
-import { PageHeader } from '../components/PageHeader'
 import { Badge, Card, CardBody, CardHeader, ErrorState, LoadingState, cn } from '../components/ui'
 import {
   formatTarget, formatValue, STATUS_LABEL, STATUS_TONE, useRaiMetrics, type Metric, type MetricStatus,
@@ -13,10 +12,6 @@ export default function ResponsibleAiPage() {
   const q = useRaiMetrics()
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Responsible AI"
-        description="How well the AI parts of the planner behave: are the strategies valid, are the messages grounded in facts, does any personal data reach a prompt, who carries the burden of changes, and how reliable the AI services are."
-      />
       {q.isPending ? (
         <LoadingState message="Measuring..." />
       ) : q.isError ? (

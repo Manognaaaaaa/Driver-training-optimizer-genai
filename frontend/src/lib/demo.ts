@@ -28,14 +28,14 @@ export function demoSteps(simNow: string, alerts: Alert[]): DemoStep[] {
   const target = ready ?? open ?? alerts[0]
   return [
     { n: 1, title: `Advance ${DEMO_WEEKS} weeks`, hint: 'On the Simulation page, move the clock on so courses fall behind.',
-      to: '/simulation', done: pastWeeks(simNow, DEMO_WEEKS) },
+      to: '/demo', done: pastWeeks(simNow, DEMO_WEEKS) },
     { n: 2, title: 'Open an alert', hint: 'The forecast opens an alert for every course likely to miss its target.',
-      to: target ? `/alerts/${target.id}` : '/alerts', done: alerts.length > 0 },
+      to: target ? `/action-needed/${target.id}` : '/action-needed', done: alerts.length > 0 },
     { n: 3, title: 'Generate plans', hint: 'On the alert, the AI proposes strategies, the solver builds plans and the best 3 are shown.',
-      to: target ? `/alerts/${target.id}` : '/alerts', done: planned },
+      to: target ? `/action-needed/${target.id}` : '/action-needed', done: planned },
     { n: 4, title: 'Approve a plan', hint: 'Every plan is checked again before it changes the schedule.',
-      to: ready ? `/alerts/${ready.id}` : '/alerts', done: approved },
+      to: ready ? `/action-needed/${ready.id}` : '/action-needed', done: approved },
     { n: 5, title: 'See the calendar', hint: 'The new sessions appear on the calendar and are queued for Google Calendar.',
-      to: '/calendar', done: false },
+      to: '/schedule', done: false },
   ]
 }

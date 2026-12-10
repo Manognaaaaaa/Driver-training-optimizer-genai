@@ -18,7 +18,7 @@ export default function AlertDetailPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        back={{ to: '/alerts', label: 'All alerts' }}
+        back={{ to: '/action-needed', label: 'All alerts' }}
         title={`${a.course_name} alert`}
         actions={<Link to={`/courses/${a.course_id}`} className="text-sm font-medium text-indigo-700 hover:underline">Open the course</Link>}
       />
@@ -28,14 +28,14 @@ export default function AlertDetailPage() {
           {a.details.follows && (
             <p>
               {followsText(a)}.{' '}
-              <Link to={`/alerts/${a.details.follows.alert_id}`} className="text-indigo-700 hover:underline">Open the earlier alert</Link>
+              <Link to={`/action-needed/${a.details.follows.alert_id}`} className="text-indigo-700 hover:underline">Open the earlier alert</Link>
               {' '}(chance of hitting the target was {Math.round(a.details.follows.p_hit_at_approval * 100)}% at approval, {Math.round(a.details.follows.p_hit_now * 100)}% two weeks or more later).
             </p>
           )}
           {followedByText(a) && (
             <p>
               {followedByText(a)}.{' '}
-              {a.details.followed_by && <Link to={`/alerts/${a.details.followed_by}`} className="text-indigo-700 hover:underline">Open the new alert</Link>}
+              {a.details.followed_by && <Link to={`/action-needed/${a.details.followed_by}`} className="text-indigo-700 hover:underline">Open the new alert</Link>}
             </p>
           )}
         </div>

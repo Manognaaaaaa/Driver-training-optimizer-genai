@@ -40,8 +40,8 @@ function Sidebar() {
             <h2 className="px-3 pb-1.5 text-xs font-semibold uppercase tracking-wide text-gray-500">{group}</h2>
             <ul className="space-y-0.5">
               {APP_ROUTES.filter((r) => r.group === group).map(({ path, label, count, icon: Icon }) => {
-                const n = count ? counts[count] : 0
-                const what = count === 'alerts' ? 'waiting for plans or a decision' : 'waiting for a check'
+                const n = count ? counts[count === 'problems' ? 'alerts' : 'disruptions'] : 0
+                const what = count === 'problems' ? 'waiting for plans or a decision' : 'waiting for a check'
                 return (
                   <li key={path}>
                     <NavLink

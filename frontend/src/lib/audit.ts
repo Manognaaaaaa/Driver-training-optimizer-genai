@@ -89,19 +89,19 @@ export function entityLink(r: Pick<AuditRow, 'entity_type' | 'entity_id' | 'deta
   const alertId = typeof r.details.alert_id === 'number' ? r.details.alert_id : null
   switch (r.entity_type) {
     case 'alert':
-      return id ? { to: `/alerts/${id}`, label: 'Open alert' } : null
+      return id ? { to: `/action-needed/${id}`, label: 'Open alert' } : null
     case 'plan':
-      return alertId ? { to: `/alerts/${alertId}`, label: 'Open alert' } : null
+      return alertId ? { to: `/action-needed/${alertId}`, label: 'Open alert' } : null
     case 'planner_run':
-      return id ? { to: `/audit-log?run=${id}`, label: 'Run timeline' } : null
+      return id ? { to: `/activity?run=${id}`, label: 'Run timeline' } : null
     case 'disruption_event':
-      return { to: '/disruptions', label: 'Disruptions' }
+      return { to: '/report', label: 'Disruptions' }
     case 'session':
-      return { to: '/calendar', label: 'Calendar' }
+      return { to: '/schedule', label: 'Calendar' }
     case 'reminder_batch':
       return { to: '/reminders', label: 'Reminders' }
     case 'calendar_outbox':
-      return { to: '/simulation', label: 'Calendar sync' }
+      return { to: '/demo', label: 'Calendar sync' }
     default:
       return null
   }
