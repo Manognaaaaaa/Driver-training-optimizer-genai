@@ -46,7 +46,7 @@ export function daysBefore(now: string, days: number): string {
 const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0)
 const count = (n: number, singular: string, plural: string) => `${n} ${n === 1 ? singular : plural}`
 
-function optionText(r: AuditRow, courseByAlert: Map<number, string>): string {
+export function optionText(r: AuditRow, courseByAlert: Map<number, string>): string {
   const alertId = typeof r.details.alert_id === 'number' ? r.details.alert_id : null
   const course = alertId !== null ? courseByAlert.get(alertId) : undefined
   const added: string[] = []
@@ -61,7 +61,7 @@ function optionText(r: AuditRow, courseByAlert: Map<number, string>): string {
   return `You chose an option for ${course ?? 'a course'}${tail ? `: ${tail}` : ''}.`
 }
 
-function reportText(r: AuditRow): string {
+export function reportText(r: AuditRow): string {
   const parts: string[] = []
   const sessions = num(r.details.cancelled_sessions)
   const bookings = num(r.details.cancelled_bookings)
