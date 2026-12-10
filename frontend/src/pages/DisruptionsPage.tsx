@@ -13,6 +13,7 @@ import {
 import { formatWhen } from '../lib/format'
 import { flashClass, useChangedRows } from '../hooks/useChangedRows'
 import { UpdatedAt } from '../components/ui/UpdatedAt'
+import { W } from '../lib/wording'
 
 type Tab = 'describe' | 'manual'
 const PAGE_SIZE = 15
@@ -36,8 +37,8 @@ export default function DisruptionsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Disruptions"
-        description="Tell the app what happened in plain English. The AI reads it, the app finds the trainer, room, session or driver and shows what would change. Nothing changes until you confirm."
+        title={W.reportAProblem}
+        description="Trainer sick or room closed? Type what happened in your own words. The app shows what would change, and nothing changes until you confirm."
       />
       <Card>
         <CardBody>
@@ -102,7 +103,7 @@ function History({ onOpen }: { onOpen: (d: Disruption) => void }) {
     <Card>
       <CardHeader
         title="History"
-        description="Typed messages, manual entries and the disruptions the simulator creates. Click a row that needs checking to open it."
+        description="Every problem report: typed by you, entered by hand, or made by the demo clock. Click a row that needs a check to open it."
         actions={
           <div className="flex items-center gap-2">
             <UpdatedAt at={dataUpdatedAt} />
@@ -113,16 +114,16 @@ function History({ onOpen }: { onOpen: (d: Disruption) => void }) {
             <Select className="w-36" aria-label="Source" value={source} onChange={(e) => { setSource(e.target.value); setOffset(0) }}>
               <option value="">Any source</option>
               <option value="typed">Typed or manual</option>
-              <option value="simulator">Simulator</option>
+              <option value="simulator">Demo clock</option>
             </Select>
           </div>
         }
       />
       <CardBody className="p-0">
         {isPending ? (
-          <LoadingState message="Loading disruptions..." />
+          <LoadingState message="Loading problem reports..." />
         ) : isError ? (
-          <ErrorState title="Could not load disruptions" message={error.message} onRetry={() => refetch()} />
+          <ErrorState title="Could not load problem reports" message={error.message} onRetry={() => refetch()} />
         ) : (
           <>
             <Table>
@@ -147,7 +148,7 @@ function History({ onOpen }: { onOpen: (d: Disruption) => void }) {
                 })}
               </TBody>
             </Table>
-            {data.items.length === 0 && <p className="py-6 text-center text-sm text-gray-500">No disruptions yet.</p>}
+            {data.items.length === 0 && <p className="py-6 text-center text-sm text-gray-500">No problem reports yet.</p>}
             <div className="px-4 pb-3">
               <Pagination total={data.total} limit={PAGE_SIZE} offset={offset} onChange={setOffset} />
             </div>

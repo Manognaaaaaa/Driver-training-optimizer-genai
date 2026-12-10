@@ -1,160 +1,157 @@
-# UI audit
+# UI audit for the redesign (UI-0)
 
-An audit of every page before the frontend improvement pass, to decide what to fix first.
+The new target user is a **manager or trainer with no CS background**. This audit looks at every page through their eyes: what they came to do, what gets in the way, and what is worth keeping. It is the baseline for UI-1 to UI-7. The earlier audit (first UI pass, for the demo) is in [ui_audit_pass1.md](ui_audit_pass1.md).
 
-**How it was made:**
-- `python -m scripts.make_demo_db` (seed 42, 20 weeks, real LLM): two alerts with AI plans, First Aid and Fuel Efficiency. The Fuel Efficiency plan was approved during the audit, so the screenshots show both an alert with plans ready and an approved one.
-- `npm run screenshots -- before` (Playwright, installed Chrome, 1440 × 900, full page; Dashboard and Alert detail again at 1280). Files are in [images/before/](images/before/).
-- Every page loaded in about 1.3 s with no error messages. The API answers in about 0.2 s. **Speed is not a problem; clarity is.**
+Scope of the redesign: frontend only, no backend or API change. The LLM usage page does not change (guarded by `src/guards/llmUsageFrozen.test.ts`).
 
-**Ranking:** 1 = hurts the demo most. Tags: **confusing**, **cluttered**, **inconsistent**, **slow**, **broken**.
+## How it was made
 
-## Top 10 across the app
+PowerShell, from the repository root. A separate database file is used, so `training.db` is untouched.
 
-| # | Page | Problem | Tag |
+```powershell
+cd backend
+$env:DATABASE_URL="sqlite:///./ui_demo.db"; python -m scripts.make_demo_db    # seed 42, 20 weeks, real LLM for the plans
+$env:DATABASE_URL="sqlite:///./ui_demo.db"; uvicorn app.main:app             # http://localhost:8000
+```
+
+```powershell
+cd frontend
+npm run dev                  # http://localhost:5173, in its own window
+npm run screenshots          # -> docs/images/ui_before/ (1440 x 900, full page)
+npm run jargon               # -> docs/ui_jargon_before.md
+```
+
+- Before the shots, the top Fuel Efficiency plan was approved (`POST /api/alerts/2/plans/18/approve`), so there is one alert with plans ready (First Aid) and one approved alert (Fuel Efficiency). Sim date: **Thu 21 May 2026**.
+- The screenshot script typed "Trainer Ahmed is sick next Tuesday" on the Disruptions page and clicked **Read message**, so one parsed disruption is waiting. It never confirms anything.
+- Every page loaded in 1.2 to 1.4 s (Disruptions 3.5 s including the parser call, LLM usage 4.8 s while it pings providers). **Speed is not the problem; clarity is.**
+- Screenshots: [images/ui_before/](images/ui_before/). Jargon list: [ui_jargon_before.md](ui_jargon_before.md) (40 strings in 16 files).
+
+**What the jargon scan cannot see.** It reads `frontend/src/`. Text that comes from the API is not in it, and some of it is jargon on screen: "Read by groq, 1887 tokens" on a disruption, "Enrollment created × 41", "Planner run finished", "Calendar outbox" in the audit log, and the AI's strategy names under "How these were made". The per-page notes below include those.
+
+## Top 15 problems for a first-time manager
+
+Ranked by how much each one stops a manager from doing their job, worst first.
+
+| # | Page | Problem | Kind |
 |---|---|---|---|
-| 1 | Dashboard | Nothing says what needs doing now. The first thing on screen is a 5-step "Guided demo" (a tutorial), then numbers. The two alerts waiting for a decision are one link inside a stat card. | confusing |
-| 2 | Alert detail | No sense of where the alert is in its life (detected → planning → plans ready → approved). The facts about the alert come **after** the plans, and repeat the AI message. | confusing |
-| 3 | Alert detail | Four primary buttons on one screen: an "Approve" on each plan card, plus "Generate again". Nothing tells you which plan to look at first. | inconsistent |
-| 4 | Alert detail | A plan's changes are hidden behind "Show the 60 changes". The card shows a headline sentence, then a trade-off sentence, then the same numbers again. | cluttered |
-| 5 | Alert detail | All three First Aid plans show "Chance of hitting target 0% → 0%" while adding 20 to 48 completions. Without a word of explanation this reads as "the plans do nothing". | confusing |
-| 6 | Alert detail | After approval, the result is a toast that disappears, plus one green sentence. There is no link to the sessions that changed. | confusing |
-| 7 | Sidebar | 12 links in one flat list, in no clear order (Courses, Master data, Calendar, Alerts…). No counts, so you can't see that two alerts are waiting. | confusing |
-| 8 | README | It shows four screenshots (`docs/images/dashboard.jpg`, `alerts.jpg`, `disruptions.jpg`, `fairness.jpg`) that do not exist in the repository, so GitHub shows broken images. | broken |
-| 9 | Calendar | US dates ("May 17 – 23, 2026", "Sun 5/17") on a page where everything else reads "Sun 11 Jan". FullCalendar's dark toolbar buttons look like a different app. | inconsistent |
-| 10 | Audit log | Every simulated time reads "00:00", because simulated events have no time of day. Approving one plan adds 48 identical "Enrollment created" rows, which bury what happened. | confusing, cluttered |
+| 1 | Alert detail | **Picking a plan means decoding numbers.** Each card shows 6 rows plus a trade-off sentence: "+48.4 extra completions" (a decimal of people), "Chance of hitting target 0% → 0%" on all three First Aid plans, "Fairness: at most 35 changes in one shift or depot" and "a fairness gap of 35". Nothing says in plain words "pick this one because…". A manager cannot tell which plan is best or why any is worth approving. | too many numbers, jargon |
+| 2 | Fairness | **The page answers "is it fair?" with a red alarm.** One approved plan gives "Groups above 1.25: **5**" in red, a full-width red bar "5.04x" for rotating shift, and "Above 1.25" badges. The reason (night and rotating drivers' bookings count as "rest day", by design) is in small print at the bottom. "Burden", "ratio", "pool share" are not manager words. A manager will say "the AI is unfair", which is not what the data shows. | jargon, unclear verdict |
+| 3 | Responsible AI | **19 metric cards written for engineers**: "Strategy specs that pass the schema", "Specs replaced in the refine round", "Parser entity match accuracy (labelled set)", "Solver vs constraint checker", "LLM calls answered from the cache", "Tokens per alert", plus `docs/parser_eval.md (disruption_parser_v1)` under two cards. "15 of 19 metrics on target" is the only line a manager can use, and it does not say whether that is good. | jargon, wall of cards |
+| 4 | Alert detail, Alerts | **Contradictory status.** The approved Fuel Efficiency alert is headed "Fuel Efficiency likely to miss its target" while its own badge, and the Alerts list, say "On track". On the Alerts list a row can be "On track" and still an open alert. On the Dashboard, Fuel Efficiency has an orange "behind pace" bar next to a green "On track" badge. A manager cannot tell if something is wrong. | confusing |
+| 5 | Alert detail | **Too many actions, look-alike buttons.** 3 × "Approve this plan", 3 × "Reject", "Reject all", "Make new plans", "Show all 60 changes" × 3, "Open the course", "How these were made". Only the first Approve is filled, but the others are the same size and shape. | look-alike buttons |
+| 6 | Alert detail | **Engine room on the decision page.** "Make new plans" explains "the AI suggests five strategies, a solver turns each into exact bookings…"; "How these were made" opens Round 1 / Round 2, strategies, weight bars and token counts. "Made by the simple fill-the-seats method, not the solver" sits on a plan card. "About this alert" at the bottom repeats the message at the top. | jargon, wall of text |
+| 7 | Calendar | **"Next week's First Aid sessions" ends on an empty grid.** After filtering to First Aid and pressing →, the week of 24 May is blank (the next session is Tue 2 Jun) and nothing says "No First Aid sessions this week. Next one: Tue 2 Jun". The grid runs 08:00 to 22:00 with mostly empty rows. | unclear next step |
+| 8 | Whole app | **"Simulated" everywhere.** The top bar says "Simulated date", the Audit log column is "Sim time", the Calendar's "This week" hint says "Go to the simulated date", and Simulation (Play, Next 4 weeks, Reset…) sits in the main menu under "Demo". A manager does not know which "today" is real. | jargon |
+| 9 | Dashboard | **The same six courses three times.** Course health cards, then three stat cards, then an "All courses" table (with "pace 100", "156 to 181", "Very unlikely"), then the fleet chart, then the Guided demo. The Courses page repeats the same table again. The one useful block, "Needs your attention", is good but is followed by a wall of numbers. | too many numbers |
+| 10 | Reminders | **An A/B experiment report, not a reminders page.** "No reminder (control)", "95% range −7.7 to +11.5 points", "Configured effect +8.0 points", "Tokens per call", 12-row batch table, then 360 rows that each stack session, time and "Expected show-up 71.7%" in tiny grey text. A manager wants: "who is likely to miss a session, and did we remind them?" | jargon, wall of rows |
+| 11 | Navigation | **Menu labels are system words.** "Master data", "Audit log", "LLM usage", "Responsible AI", groups "AI and checks" and "Demo". To add a driver you must know that drivers live in "Master data". There is no "Report a problem" entry: reporting a sick trainer lives under "Disruptions". | jargon, unclear next step |
+| 12 | Disruptions | **The check card shows plumbing.** "Typed · Read by groq, 1887 tokens · Reported Thu 21 May", a grey "Trainer away" tag, "Skip this event". The useful sentence ("Ahmed Saleh cannot be given new sessions Tue 26 May. Cancels 0 sessions and 0 bookings.") is there but not the headline. The History table mixes the simulator's events with the user's own. | jargon |
+| 13 | Master data | **Adding a driver is a form for a database.** 6 required fields with no help: you must invent the next employee code (D0301) yourself, type a nationality in free text, and pick a hire date in a dd/mm/yyyy picker. The table is 300 rows of monospace codes in pages of 20. | unclear next step, dull |
+| 14 | Audit log | **A system log, not a history.** Actors "Agent", "System", "Trainer"; actions "Enrollment created × 41", "Planner run finished", "Alert status changed" (twice in a row with no difference shown), "Calendar outbox"; filters "Who / What / On". A manager wants "what changed this week and who did it". | jargon |
+| 15 | Whole app | **Everything looks the same, so nothing stands out.** Every page is white cards with small grey uppercase headers and 12 px grey captions ("Very unlikely", "pace 54", "Target: at least 95% · based on 16"). There are no icons, no illustrations, no empty-state pictures, and colour is used only for badges. Important things (a high-risk course, a waiting decision) look like everything else. | dull, tiny labels |
+
+## The manager test: clicks needed today
+
+The 6 tasks from `prompts/FRONTEND_UX_PROMPTS.md`, done on the demo database from the Dashboard. A "click" is a mouse click; typing is listed separately.
+
+| # | Task | Path today | Clicks | What gets in the way |
+|---|---|---|---|---|
+| 1 | Say which courses are behind and why | Dashboard: "Course health" shows First Aid "High risk"; the table's "Main problem" says "Not enough seats". For the full reason, click First Aid → "Why" card. | 0 to 1 | Fuel Efficiency shows an orange behind-pace bar and a green "On track" badge, so "which courses are behind?" has two answers. "Why" is one short phrase on the Dashboard; the real explanation is a click away. |
+| 2 | Open the most urgent problem and approve the best fix | Dashboard → **Review plans** → **Approve this plan** (first card) → **Approve and apply** in the dialog. | 3 | The clicks are few; the decision is the problem. All three plans say "0% → 0%", "+48.4" etc. (top 15, #1). The only hint that the first plan is best is one sentence above the cards. |
+| 3 | Report "Trainer Ahmed is sick next Tuesday" and confirm it | Sidebar **Disruptions** → click the message box → type the sentence → **Read message** → wait about 3 s → **Confirm and apply**. | 4 + typing | Nothing on the Dashboard says "report a problem", and "Disruptions" is not a word a manager would look for. The check card leads with "Read by groq, 1887 tokens". (It did find Ahmed Saleh and Tue 26 May correctly.) |
+| 4 | Find next week's First Aid sessions on the schedule | Sidebar **Calendar** → Course dropdown → **First Aid** → **›** (next week). The week is empty; one more **›** to find Tue 2 Jun. | 4 to 5 | No "nothing this week, next one is…" message. Faster route (Courses → First Aid → "Upcoming sessions", 2 clicks) is not discoverable from the Calendar. |
+| 5 | Add a new driver | Sidebar **Master data** → **New driver** → fill employee code, full name, depot, shift, hire date (date picker), nationality → **Save**. | about 9 + typing | "Master data" is not where a manager looks for "drivers". The employee code has to be invented. The new driver lands somewhere in a 300-row table sorted by code. |
+| 6 | Explain in one sentence whether the AI's plans are fair | Sidebar **Fairness** (or **Responsible AI** → Fairness "Off target" → Details). | 1 | No sentence to repeat. The page shows "5 groups above 1.25" in red and a 5.04x red bar, from **one** approved plan. The honest answer ("the only approved plan put its rest-day bookings on rotating-shift drivers; nationality is never given to the AI") has to be pieced together from the footnote. |
 
 ## Per page
 
-### Dashboard ([before](images/before/dashboard.png), [1280](images/before/dashboard_1280.png))
-1. **No "needs your attention".** Two alerts are waiting for a decision, but the page leads with the Guided demo. Once you know the app, that tutorial takes the most valuable space. **confusing**
-2. **The stat cards do not lead anywhere.** "Open alerts 2" is plain text; only "See all alerts" below it is a link. "Courses at risk 1 of 6" is not clickable. **confusing**
-3. **The course table hides the story.** The course code under each name (FA, DD…) adds noise. There is no trend per course: you have to open each course to see its chart. **cluttered**
-4. **Numbers are left aligned** in the table ("168", "0%"), so they are hard to compare. **inconsistent**
-5. The page description repeats the sim date that the top bar already shows. **cluttered**
+Each page: **who** uses it, **what for**, what is **confusing**, what looks **dull**, and what to **keep**.
 
-### Alert detail ([before](images/before/alert_detail.png), [1280](images/before/alert_detail_1280.png))
-1. **No status stepper.** The status shows only as two small badges ("High risk", "Plans ready") in a card below the plans. **confusing**
-2. **Order:** message → plans → facts → "Plan generation". The facts card repeats the AI message's numbers and comes too late to help. **confusing**
-3. **Four primary buttons** (3 × Approve, Generate again). **inconsistent**
-4. **Plan cards:** the tag sits in a small badge while the headline is the title. A "Simple fill" badge is unexplained. Numbers sit in a 2 × 2 grid followed by a full-width "Fairness" row, which is hard to compare across cards. Changes are hidden. **cluttered**
-5. **"0% → 0%"** with no explanation (see top 10, #5). **confusing**
-6. **The "Template" badge** on the AI message gives no hint why the AI text was not used (it failed the grounding check). **confusing**
-7. "How these were made" is already collapsed (good). The "Plan generation" card above it is long text with a primary button. **cluttered**
-8. After approval there is no result summary and no calendar link (top 10, #6). **confusing**
+### Dashboard ([shot](images/ui_before/dashboard.png))
+- **Who / what for:** a manager or trainer, first thing in the day: "is anything wrong, and what do I do about it?"
+- **Confusing:** after "Needs your attention" come 6 course cards, 3 stat cards, the "All courses" table, a fleet chart and the Guided demo: the same facts up to three times. The table's "pace 100", "156 to 181" (an unexplained 90 % range) and "Chance 0 %" with no hint of what to do. Orange bar + "On track" for Fuel Efficiency. "Fleet completion 43 %… 38 % of the year's working days have passed" is two percentages to compare in your head. The Guided demo is a tutorial for the course demo, not for a manager.
+- **Dull:** six identical white cards with tiny sparklines; the only colour is the badges. The attention item is a plain row with a thin red bar.
+- **Keep:** "Needs your attention" first, with one button per item ("Review plans"). Course cards linking to the course. "Most urgent first" ordering. "Updated just now".
 
-### Alerts ([before](images/before/alerts.png))
-1. The status column shows "Plans ready" and "Needs a decision" together; they mean nearly the same thing. **cluttered**
-2. "Quick view" is a link in every row, but the whole row is also clickable. That is two actions that look alike. **confusing**
-3. The age reads "11 weeks" for an alert opened on 1 Mar. A date would be clearer. **confusing**
-4. The pagination bar shows for 2 rows. **cluttered**
-5. Numbers are left aligned ("168 of 260"). **inconsistent**
+### Courses ([shot](images/ui_before/courses.png))
+- **Who / what for:** someone checking one course's progress.
+- **Confusing:** it is the Dashboard's table again. "Recompute now" (primary-looking outline button at the top right) means nothing to a manager, and the description talks about "forecasts refresh every simulated week". The footnote sends you to Master data to change a target.
+- **Dull:** a single table on an empty page.
+- **Keep:** the progress bar with a pace marker, "Very likely / Very unlikely" words under the percentage, sorted by urgency.
 
-### Disruptions ([before](images/before/disruptions.png))
-1. The primary "Read message" button is pale when the box is empty. It reads as broken rather than "type first". **confusing**
-2. Simulator disruptions show "00:00" as their reported time (no time of day). **confusing**
-3. There is no clear "waiting for you" state: the history filter defaults to every status, so waiting items mix with applied ones. **confusing**
+### Course detail ([shot](images/ui_before/course_detail.png))
+- **Who / what for:** "why is First Aid behind and what is coming up?"
+- **Confusing:** "Forecast for 31 Dec 168, 90 % range 156 to 181", "Show-up 82 %, 72 % across all courses", "Left this year 132 seats: 12 booked, 120 free. 234 eligible drivers still to do it" are four numbers in four different units. The chart legend has four series including "Forecast range (90 %)". The Alert card is mostly empty.
+- **Dull:** 11 rows of "0 / 12" seats with an empty grey bar.
+- **Keep:** the "Why" card ("Main problem: Not enough seats" + plain reasons): it is the best-written text in the app. The chart against target pace. Upcoming sessions with seat bars, click for roster.
 
-### Course detail ([before](images/before/course_detail.png))
-1. Good overall: clear stat cards, chart and reasons.
-2. The "Alert" card is mostly empty space with one badge and a link. **cluttered**
-3. The seats column mixes a bar with "0 / 12", right aligned, while other tables are left aligned. **inconsistent**
+### Master data, five tabs ([drivers](images/ui_before/master_data_drivers.png), [trainers](images/ui_before/master_data_trainers.png), [rooms](images/ui_before/master_data_rooms.png), [courses](images/ui_before/master_data_courses.png), [sessions](images/ui_before/master_data_sessions.png))
+- **Who / what for:** an admin or manager adding or fixing a driver, trainer, room, course target or session.
+- **Confusing:** the page name. New driver form needs a self-made employee code and a free-text nationality. Hire dates with weekdays ("Fri 24 May 2019"). The chosen tab is not in the URL. The Sessions tab overlaps with the Calendar.
+- **Dull:** dense tables, monospace codes, every row has a green "Active" badge (300 times), so the badge carries no information.
+- **Keep:** search by name or code, filters, one "New …" primary button per tab, every change logged.
 
-### Calendar ([before](images/before/calendar.png))
-1. US date formats in the title and day headers (top 10, #9). **inconsistent**
-2. It opens on the week of the sim date, which often has few sessions (2 here). There is no "go to the sessions this plan added". **confusing**
-3. FullCalendar's default dark buttons and grey "Sim today" do not match the app's buttons. **inconsistent**
-4. "New session" is the primary button, which is fine.
+### Calendar, week view ([shot](images/ui_before/calendar.png))
+- **Who / what for:** "what is on, and where?"
+- **Confusing:** opens on the sim week, which had 2 sessions; empty weeks give no message. The legend ("Under half full / Half full or more / Full / Cancelled") uses outline colours that are hard to tell apart. Session blocks truncate the room ("Jebel Ali Training Room …") and do not show the trainer.
+- **Dull:** a 15-hour grid that is mostly white; pale green blocks.
+- **Keep:** course and depot filters, UK dates, Week / Month switch, "New session" as the single primary button, click a session for its roster.
 
-### Master data ([drivers](images/before/master_data_drivers.png), [trainers](images/before/master_data_trainers.png), [rooms](images/before/master_data_rooms.png), [courses](images/before/master_data_courses.png), [sessions](images/before/master_data_sessions.png))
-1. Tidy and consistent. Employee codes are monospace and other codes are not; that is fine.
-2. Hire dates show the weekday ("Fri 24 May 2019"), which is noise for a hire date. **cluttered**
-3. The chosen tab is not in the URL, so a refresh goes back to Drivers. **confusing**
+### Alerts ([shot](images/ui_before/alerts.png))
+- **Who / what for:** "what problems are open?"
+- **Confusing:** the Risk column says "On track" for an approved alert, next to a status "Approved". "Age 11 weeks". "Quick view" link and a clickable row do the same thing. The description explains the forecast engine ("update every simulated week and close themselves after two weeks back on track").
+- **Dull:** a two-row table on an empty page.
+- **Keep:** filter "Not resolved" by default, plans-ready first, risk badges.
 
-### Simulation ([before](images/before/simulation.png))
-1. Six buttons in a row with "Play" as primary. "Reset" sits right next to "Next 4 weeks", and a reset destroys data. **confusing**
-2. The Google Calendar card shows a developer setting name, `CALENDAR_SYNC_ENABLED is false`. **confusing**
-3. Numbers are right aligned here, which is good. It is the only table that does this consistently.
+### Alert detail with plans ([shot](images/ui_before/alert_detail.png)) and approved ([shot](images/ui_before/alert_approved.png))
+- **Who / what for:** the decision page: "which fix do I approve?"
+- **Confusing:** see top 15 #1, #4, #5, #6. Also: decimals of drivers ("+48.4", "+14.6"); all three Fuel plans show the same "+14.6" with different chances (5 % → 99 / 54 / 72 %), which reads like an error; "Fewest changes · Also: Fairest" on one card; "Book Jahid Uddin (D0006) into First Aid…" lines are fine but there are 60 of them.
+- **Dull:** three tall identical cards; the numbers are the only thing to look at.
+- **Keep:** the stepper (Detected → Planning → Plans ready → Approved) with a one-line hint; the AI message first with "Written by AI, checked against the data"; plan titles by trade-off ("Highest chance of hitting target", "Fewest changes"); plan actions written as sentences; the confirm dialog before applying; the green result banner with before → after numbers and "See these sessions in the calendar".
 
-### Fairness ([before](images/before/fairness.png))
-1. Red bars for every group above 1.25 make the page look like an error state, even when the reason is by design (the night-shift rest-day rule). **confusing**
-2. Ratio and share columns are left aligned. **inconsistent**
-3. The "Plans" table header wraps onto two lines at 1440 px. **cluttered**
+### Disruptions, with one parsed message ([shot](images/ui_before/disruptions.png))
+- **Who / what for:** "a trainer is sick / a room is closed; fix the schedule."
+- **Confusing:** the page name; "Read by groq, 1887 tokens"; "Skip this event"; the "Trainer away" tag in grey; the History table mixes the simulator's events (most rows) with the user's own; "Any source" filter.
+- **Dull:** the result reads like a log row; no picture of what changes (which sessions, which drivers).
+- **Keep:** a plain-English box with three "Try:" examples; the AI reads it and the app finds the right trainer; "Nothing changes until you confirm"; one primary "Confirm and apply" next to "Reject"; the manual form tab as a fallback.
 
-### Responsible AI ([before](images/before/responsible_ai.png))
-1. A long page of 19 cards. The summary "9 of 19 metrics on target" is good, but nothing links from an off-target metric to what to do. **cluttered**
-2. Badges wrap onto two lines ("Off / target", "No data / yet"). **inconsistent**
-3. The footer points to `docs/responsible_ai.md`, a developer file. **confusing**
+### Reminders ([shot](images/ui_before/reminders.png))
+- **Who / what for:** a trainer checking that drivers likely to miss a session got a nudge, and whether it helps.
+- **Confusing:** top 15 #10. "Control", "Measured difference +1.9 points (95 % range −7.7 to +11.5 points)", "Configured effect: +8.0 points", "Tokens per call", "Expected show-up 71.7 %". The yellow note says the effect is a simulation assumption, which is honest but tells a manager the page is not about their drivers.
+- **Dull:** a very long page: a 12-row batch table, then 20 tall rows per page out of 360.
+- **Keep:** the three summary cards (reminded vs not reminded show-up), the reminder text shown in full, the honest yellow note (reworded), outcome badges.
 
-### Audit log ([before](images/before/audit_log.png))
-1. Every time is "00:00" (top 10, #10). **confusing**
-2. 48 near-identical rows for one approval. **cluttered**
-3. Actor badge colours clash with the rest of the app: "Trainer" is green, the colour used for "On track" and "Applied" elsewhere. **inconsistent**
+### Responsible AI ([shot](images/ui_before/responsible_ai.png))
+- **Who / what for:** a manager or auditor asking "can we trust the AI?" Today it reads as a developer dashboard.
+- **Confusing:** top 15 #3. Section names "Strategist agent", "Solver vs constraint checker", "Disruption parser", "Privacy (prompt leakage)", "LLM reliability". "Calls by provider: groq 4, gemini 3. By task: strategist 4, explainer 2, parser 1." Red "Off target" on reminders written by AI 0 % (they all used the template) with no next step.
+- **Dull:** 19 near-identical cards with a coloured left border.
+- **Keep:** the "15 of 19 metrics on target · 1 close · 3 off target" summary line; "Green means on target, amber close, red off target"; the privacy facts (no IDs or nationality reach a prompt), which are exactly what a manager wants to know, in plainer words.
 
-### LLM usage ([before](images/before/llm_usage.png))
-1. A spinner, "Checking AI services...", fills the top of the page while every provider is pinged. The rest of the page is ready underneath. **slow**
-2. Task names are raw ("explainer", "strategist"); service and model names are fine for this page. **inconsistent**
-3. Numbers are right aligned, which is good.
+### Fairness ([shot](images/ui_before/fairness.png))
+- **Who / what for:** "are the AI's plans fair to every group of drivers?"
+- **Confusing:** top 15 #2. "Plans checked 1, 13 burden points in total", "Highest ratio 5.04x", the 1.0 and 1.25 lines on the chart are unlabelled, "Share of drivers needing the course / Share of the burden / Ratio". A single approved plan is not enough to judge, and the page does not say so. Nationality groups are listed in the red stat card.
+- **Dull:** one huge red bar; most of the chart is empty.
+- **Keep:** by shift / depot / nationality tabs; the per-plan table with moves, outside preferred slot, rest day; "Nationality is never given to the AI. It is only used here, in code, after a plan is made."
 
-### Reminders ([before](images/before/reminders.png))
-1. Very long: a 12-row batch table, then 20 tall rows. Each row stacks session, time and expected show-up in small grey text. **cluttered**
-2. "Not happened yet" badges wrap onto two lines. **inconsistent**
-3. The useful summary (three stat cards and the honest yellow note) is good and should stay at the top.
+### Audit log ([shot](images/ui_before/audit_log.png))
+- **Who / what for:** a manager or auditor: "who changed what, and when?"
+- **Confusing:** top 15 #14. "Sim time" column; "Details" opens raw key-values.
+- **Dull:** grey badges and bold system phrases; nothing groups the rows by event ("Plan approved: 3 sessions and 41 bookings added").
+- **Keep:** runs of identical rows collapse ("× 41", "Show all 41"); links to the alert, run or disruption; filters; Export CSV.
 
-## Across the app (consistency, feedback, accessibility)
-- **Headers:** every page uses `PageHeader`, which is good. But back links ("All alerts", "All courses") sit above the header on some pages and are missing on others.
-- **Buttons:** pages with more than one primary button are Alert detail (4) and Disruptions when a card is open. Pages with none are Alerts and Courses.
-- **Badge colours:** "success green" means On track, Applied, Attended, Trainer (actor) and AI-written. "Accent indigo" means Plans ready, Approved, Reminder and Agent. The same colour carries several unrelated meanings.
-- **Dates:** almost all use `lib/format.ts` (good). The exceptions are the Calendar (FullCalendar's own format) and simulated times that print "00:00".
-- **Numbers in tables:** right aligned on Simulation and LLM usage only.
-- **Feedback:** most actions show a toast. Buttons do not show a loading state (they only get disabled), so a slow approve looks frozen. Error text comes from the API's `detail`, which is plain English, but no single place makes sure of that.
-- **Live updates:** the top bar says "Live", but nothing on the page shows that something just changed.
-- **Responsiveness:** at 1280 px everything fits. Tables already scroll inside their card (the shared `Table`).
-- **Accessibility:** buttons have focus rings, but links, tabs and table rows that act as links do not show a visible focus. Grey 400 text (hints, "Not happened yet") is below AA contrast on white. The status dots in the top bar have text next to them, which is good.
+### LLM usage ([shot](images/ui_before/llm_usage.png))
+- **Frozen.** Not audited for change and not in the jargon scan. It stays exactly as it is.
+- **Note for later phases:** the page renders the shared `components/ui` pieces (Card, Table, Badge, Button, PageHeader). If UI-1 restyles those, this page will look different even though its file does not change. Decide in UI-1 whether that is acceptable, or give the page a frozen copy of today's components.
 
-## Fix order (from the plan)
-1. Main flow: Dashboard "Needs your attention" and course cards, the Alert detail stepper and plan cards, a result banner with a calendar link.
-2. Consistency: headers, spacing, one primary button, one badge colour map, dates, right-aligned numbers.
-3. Feedback: loading buttons, toasts, plain-English errors.
-4. Navigation: sidebar groups and count badges.
-5. Live feel: "Updated just now" and a 2 s row highlight.
-6. Responsiveness at 1280 and 1440.
-7. Accessibility: focus, contrast, labels.
+### Simulation ([shot](images/ui_before/simulation.png))
+- **Who / what for:** the person running the course demo, not a manager. It moves the clock.
+- **Confusing:** it is in the main menu, so a manager may press **Play** or **Reset…**. "Day 141 of the year, data set 42". The Google Calendar card ("Dry run: changes are logged here but not sent to Google: sending to Google Calendar is switched off in the settings", "Sync now", "0 waiting · 3 done") belongs with settings, not with the clock.
+- **Dull:** a second copy of the course progress table.
+- **Keep:** big clear date, one primary "Play", "Reset…" separated in red, the speed in words ("1 day every 3 s").
 
-## Before and after
+## Across the app
 
-Same demo database (seed 42, Thu 21 May), same script: `npm run screenshots -- after`, saved in [images/after/](images/after/).
-Two shots are new, for the "see the change" step: an approved alert and the calendar filtered to its plan.
-
-| Page | Before | After | What changed |
-|---|---|---|---|
-| Dashboard | [before](images/before/dashboard.png) | [after](images/after/dashboard.png) ([1280](images/after/dashboard_1280.png)) | "Needs your attention" at the top, with one button per item (Review plans, Check it, Make plans). Then six course health cards with a mini chart, done, forecast and chance. The stats, table and fleet chart follow; the guided demo moves to the bottom. Course codes are gone and numbers are right aligned. |
-| Alert detail | [before](images/before/alert_detail.png) | [after](images/after/alert_detail.png) ([1280](images/after/alert_detail_1280.png)) | A stepper (Detected, Planning, Plans ready, Approved) with a hint for the current step. The AI message comes first, then 3 plan cards titled by their trade-off. Each card shows the same six numbers in the same order, aligned across cards, plus its first four changes as sentences. Only the top plan's Approve button is primary. A 0% to 0% chance now has a sentence explaining it. "Template" became "Standard wording", with the reason. "Make plans" sits above "About this alert", and "How these were made" stays collapsed. |
-| Alert detail, approved | (none) | [after](images/after/alert_approved.png) | A result banner: sessions added, drivers booked, drivers moved, forecast and chance before and after, and "See these sessions in the calendar". |
-| Calendar | [before](images/before/calendar.png) | [after](images/after/calendar.png), [plan's sessions](images/after/calendar_plan.png) | UK dates ("17 – 23 May 2026", "Sun 17 May") and the app's own button style. `?sessions=` shows only one plan's sessions and opens on the week of the first one. |
-| Alerts | [before](images/before/alerts.png) | [after](images/after/alerts.png) | The duplicate "Needs a decision" badge is gone. Status colours follow the app-wide map. The forecast is right aligned. Pagination is hidden for one page. Shows "Updated just now". |
-| Disruptions | [before](images/before/disruptions.png) | [after](images/after/disruptions.png) | Simulator rows show a date, not "00:00". "Read message" is greyed out but readable while empty, and becomes secondary when a check card is open. `?open=<id>` opens a card from the Dashboard. Changed rows flash. |
-| Audit log | [before](images/before/audit_log.png) | [after](images/after/audit_log.png) | Runs of identical rows collapse into one ("Enrollment created × 40", "Show all 40"). No "00:00" times. Actor badges are grey labels, not status colours. |
-| Course detail | [before](images/before/course_detail.png) | [after](images/after/course_detail.png) | Back link in the page header. Links and headers use the shared colours. |
-| Simulation | [before](images/before/simulation.png) | [after](images/after/simulation.png) | Reset moved away from the step buttons and is shown in red as "Reset…". The speed reads "1 day every 3 s". The calendar card says why it is a dry run in plain words, with no setting names. Toasts appear after each step. |
-| Fairness | [before](images/before/fairness.png) | [after](images/after/fairness.png) | Numbers are right aligned, the header is shorter, and there is no `max_group_share` jargon. |
-| Responsible AI | [before](images/before/responsible_ai.png) | [after](images/after/responsible_ai.png) | Badges no longer wrap, and the docs path is gone from the page. |
-| Reminders | [before](images/before/reminders.png) | [after](images/after/reminders.png) | Batch numbers are right aligned. Group and source badges are grey labels, and "Not happened yet" no longer wraps. |
-| LLM usage | [before](images/before/llm_usage.png) | [after](images/after/llm_usage.png) | Shared number columns. |
-| Master data | [drivers](images/before/master_data_drivers.png) | [drivers](images/after/master_data_drivers.png), [trainers](images/after/master_data_trainers.png), [rooms](images/after/master_data_rooms.png), [courses](images/after/master_data_courses.png), [sessions](images/after/master_data_sessions.png) | "Mandatory" and course chips are grey labels, and save buttons show a spinner. |
-
-**Across the app**
-- **Sidebar:** four groups (Daily work, Data, AI and checks, Demo) with a count on Alerts and Disruptions. The top bar no longer repeats the app name.
-- **Badges:** one colour meaning, written down in `components/ui/Badge.tsx`. Red means wrong or high risk, amber means worth a look, green means done and fine, indigo means waiting for your decision, grey is a plain label.
-- **Buttons:** one primary per screen. `Button loading` shows a spinner on every action, with a toast on success.
-- **Errors:** `friendlyMessage()` in the API client means a raw status, code or validation list never reaches the screen.
-- **Live updates:** rows that change flash for 2 s, and refreshing cards show "Updated just now".
-- **Responsive and accessible:** at 1280 px no page scrolls sideways (checked on all 13 pages). There is a visible focus outline on every focusable element. Links are indigo-700 and table headers gray-600, for AA contrast. Sidebar counts have spoken labels.
-
-**Not changed (still open)**
-- **Fairness:** the red "Above 1.25" badges still make the night-shift rows look like an error, even though the rest-day rule causes that by design.
-- **Responsible AI and Reminders:** both are still long pages.
-- **Master data:** the chosen tab is not in the URL, and hire dates still show the weekday.
-- **Alerts:** "Quick view" and the row click still both exist. Age is still shown as "11 weeks".
-- **LLM usage:** the "Checking AI services" spinner still shows while each provider is pinged.
-
+- **Keep:** one `PageHeader` per page, one primary button per screen (mostly), plain-English errors (`friendlyMessage()`), toasts after actions, "Updated just now" and flashing rows on live changes, UK dates from `lib/format.ts`, focus outlines and AA link colours from the first UI pass, the badge colour map in `components/ui/Badge.tsx`.
+- **Words to replace** (from the scan and the screens): strategy, solver, round 1/2, burden, ratio, control, tokens, API (top bar "API connected"), sim / simulated, enrollment, entity, schema, spec, grounded, LLM, agent, cache, master data, audit log, disruption.
+- **Numbers:** show fewer, round people to whole numbers, say what a number means for the decision (for example "closes about a quarter of the gap" rather than "+48.4") instead of ranges and decimals.
+- **Look:** add icons for pages and statuses, a clear hierarchy (one big answer per card), friendlier empty states, and colour beyond badges.

@@ -1,8 +1,8 @@
 import { Link } from 'react-router-dom'
 import { formatDateTime, formatMs, formatNumber } from '../../lib/format'
 import { flattenDetails, useRunTimeline, type TimelineStep } from '../../lib/audit'
-import { Badge, Drawer, ErrorState, LoadingState, cn } from '../ui'
-import { KeyValues } from './KeyValues'
+import { Badge, Drawer, ErrorState, HelpTip, LoadingState, cn } from '../ui'
+import { KeyValues } from '../audit/KeyValues'
 
 const DOT: Record<TimelineStep['state'], string> = {
   done: 'bg-green-500',
@@ -15,19 +15,19 @@ const DOT: Record<TimelineStep['state'], string> = {
 export function RunTimelineDrawer({ runId, onClose }: { runId: number | null; onClose: () => void }) {
   const q = useRunTimeline(runId)
   return (
-    <Drawer open={runId !== null} onClose={onClose} title="How this plan was made"
-      subtitle={q.data ? `${q.data.course ?? 'Course'}, planner run ${q.data.run_id}` : undefined}>
+    <Drawer open={runId !== null} onClose={onClose} title={<span className="inline-flex items-center gap-2">How the AI made these <HelpTip label="About this timeline">Every step the app and the AI took, in order. The scheduler turns each AI idea into exact bookings and the rule check tests every one. Tokens are the pieces of text the AI reads and writes.</HelpTip></span>}
+      subtitle={q.data ? `${q.data.course ?? 'Course'}, search for options ${q.data.run_id}` : undefined}>
       {q.isPending ? (
         <LoadingState message="Loading the run..." />
       ) : q.isError ? (
         <ErrorState title="Could not load the run" message={q.error.message} />
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-4" data-help-section>
           <div className="flex flex-wrap gap-2 text-sm text-gray-600">
             <Badge>{q.data.llm_calls} AI calls</Badge>
             <Badge>{formatNumber(q.data.total_tokens)} tokens</Badge>
             {q.data.duration_ms !== null && <Badge>{formatMs(q.data.duration_ms)}</Badge>}
-            <Link className="text-indigo-700 hover:underline" to={`/alerts/${q.data.alert_id}`}>Open the alert</Link>
+            <Link className="text-indigo-700 hover:underline" to={`/action-needed/${q.data.alert_id}`}>Open the problem</Link>
           </div>
           <ol className="relative space-y-4 border-l border-gray-200 pl-5">
             {q.data.steps.map((s, i) => (

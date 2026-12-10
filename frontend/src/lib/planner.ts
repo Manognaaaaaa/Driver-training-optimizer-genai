@@ -154,11 +154,11 @@ export const SPEC_STATUS: Record<SpecStatus, { label: string; tone: BadgeTone }>
 export const STAGE_LABELS: Record<string, string> = {
   queued: 'Waiting to start',
   preparing: 'Reading the situation',
-  asking: 'Asking the AI for strategies',
-  solving: 'Building and checking plans',
-  reviewing: 'An AI reviewer is checking the best plans',
-  refining: 'Asking the AI to improve the strategies',
-  ranking: 'Picking the best plans',
+  asking: 'Asking the AI for ideas',
+  solving: 'Building and checking options',
+  reviewing: 'An AI reviewer is checking the best options',
+  refining: 'Asking the AI to improve its ideas',
+  ranking: 'Picking the best options',
   explaining: 'Writing the summary',
   done: 'Finished',
 }
@@ -197,8 +197,8 @@ export function isRunning(run: { status: RunStatus } | null | undefined): boolea
 export function progressText(run: PlannerRun): string {
   const p = run.progress ?? {}
   const stage = STAGE_LABELS[p.stage ?? run.status] ?? 'Working'
-  if (p.stage === 'solving' && p.total) return `${stage}: ${p.solved ?? 0} of ${p.total} (round ${p.round})`
-  return p.round ? `${stage} (round ${p.round})` : stage
+  if (p.stage === 'solving' && p.total) return `${stage}: ${p.solved ?? 0} of ${p.total}${p.round === 2 ? ' (second try)' : ''}`
+  return p.round === 2 ? `${stage} (second try)` : stage
 }
 
 export const plannerKeys = {

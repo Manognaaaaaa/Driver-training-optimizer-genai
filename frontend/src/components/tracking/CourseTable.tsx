@@ -18,7 +18,7 @@ export function CourseTable({ rows }: { rows: CourseRow[] }) {
         <tr>
           <TH>Course</TH>
           <TH>Progress</TH>
-          <TH numeric>Forecast for 31 Dec</TH>
+          <TH numeric>Expected by 31 Dec</TH>
           <TH numeric>Chance to hit target</TH>
           <TH>Risk</TH>
           <TH>Main problem</TH>
@@ -51,7 +51,7 @@ export function CourseTable({ rows }: { rows: CourseRow[] }) {
         ))}
       </TBody>
     </Table>
-    {rows.length === 0 && <p className="py-4 text-center text-sm text-gray-500">No courses yet. Reset the simulation on the Simulation page to load the starting data.</p>}
+    {rows.length === 0 && <p className="py-4 text-center text-sm text-gray-500">No courses yet. Restart the demo on Demo controls to load the starting data.</p>}
     </>
   )
 }

@@ -14,7 +14,7 @@ describe('alertSteps', () => {
 
   it('goes back to the start after a rejection', () => {
     expect(states('rejected')).toEqual(['current', 'todo', 'todo', 'todo'])
-    expect(currentStep({ status: 'rejected', details: {} }).hint).toContain('Generate new ones')
+    expect(currentStep({ status: 'rejected', details: {} }).hint).toContain('Find new ones')
   })
 
   it('tells a resolved alert with and without an approved plan apart', () => {

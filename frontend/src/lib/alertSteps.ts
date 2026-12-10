@@ -4,20 +4,20 @@ import type { Alert } from './tracking'
 export type StepState = 'done' | 'current' | 'todo'
 export interface Step { label: string; state: StepState; hint?: string }
 
-const LABELS = ['Detected', 'Planning', 'Plans ready', 'Approved'] as const
+const LABELS = ['Spotted', 'Finding options', 'Options ready', 'Option in use'] as const
 
 /** Which step the alert is on (0 to 3), and a one-line hint for that step. */
 export function currentStep(a: Pick<Alert, 'status'> & { details: Record<string, unknown> }): { index: number; hint: string } {
   switch (a.status) {
-    case 'open': return { index: 0, hint: 'Next: generate plans.' }
-    case 'rejected': return { index: 0, hint: 'The plans were rejected. Generate new ones.' }
-    case 'no_valid_plans': return { index: 0, hint: 'No plan passed the booking rules. Try again later or change the schedule by hand.' }
-    case 'planning': return { index: 1, hint: 'The AI and the solver are working. This takes about half a minute.' }
-    case 'plans_ready': return { index: 2, hint: 'Compare the plans below and approve one.' }
-    case 'approved': return { index: 3, hint: 'The schedule was changed. The forecast is checked again every week.' }
+    case 'open': return { index: 0, hint: 'Next: find options.' }
+    case 'rejected': return { index: 0, hint: 'The options were turned down. Find new ones.' }
+    case 'no_valid_plans': return { index: 0, hint: 'No option passed the booking rules. Try again later or change the schedule by hand.' }
+    case 'planning': return { index: 1, hint: 'The AI and the scheduler are working. This takes about half a minute.' }
+    case 'plans_ready': return { index: 2, hint: 'Compare the options below and choose one.' }
+    case 'approved': return { index: 3, hint: 'The schedule was changed. The expected total is checked again every week.' }
     case 'resolved': return a.details.approved
-      ? { index: 3, hint: 'Resolved.' }
-      : { index: 0, hint: 'Resolved: the course got back on track without a plan.' }
+      ? { index: 3, hint: 'Solved.' }
+      : { index: 0, hint: 'Solved: the course got back on track without an option.' }
   }
 }
 

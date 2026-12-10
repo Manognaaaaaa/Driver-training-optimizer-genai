@@ -27,15 +27,15 @@ export function demoSteps(simNow: string, alerts: Alert[]): DemoStep[] {
   const approved = alerts.some((a) => a.status === 'approved')
   const target = ready ?? open ?? alerts[0]
   return [
-    { n: 1, title: `Advance ${DEMO_WEEKS} weeks`, hint: 'On the Simulation page, move the clock on so courses fall behind.',
-      to: '/simulation', done: pastWeeks(simNow, DEMO_WEEKS) },
-    { n: 2, title: 'Open an alert', hint: 'The forecast opens an alert for every course likely to miss its target.',
-      to: target ? `/alerts/${target.id}` : '/alerts', done: alerts.length > 0 },
-    { n: 3, title: 'Generate plans', hint: 'On the alert, the AI proposes strategies, the solver builds plans and the best 3 are shown.',
-      to: target ? `/alerts/${target.id}` : '/alerts', done: planned },
-    { n: 4, title: 'Approve a plan', hint: 'Every plan is checked again before it changes the schedule.',
-      to: ready ? `/alerts/${ready.id}` : '/alerts', done: approved },
-    { n: 5, title: 'See the calendar', hint: 'The new sessions appear on the calendar and are queued for Google Calendar.',
-      to: '/calendar', done: false },
+    { n: 1, title: `Advance ${DEMO_WEEKS} weeks`, hint: 'On Demo controls, move the demo date on so courses fall behind.',
+      to: '/demo', done: pastWeeks(simNow, DEMO_WEEKS) },
+    { n: 2, title: 'Open a problem', hint: 'The app lists every course likely to miss its target under Action needed.',
+      to: target ? `/action-needed/${target.id}` : '/action-needed', done: alerts.length > 0 },
+    { n: 3, title: 'Find options', hint: 'On the problem, the AI suggests ideas, the scheduler turns them into bookings and the best 3 are shown.',
+      to: target ? `/action-needed/${target.id}` : '/action-needed', done: planned },
+    { n: 4, title: 'Use an option', hint: 'Every option gets a rule check again before it changes the schedule.',
+      to: ready ? `/action-needed/${ready.id}` : '/action-needed', done: approved },
+    { n: 5, title: 'See the schedule', hint: 'The new sessions appear on the schedule and are queued for Google Calendar.',
+      to: '/schedule', done: false },
   ]
 }

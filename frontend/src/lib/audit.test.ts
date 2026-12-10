@@ -19,9 +19,9 @@ describe('audit helpers', () => {
   })
 
   it('links entries to the right page', () => {
-    expect(entityLink({ entity_type: 'alert', entity_id: 3, details: {} })?.to).toBe('/alerts/3')
-    expect(entityLink({ entity_type: 'plan', entity_id: 9, details: { alert_id: 3 } })?.to).toBe('/alerts/3')
-    expect(entityLink({ entity_type: 'planner_run', entity_id: 5, details: {} })?.to).toBe('/audit-log?run=5')
+    expect(entityLink({ entity_type: 'alert', entity_id: 3, details: {} })?.to).toBe('/action-needed/3')
+    expect(entityLink({ entity_type: 'plan', entity_id: 9, details: { alert_id: 3 } })?.to).toBe('/action-needed/3')
+    expect(entityLink({ entity_type: 'planner_run', entity_id: 5, details: {} })?.to).toBe('/activity?run=5')
     expect(entityLink({ entity_type: 'enrollment', entity_id: 5, details: {} })).toBeNull()
   })
 

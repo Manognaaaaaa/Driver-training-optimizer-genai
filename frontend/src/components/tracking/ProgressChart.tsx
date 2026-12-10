@@ -27,9 +27,9 @@ export function ProgressChart({ series, target, forecast, height = 280 }: Props)
         />
         <Legend wrapperStyle={{ fontSize: 12 }} />
         <ReferenceLine y={target} stroke="#9ca3af" strokeDasharray="2 4" label={{ value: 'Target', position: 'insideTopLeft', fontSize: 11, fill: '#6b7280' }} />
-        {forecast && <Area dataKey="band" name="Forecast range (90%)" fill="#c7d2fe" stroke="none" fillOpacity={0.6} isAnimationActive={false} />}
+        {forecast && <Area dataKey="band" name="Likely range (90%)" fill="#c7d2fe" stroke="none" fillOpacity={0.6} isAnimationActive={false} />}
         <Line dataKey="pace" name="Target pace" stroke="#9ca3af" strokeDasharray="5 4" dot={false} isAnimationActive={false} />
-        {forecast && <Line dataKey="forecast" name="Forecast" stroke="#6366f1" strokeDasharray="4 3" dot={false} isAnimationActive={false} />}
+        {forecast && <Line dataKey="forecast" name="Expected" stroke="#6366f1" strokeDasharray="4 3" dot={false} isAnimationActive={false} />}
         <Line dataKey="actual" name="Completed" stroke="#4f46e5" strokeWidth={2} dot={false} connectNulls={false} isAnimationActive={false} />
       </ComposedChart>
     </ResponsiveContainer>

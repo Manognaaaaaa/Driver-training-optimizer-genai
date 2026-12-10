@@ -5,7 +5,7 @@ import { useAction, useDetail, useList, useRemove, type Driver, type SessionDeta
 import { useSimState } from '../../lib/sim'
 import { Badge, Button, ConfirmDialog, Drawer, ErrorState, FillBar, Input, LoadingState, useToast } from '../ui'
 
-const SOURCE_LABELS: Record<string, string> = { seed: 'Original plan', plan: 'Approved plan', manual: 'Added by hand' }
+const SOURCE_LABELS: Record<string, string> = { seed: 'Original schedule', plan: 'Added by an option', manual: 'Added by hand' }
 
 export function SessionDrawer({ id, onClose, onEdit }: { id: number | null; onClose: () => void; onEdit: (s: TrainingSession) => void }) {
   const toast = useToast()

@@ -1,12 +1,15 @@
 import { Fragment, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { KeyValues } from '../components/audit/KeyValues'
-import { RunTimelineDrawer } from '../components/audit/RunTimeline'
+import { RunTimelineDrawer } from '../components/howAiMade/RunTimeline'
 import { PageHeader } from '../components/PageHeader'
 import {
   Badge, Card, CardBody, ErrorState, Field, Input, LoadingState, Pagination, Select, Table, TBody, TD, TH, THead, TR, cn,
 } from '../components/ui'
-import { csvUrl, entityLink, flattenDetails, groupRuns, humanize, useAudit, useAuditFacets, type AuditFilters, type AuditRow } from '../lib/audit'
+import { csvUrl, entityLink, flattenDetails, groupRuns, useAudit, useAuditFacets, type AuditFilters, type AuditRow } from '../lib/audit'
+import { W, actionLabel, actorLabel, thingLabel } from '../lib/wording'
+
+const LABEL = { actor: actorLabel, action: actionLabel, entity_type: (v: string) => thingLabel(v) }
 import { formatWhen } from '../lib/format'
 
 const PAGE_SIZE = 50
@@ -33,11 +36,11 @@ export default function AuditLogPage() {
   const facets = useAuditFacets()
   const list = useAudit(filters, PAGE_SIZE, offset)
 
-  const select = (key: keyof AuditFilters, label: string, values: string[] | undefined, width = 'w-44') => (
+  const select = (key: 'actor' | 'action' | 'entity_type', label: string, values: string[] | undefined, width = 'w-44') => (
     <Field label={label}>
       <Select className={width} value={filters[key]} onChange={(e) => set({ [key]: e.target.value, offset: null })}>
         <option value="">Any</option>
-        {(values ?? []).map((v) => <option key={v} value={v}>{humanize(v)}</option>)}
+        {(values ?? []).map((v) => <option key={v} value={v}>{LABEL[key](v)}</option>)}
       </Select>
     </Field>
   )
@@ -45,8 +48,8 @@ export default function AuditLogPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Audit log"
-        description="Every change the system, the AI agents, the simulator and trainers made, newest first. Dates are simulated dates."
+        title={W.activity}
+        description="Everything the app, the AI, the demo clock and people changed, newest first. Click a row to see the details."
         actions={<a className="text-sm font-medium text-indigo-700 hover:underline" href={csvUrl(filters)} download>Export CSV</a>}
       />
       <div className="flex flex-wrap items-end gap-3">
@@ -57,15 +60,15 @@ export default function AuditLogPage() {
         <Field label="To"><Input type="date" value={filters.to} onChange={(e) => set({ to: e.target.value, offset: null })} /></Field>
       </div>
       {list.isPending ? (
-        <LoadingState message="Loading the audit log..." />
+        <LoadingState message="Loading the activity history..." />
       ) : list.isError ? (
-        <ErrorState title="Could not load the audit log" message={list.error.message} onRetry={() => list.refetch()} />
+        <ErrorState title="Could not load the activity history" message={list.error.message} onRetry={() => list.refetch()} />
       ) : (
         <Card>
           <CardBody className="p-0">
             <Table>
               <THead>
-                <tr><TH>Sim time</TH><TH>Who</TH><TH>What</TH><TH>On</TH><TH /></tr>
+                <tr><TH>When (demo date)</TH><TH>Who</TH><TH>What</TH><TH>On</TH><TH /></tr>
               </THead>
               <TBody>
                 {groupRuns(list.data.items).map((item) => {
@@ -77,9 +80,9 @@ export default function AuditLogPage() {
                     <Fragment key={`g${item.key}`}>
                       <TR className="cursor-pointer bg-gray-50/60" onClick={toggle} aria-expanded={shown}>
                         <TD className="whitespace-nowrap">{first.sim_time ? formatWhen(first.sim_time) : '-'}</TD>
-                        <TD><Badge>{humanize(first.actor)}</Badge></TD>
-                        <TD className="font-medium">{humanize(first.action)} <span className="font-normal text-gray-600">× {item.rows.length}</span></TD>
-                        <TD className="text-sm text-gray-600">{first.entity_type ? `${item.rows.length} ${humanize(first.entity_type).toLowerCase()}s` : '-'}</TD>
+                        <TD><Badge>{actorLabel(first.actor)}</Badge></TD>
+                        <TD className="font-medium">{actionLabel(first.action)} <span className="font-normal text-gray-600">× {item.rows.length}</span></TD>
+                        <TD className="text-sm text-gray-600">{first.entity_type ? `${item.rows.length} ${thingLabel(first.entity_type, item.rows.length)}` : '-'}</TD>
                         <TD className="text-right text-xs text-indigo-700">{shown ? 'Hide' : `Show all ${item.rows.length}`}</TD>
                       </TR>
                       {shown && item.rows.map((r) => <AuditLine key={r.id} r={r} open={open} setOpen={setOpen} onRun={onRun} nested />)}
@@ -113,10 +116,10 @@ function AuditLine({ r, open, setOpen, onRun, nested }: {
     <>
       <TR className="cursor-pointer" onClick={() => setOpen(expanded ? null : r.id)}>
         <TD className={cn('whitespace-nowrap', nested && 'pl-8')}>{r.sim_time ? formatWhen(r.sim_time) : '-'}</TD>
-        <TD><Badge>{humanize(r.actor)}</Badge></TD>
-        <TD className="font-medium">{humanize(r.action)}</TD>
+        <TD><Badge>{actorLabel(r.actor)}</Badge></TD>
+        <TD className="font-medium">{actionLabel(r.action)}</TD>
         <TD className="text-sm text-gray-600">
-          {r.entity_type ? humanize(r.entity_type) : '-'}
+          {r.entity_type ? thingLabel(r.entity_type) : '-'}
           {link && (
             r.entity_type === 'planner_run' ? (
               <button type="button" className="ml-2 text-indigo-700 hover:underline"

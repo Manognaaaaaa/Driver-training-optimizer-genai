@@ -8,7 +8,7 @@ describe('reasonText', () => {
       'Only 132 seats are left in the year for 199 completions still needed.',
     )
     expect(reasonText({ code: 'behind_pace', attended: 61, pace: 100 })).toContain('61 completions so far, against 100')
-    expect(reasonText({ code: 'projected_short', projected: 107, target: 140 })).toContain('107 completions by 31 Dec')
+    expect(reasonText({ code: 'projected_short', projected: 107, target: 140 })).toContain('Expected by 31 Dec: 107 completions')
     expect(reasonText({ code: 'pool_short', pool_left: 40, gap: 55 })).toContain('Only 40 eligible drivers')
     expect(reasonText({ code: 'pool_tight', pool_left: 66, gap: 62 })).toContain('almost all of them must finish')
   })

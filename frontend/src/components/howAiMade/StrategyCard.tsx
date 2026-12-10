@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { formatPercent } from '../../lib/format'
 import { SPEC_STATUS, capsText, leverLabel, sourceLabel, weightShares, type RunPlan, type RunSpec } from '../../lib/planner'
-import { Badge, Button, cn } from '../ui'
+import { Badge, Button, HelpTip, cn } from '../ui'
 
 export function WeightBars({ weights }: { weights: RunSpec['spec']['weights'] }) {
   return (
@@ -75,7 +75,8 @@ export function StrategyCard({ s, round }: { s: RunSpec; round: number }) {
     <div className={cn('space-y-3 rounded-lg border bg-white p-4', isReplacement ? 'border-indigo-300' : 'border-gray-200',
       (s.status === 'replaced' || s.status === 'dropped') && 'opacity-75')}>
       <div className="flex flex-wrap items-center gap-2">
-        <h4 className="text-sm font-semibold text-gray-900">{spec.name ?? 'Unnamed strategy'}</h4>
+        <h4 className="text-sm font-semibold text-gray-900">{spec.name ?? 'Unnamed AI idea'}</h4>
+        <HelpTip label="About this AI idea">A strategy ("AI idea") is a general approach. The bars show what the AI asked the scheduler to care about most; the scheduler then picks the exact drivers and sessions.</HelpTip>
         {isReplacement && <Badge>New in round 2</Badge>}
         <Badge tone={status.tone}>{status.label}</Badge>
         <Badge>{sourceLabel(s.source)}</Badge>

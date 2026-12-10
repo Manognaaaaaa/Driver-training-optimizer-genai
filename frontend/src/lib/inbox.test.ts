@@ -41,7 +41,7 @@ describe('inbox helpers', () => {
 
 describe('approval result helpers', () => {
   it('links the calendar to the new and changed sessions, once each, in order', () => {
-    expect(calendarLink({ new_session_ids: [12, 10], changed_session_ids: [10, 3] })).toBe('/calendar?sessions=3,10,12')
+    expect(calendarLink({ new_session_ids: [12, 10], changed_session_ids: [10, 3] })).toBe('/schedule?sessions=3,10,12')
     expect(calendarLink({})).toBeNull()
   })
 

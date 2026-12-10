@@ -6,6 +6,7 @@ import { DriversTab } from './master/DriversTab'
 import { RoomsTab } from './master/RoomsTab'
 import { SessionsTab } from './master/SessionsTab'
 import { TrainersTab } from './master/TrainersTab'
+import { W } from '../lib/wording'
 
 type TabId = 'drivers' | 'trainers' | 'rooms' | 'courses' | 'sessions'
 
@@ -21,7 +22,7 @@ export default function MasterDataPage() {
   const [tab, setTab] = useState<TabId>('drivers')
   return (
     <div>
-      <PageHeader title="Master data" description="Drivers, trainers, rooms, courses and sessions. Every change is recorded in the audit log." />
+      <PageHeader title={W.people} description="The drivers, trainers, rooms, courses and sessions the app schedules with. Pick a tab to look something up or change it; every change is kept in the activity history." />
       <Tabs tabs={TABS} value={tab} onChange={setTab} />
       {tab === 'drivers' && <DriversTab />}
       {tab === 'trainers' && <TrainersTab />}

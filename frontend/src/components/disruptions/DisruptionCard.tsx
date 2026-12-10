@@ -5,6 +5,7 @@ import {
   sourceLabel, useConfirm, useReject, type Disruption, type DisruptionEventView, type EventPick,
 } from '../../lib/disruptions'
 import { formatWhen } from '../../lib/format'
+import { RISK_LABELS } from '../../lib/risk'
 import { Badge, Button, Card, CardBody, CardHeader, ErrorState, cn, useToast } from '../ui'
 
 /** One disruption: what was understood, what it would change, the pickers, and Confirm or Reject.
@@ -44,7 +45,7 @@ export function DisruptionCard({ d, onChange, onUseManual }: {
           <span className="flex flex-wrap items-center gap-2">
             <Badge tone={info.tone}>{info.label}</Badge>
             <span>{sourceLabel(d)}</span>
-            {d.parse?.provider && <span>Read by {d.parse.provider}{d.parse.cache_hit ? ' (from cache)' : ''}, {d.parse.tokens} tokens</span>}
+            {d.parse?.provider && <span>Read by {d.parse.provider}{d.parse.cache_hit ? ' (from cache)' : ''}</span>}
             {d.sim_time && <span>Reported {formatWhen(d.sim_time)}</span>}
           </span>
         }
@@ -65,14 +66,14 @@ export function DisruptionCard({ d, onChange, onUseManual }: {
             {d.alerts.length > 0 && (
               <ul className="mt-1 list-disc pl-5">
                 {d.alerts.map((a) => (
-                  <li key={a.course}>{a.course}: {a.change ? `alert ${a.change}` : 'no change to its alert'}{a.change && a.risk_level ? `, risk ${a.risk_level.replace('_', ' ')}` : ''}</li>
+                  <li key={a.course}>{a.course}: {a.change ? `problem ${a.change}` : 'no change'}{a.change && a.risk_level ? `, now ${(RISK_LABELS[a.risk_level as keyof typeof RISK_LABELS] ?? a.risk_level).toLowerCase()}` : ''}</li>
                 ))}
               </ul>
             )}
           </div>
         )}
         {confirm.isError && <ErrorState title="Could not apply" message={confirm.error.message} />}
-        {reject.isError && <ErrorState title="Could not reject" message={reject.error.message} />}
+        {reject.isError && <ErrorState title="Could not discard" message={reject.error.message} />}
         {(pending || d.status === 'failed') && (
           <div className="flex flex-wrap items-center gap-2 pt-1">
             {pending && (
@@ -82,7 +83,7 @@ export function DisruptionCard({ d, onChange, onUseManual }: {
             )}
             <Button variant="secondary" loading={reject.isPending}
               onClick={() => reject.mutate(d.id, { onSuccess: (out) => onChange(out) })}>
-              Reject
+              Discard
             </Button>
             {pending && <span className="text-xs text-gray-500">Nothing changes until you confirm.</span>}
           </div>

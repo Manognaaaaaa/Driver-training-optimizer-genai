@@ -73,16 +73,16 @@ export interface ApproveResult {
 /** Link to the calendar showing only the given sessions, or null if there are none. */
 export function calendarLink(a: Pick<Approved, 'new_session_ids' | 'changed_session_ids'>): string | null {
   const ids = [...new Set([...(a.new_session_ids ?? []), ...(a.changed_session_ids ?? [])])].sort((x, y) => x - y)
-  return ids.length ? `/calendar?sessions=${ids.join(',')}` : null
+  return ids.length ? `/schedule?sessions=${ids.join(',')}` : null
 }
 
 /** Why a chance that does not move can still be a good plan. Null when the numbers speak for themselves. */
 export function chanceNote(s: Pick<PlanScores, 'p_hit_before' | 'p_hit_after' | 'expected_gain'>): string | null {
   const same = Math.round(s.p_hit_before * 100) === Math.round(s.p_hit_after * 100)
   if (s.p_hit_after < 0.05 && s.expected_gain > 0) {
-    return 'The full target is still out of reach this year, but this plan closes part of the gap.'
+    return 'The full target is still out of reach this year, but this option closes part of the gap.'
   }
-  if (same && s.p_hit_after >= 0.95) return 'The target was already very likely; this plan adds a safety margin.'
+  if (same && s.p_hit_after >= 0.95) return 'The target was already very likely; this option adds a safety margin.'
   return null
 }
 

@@ -34,7 +34,7 @@ describe('planner helpers', () => {
   it('describes progress', () => {
     const run = { status: 'running', progress: { stage: 'solving', round: 1, solved: 2, total: 6 } } as PlannerRun
     expect(isRunning(run)).toBe(true)
-    expect(progressText(run)).toBe('Building and checking plans: 2 of 6 (round 1)')
+    expect(progressText(run)).toBe('Building and checking options: 2 of 6')
     expect(isRunning({ status: 'done' })).toBe(false)
   })
 })

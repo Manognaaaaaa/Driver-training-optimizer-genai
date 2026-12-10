@@ -9,7 +9,7 @@ export function ApprovalBanner({ approved }: { approved: Approved }) {
     ['Sessions added', String(approved.sessions_created)],
     ['Drivers booked', String(approved.bookings)],
     ['Drivers moved', String(approved.moves)],
-    ['Forecast for 31 Dec', `${Math.round(approved.projected_before)} → ${Math.round(approved.projected_after)}`],
+    ['Expected by 31 Dec', `${Math.round(approved.projected_before)} → ${Math.round(approved.projected_after)}`],
     ['Chance of hitting target', chanceChange(approved.p_hit_before, approved.p_hit_after)],
   ]
   return (
@@ -17,7 +17,7 @@ export function ApprovalBanner({ approved }: { approved: Approved }) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 id="approval-title" className="text-base font-semibold text-emerald-900">
-            Plan approved{approved.tag ? `: ${approved.tag}` : ''}
+            Option in use{approved.tag ? `: ${approved.tag}` : ''}
           </h2>
           <p className="text-sm text-emerald-900">
             Applied on {formatDate(approved.at)}. {plural(approved.sessions_created + approved.bookings + approved.moves, 'change')} made

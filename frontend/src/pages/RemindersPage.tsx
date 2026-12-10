@@ -32,7 +32,7 @@ export default function RemindersPage() {
     <div className="space-y-6">
       <PageHeader
         title="Reminders"
-        description="Every simulated Saturday, bookings in the coming week that look likely to be missed are split at random: half get a short personal reminder, half do not. Comparing the two groups shows whether the reminders help."
+        description="Each demo Saturday, drivers likely to miss next week's session are split at random: half get a short reminder, half get none, for comparison. Check here whether reminders help."
       />
       {summary.isPending ? (
         <LoadingState message="Loading the reminder results..." />
@@ -79,7 +79,7 @@ export default function RemindersPage() {
                         <div className="text-xs text-gray-500">Expected show-up {formatRate(r.predicted_show_up)}</div>
                       )}
                     </TD>
-                    <TD><Badge>{r.group === 'treatment' ? 'Reminder' : 'Control'}</Badge></TD>
+                    <TD><Badge>{r.group === 'treatment' ? 'Got a reminder' : 'No reminder'}</Badge></TD>
                     <TD>
                       {r.text ? (
                         <div className="space-y-1">
@@ -87,7 +87,7 @@ export default function RemindersPage() {
                           <Badge>{r.source === 'llm' ? 'Written by AI' : 'Standard template'}</Badge>
                         </div>
                       ) : (
-                        <span className="text-sm text-gray-500">No message (control)</span>
+                        <span className="text-sm text-gray-500">No reminder (for comparison)</span>
                       )}
                     </TD>
                     <TD><Badge tone={OUTCOME_TONES[r.outcome]}>{OUTCOME_LABELS[r.outcome]}</Badge></TD>
@@ -96,7 +96,7 @@ export default function RemindersPage() {
               </TBody>
             </Table>
             {list.data.items.length === 0 && (
-              <p className="py-6 text-center text-sm text-gray-500">No reminders yet. They are picked every simulated Saturday, from the second week on.</p>
+              <p className="py-6 text-center text-sm text-gray-500">No reminders yet. They are picked every demo Saturday, from the second week on.</p>
             )}
             <div className="px-4 pb-3">
               <Pagination total={list.data.total} limit={PAGE_SIZE} offset={offset} onChange={(o) => set({ offset: String(o) })} />
@@ -145,19 +145,19 @@ function SummaryBlock({ s }: { s: ReminderSummary }) {
         </Card>
       </div>
       <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-        The reminder effect in this app is a simulation assumption: the simulator adds {formatPoints(s.configured_effect)} to a
+        The reminder effect in this demo is an assumption: the demo clock adds {formatPoints(s.configured_effect)} to a
         reminded driver's chance of showing up. The difference above measures that assumption back. It is not evidence
         of how much real reminders help.
       </div>
       <Card>
         <CardHeader
           title="Weekly batches"
-          description={`Bookings with an expected show-up below ${formatPercent(s.threshold)} are picked. ${s.messages.llm} messages written by AI, ${s.messages.template} from the standard template. ${formatNumber(totalTokens)} AI tokens in ${calls} calls.${failed ? ` ${failed} AI calls could not be made (for example no API key), so the template was used.` : ''}`}
+          description={`Bookings with an expected show-up below ${formatPercent(s.threshold)} are picked. ${s.messages.llm} messages written by AI, ${s.messages.template} from the standard template. ${calls} AI calls (${formatNumber(totalTokens)} units of AI text).${failed ? ` ${failed} AI calls could not be made (for example the AI service was not set up), so the template was used.` : ''}`}
         />
         <CardBody className="p-0">
           <Table>
             <THead>
-              <tr><TH>Saturday</TH><TH numeric>Picked</TH><TH numeric>Reminder</TH><TH numeric>Control</TH><TH numeric>Written by AI</TH><TH numeric>Template</TH><TH numeric>AI calls</TH><TH numeric>Tokens per call</TH></tr>
+              <tr><TH>Saturday</TH><TH numeric>Picked</TH><TH numeric>Reminder</TH><TH numeric>No reminder</TH><TH numeric>Written by AI</TH><TH numeric>Template</TH><TH numeric>AI calls</TH><TH numeric>AI text per call</TH></tr>
             </THead>
             <TBody>
               {s.weeks.map((w, i) => (

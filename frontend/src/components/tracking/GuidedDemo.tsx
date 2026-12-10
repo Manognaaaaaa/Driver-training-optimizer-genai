@@ -10,7 +10,7 @@ export function GuidedDemo({ simNow }: { simNow: string }) {
   const next = steps.find((s) => !s.done)
   return (
     <Card>
-      <CardHeader title="Guided demo" description="The whole loop in five steps: from a course falling behind to an approved plan on the calendar." />
+      <CardHeader title="Guided demo" description="The whole loop in five steps: from a course falling behind to the option you chose on the schedule." />
       <CardBody>
         <ol className="grid gap-2 sm:grid-cols-5">
           {steps.map((s) => (

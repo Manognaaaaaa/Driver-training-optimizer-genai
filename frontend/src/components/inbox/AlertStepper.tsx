@@ -6,7 +6,7 @@ import { cn } from '../ui'
 export function AlertStepper({ alert }: { alert: Alert }) {
   const { steps, hint } = alertSteps(alert)
   return (
-    <nav aria-label="Alert progress" className="rounded-lg border border-gray-200 bg-white px-4 py-3 shadow-sm">
+    <nav aria-label="Progress on this problem" className="rounded-lg border border-gray-200 bg-white px-4 py-3 shadow-sm">
       <ol className="flex items-center gap-2">
         {steps.map((s, i) => (
           <li key={s.label} className="flex flex-1 items-center gap-2" aria-current={s.state === 'current' ? 'step' : undefined}>

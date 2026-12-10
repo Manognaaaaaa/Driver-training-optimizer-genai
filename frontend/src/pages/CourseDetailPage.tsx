@@ -12,6 +12,7 @@ import { reasonText } from '../lib/reasons'
 import { SHORTFALL_HELP, hitChance } from '../lib/risk'
 import type { TrainingSession } from '../lib/resources'
 import { useCourseDetail } from '../lib/tracking'
+import { W } from '../lib/wording'
 
 export default function CourseDetailPage() {
   const id = Number(useParams().id)
@@ -28,19 +29,19 @@ export default function CourseDetailPage() {
       <PageHeader
         back={{ to: '/courses', label: 'All courses' }}
         title={c.name}
-        description={`${c.attended} of ${c.target} completions this year.`}
+        description={`${c.attended} of ${c.target} completions this year. See how the course is doing and whether it needs action.`}
         actions={<RiskBadge level={c.risk_level} />}
       />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="Forecast for 31 Dec" value={early ? '-' : Math.round(c.projected)} hint={early ? 'Not enough sessions yet' : `90% range ${Math.round(c.low)} to ${Math.round(c.high)}`} />
+        <StatCard label="Expected by 31 Dec" value={early ? '-' : Math.round(c.projected)} hint={early ? 'Not enough sessions yet' : `90% range ${Math.round(c.low)} to ${Math.round(c.high)}`} />
         <StatCard label="Chance to hit target" value={formatPercent(c.p_hit)} hint={hitChance(c.p_hit)} tone={c.risk_level === 'high' ? 'danger' : c.risk_level === 'medium' ? 'warning' : undefined} />
         <StatCard label="Show-up" value={formatPercent(c.show_up)} hint={`${formatPercent(c.fleet_show_up)} across all courses`} />
         <StatCard label="Left this year" value={`${c.booked_future + c.free_future} seats`} hint={`${c.booked_future} booked, ${c.free_future} free. ${c.pool_left} eligible drivers still to do it.`} />
       </div>
 
       <Card>
-        <CardHeader title="Completions over the year" description="Completed so far, the pace needed to meet the target, and the forecast range to 31 Dec." />
+        <CardHeader title="Completions over the year" description="Completed so far, the pace needed to meet the target, and the likely range to 31 Dec." />
         <CardBody>
           <ProgressChart
             series={c.series}
@@ -70,7 +71,7 @@ export default function CourseDetailPage() {
           </CardBody>
         </Card>
         <Card>
-          <CardHeader title="Alert" />
+          <CardHeader title={W.problem} />
           <CardBody className="text-sm">
             {c.alert ? (
               <div className="space-y-2">
@@ -78,11 +79,11 @@ export default function CourseDetailPage() {
                   <AlertStatusBadge status={c.alert.status} />
                   <span className="text-gray-600">Opened {formatDate(c.alert.opened_at)}, updated {formatDate(c.alert.updated_at)}</span>
                 </div>
-                {c.alert.stale && <p className="text-amber-700">The numbers have changed a lot since planning started.</p>}
-                <Link to={`/alerts?id=${c.alert.id}`} className="text-indigo-700 hover:underline">Open the alert</Link>
+                {c.alert.stale && <p className="text-amber-700">The numbers have changed a lot since the options were made.</p>}
+                <Link to={`/action-needed?id=${c.alert.id}`} className="text-indigo-700 hover:underline">Open the problem</Link>
               </div>
             ) : (
-              <p className="text-gray-500">No open alert for this course.</p>
+              <p className="text-gray-500">Nothing needs action on this course.</p>
             )}
           </CardBody>
         </Card>

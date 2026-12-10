@@ -82,7 +82,7 @@ export const OUTCOME_TONES: Record<ReminderOutcome, BadgeTone> = {
 
 export const GROUP_LABELS: Record<ReminderGroup, string> = {
   treatment: 'Got a reminder',
-  control: 'No reminder (control)',
+  control: 'No reminder (for comparison)',
 }
 
 /** A 0-1 rate as "72.4%", or a dash when nothing has finished yet. */
