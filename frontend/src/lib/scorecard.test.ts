@@ -45,7 +45,7 @@ describe('scorecard', () => {
     expect(ideas.light).toBe('red')
     expect(ideas.value).toBe('80%')
     expect(ideas.target).toBe('Target: at least 90%')
-    expect(card.tiles[6].target).toBe('Target: at most 5%')
+    expect(card.tiles[6].target).toBe('Target: at least 95%')
   })
 
   it('adds the two privacy counts and takes the worse light', () => {
@@ -68,5 +68,15 @@ describe('scorecard', () => {
     expect(worstStatus(['green', 'no_data', 'amber'])).toBe('amber')
     expect(worstStatus(['no_data'])).toBe('no_data')
     expect(lightFor('no_data')).toBe('grey')
+  })
+})
+
+describe('the "AI answers" tile', () => {
+  it('shows the answer rate, not the failure rate', () => {
+    const m = { key: 'llm_failure_rate', label: 'LLM failure rate', value: 0.99, n: 100, unit: 'rate' as const, target: 0.05, direction: 'max' as const, status: 'red' as const, note: '', link: null }
+    const tile = buildScorecard({ groups: [{ title: 'x', metrics: [m] }] } as never).tiles.find((t) => t.id === 'answers')!
+    expect(tile.value).toBe('1%')
+    expect(tile.target).toBe('Target: at least 95%')
+    expect(tile.light).toBe('red')
   })
 })

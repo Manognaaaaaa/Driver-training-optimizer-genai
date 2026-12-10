@@ -234,6 +234,7 @@ export interface TimelineDay {
 /** Rows (newest first) as days of plain sentences. Repeated rows collapse into one entry. */
 export function toTimeline(rows: AuditRow[], now: string, courseByAlert: Map<number, string> = new Map()): TimelineDay[] {
   const days: TimelineDay[] = []
+  const byDay = new Map<string, TimelineDay>()
   for (const item of groupRuns(rows)) {
     const group = item.kind === 'row' ? [item.row] : item.rows
     const r = group[0]
@@ -250,11 +251,17 @@ export function toTimeline(rows: AuditRow[], now: string, courseByAlert: Map<num
       link: entityLink(r),
       runId: r.entity_type === 'planner_run' && r.entity_id !== null ? r.entity_id : null,
     }
-    const last = days[days.length - 1]
-    if (last && last.day === day) last.entries.push(entry)
-    else days.push({ day, label: dayLabel(day, now), entries: [entry] })
+    // Rows come newest-first by real time, which is not always demo-date order (a reset, the starting data),
+    // so one demo day can appear more than once: keep one group per day, newest day first.
+    const existing = byDay.get(day)
+    if (existing) existing.entries.push(entry)
+    else {
+      const d = { day, label: dayLabel(day, now), entries: [entry] }
+      byDay.set(day, d)
+      days.push(d)
+    }
   }
-  return days
+  return days.sort((a, b) => (a.day < b.day ? 1 : a.day > b.day ? -1 : 0))
 }
 
 // ---- the "How the AI made these" drawer -------------------------------------------------------------

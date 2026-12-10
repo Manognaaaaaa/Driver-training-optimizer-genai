@@ -139,3 +139,15 @@ describe('run steps', () => {
     expect(findBanned(s)).toEqual([])
   })
 })
+
+describe('one group per day', () => {
+  it('merges a demo day that comes back later in the list, newest day first', () => {
+    const days = toTimeline([
+      row('advance', { actor: 'simulator', sim_time: '2026-05-16T00:00:00' }),
+      row('alert_opened', { sim_time: '2026-05-10T00:00:00' }),
+      row('session_completed', { sim_time: '2026-05-16T00:00:00' }),
+    ], NOW)
+    expect(days.map((d) => d.day)).toEqual(['2026-05-16', '2026-05-10'])
+    expect(days[0].entries).toHaveLength(2)
+  })
+})

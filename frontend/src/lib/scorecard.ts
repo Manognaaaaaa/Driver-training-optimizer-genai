@@ -36,6 +36,8 @@ interface TileDef {
   meaning: string
   nextStep: string
   link?: string
+  /** Show the opposite rate (a failure rate as a success rate), so the number matches the title. */
+  invert?: boolean
 }
 
 export const TILE_DEFS: TileDef[] = [
@@ -77,7 +79,7 @@ export const TILE_DEFS: TileDef[] = [
     link: '?tab=fairness',
   },
   {
-    id: 'answers', keys: ['llm_failure_rate'],
+    id: 'answers', keys: ['llm_failure_rate'], invert: true,
     title: 'The AI answers when asked',
     meaning: 'When the AI does not answer, the app falls back to built-in ideas and standard wording.',
     nextStep: 'The app still works, but with less tailored options and messages. Check the AI usage page.',
@@ -101,7 +103,13 @@ export const LIGHT_LABEL: Record<Light, string> = {
 
 export const LIGHT_TONE: Record<Light, StatusTone> = { green: 'ok', amber: 'watch', red: 'behind', grey: 'done' }
 
-function tileFor(def: TileDef, metrics: Metric[]): ScoreTile {
+function flip(m: Metric): Metric {
+  return { ...m, value: m.value === null ? null : 1 - m.value, target: 1 - m.target, direction: m.direction === 'max' ? 'min' : 'max' }
+}
+
+function tileFor(def: TileDef, raw: Metric[]): ScoreTile {
+  // The light comes from the server's own status; only the number and target shown are flipped.
+  const metrics = def.invert ? raw.map(flip) : raw
   const light = metrics.length ? lightFor(worstStatus(metrics.map((m) => m.status))) : 'grey'
   let value = '-'
   let target = metrics[0] ? formatTarget(metrics[0]) : ''
@@ -114,8 +122,8 @@ function tileFor(def: TileDef, metrics: Metric[]): ScoreTile {
     target = formatTarget({ ...metrics[0], target: metrics.reduce((n, m) => n + m.target, 0) })
   }
   return {
-    id: def.id, title: def.title, meaning: def.meaning, nextStep: def.nextStep, light, value, target, metrics,
-    link: def.link ?? metrics.find((m) => m.link)?.link ?? null,
+    id: def.id, title: def.title, meaning: def.meaning, nextStep: def.nextStep, light, value, target, metrics: raw,
+    link: def.link ?? raw.find((m) => m.link)?.link ?? null,
   }
 }
 
