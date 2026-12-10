@@ -9,6 +9,7 @@ import { FILTERS, chanceNow, matches, nextStep, toFilter, type ProblemFilter } f
 import { SHORTFALL_LABELS } from '../lib/risk'
 import { useAlerts, type Alert } from '../lib/tracking'
 import { W } from '../lib/wording'
+import { usePrefetchProblem } from '../lib/prefetch'
 
 /** Every problem is loaded at once (a handful a year) and filtered here, because the chips mix several statuses. */
 const LIMIT = 100
@@ -71,6 +72,7 @@ export default function AlertsPage() {
 }
 
 function ProblemCard({ a }: { a: Alert }) {
+  const prefetch = usePrefetchProblem()
   const chance = chanceNow(a)
   const primary = a.status === 'plans_ready'
   const note = followsText(a)
@@ -80,7 +82,7 @@ function ProblemCard({ a }: { a: Alert }) {
         <div className="min-w-0 flex-1 basis-64 space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
             <CourseDot course={a.course_id} />
-            <Link to={`/action-needed/${a.id}`} className="text-body font-semibold text-gray-900 hover:underline">{a.course_name}</Link>
+            <Link to={`/action-needed/${a.id}`} onMouseEnter={() => prefetch(`/action-needed/${a.id}`)} onFocus={() => prefetch(`/action-needed/${a.id}`)} className="text-body font-semibold text-gray-900 hover:underline">{a.course_name}</Link>
             <StatusPill status={statusForAlert(a.status)} size="sm" />
           </div>
           <p className="text-small text-gray-700">
@@ -95,7 +97,7 @@ function ProblemCard({ a }: { a: Alert }) {
           </p>
         </div>
         {chance !== null && <ChanceMeter after={chance} label="Chance to hit target" className="w-48 shrink-0" />}
-        <Link to={`/action-needed/${a.id}`}
+        <Link to={`/action-needed/${a.id}`} onMouseEnter={() => prefetch(`/action-needed/${a.id}`)} onFocus={() => prefetch(`/action-needed/${a.id}`)}
           className={cn('w-full shrink-0 rounded-lg px-3.5 py-2 text-center text-small font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 sm:w-auto',
             primary ? 'bg-brand-600 text-white hover:bg-brand-700' : 'bg-white text-gray-800 ring-1 ring-inset ring-gray-300 hover:bg-gray-50')}>
           {nextStep(a.status)}

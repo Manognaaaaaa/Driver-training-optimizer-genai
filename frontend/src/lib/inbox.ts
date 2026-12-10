@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiGet, apiPost } from './api'
 import type { PlanAction, PlanScores } from './planner'
+import { formatPercent } from './format'
 
 export interface AlertMessage {
   title: string
@@ -103,7 +104,7 @@ export function changes(s: Pick<PlanScores, 'n_moves' | 'n_enrolls'>): number {
 
 /** "24% → 71%" */
 export function chanceChange(before: number, after: number): string {
-  return `${Math.round(before * 100)}% → ${Math.round(after * 100)}%`
+  return `${formatPercent(before)} → ${formatPercent(after)}`
 }
 
 /** "+14.2" for an expected gain of completions. */
@@ -167,7 +168,7 @@ export function useDecisions(alertId: number) {
   }
 }
 
-const pctText = (p: number) => `${Math.round(p * 100)}%`
+const pctText = formatPercent
 
 /** What changed once an option was used, as plain lines. Lines with nothing to say are left out. */
 export function approvedLines(a: Approved): string[] {

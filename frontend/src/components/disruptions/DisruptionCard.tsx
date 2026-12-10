@@ -1,4 +1,5 @@
 import { BookX, CalendarClock, CalendarX, CircleCheck, DoorClosed, Info, UserMinus, UserX, Users, type LucideIcon } from 'lucide-react'
+import { reportDiscardedToast } from '../../lib/toasts'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ApiError } from '../../lib/api'
@@ -10,6 +11,7 @@ import {
 import { formatDate } from '../../lib/format'
 import { useAlerts } from '../../lib/tracking'
 import { Badge, Button, Callout, Card, ErrorState, cn, useToast } from '../ui'
+import { plainError } from '../../lib/plainErrors'
 
 const TYPE_ICONS: Record<EventType, LucideIcon> = {
   trainer_absent: UserX, room_closed: DoorClosed, session_cancelled: CalendarX, driver_absent: UserMinus, other: Info,
@@ -32,6 +34,15 @@ export function DisruptionCard({ d, onChange, onUseManual }: {
   const blocker = pending ? confirmBlocker(d.events, picks) : null
 
   const setPick = (index: number, pick: EventPick) => setPicks((all) => ({ ...all, [index]: pick }))
+
+  // Shown as discarded at once; put back with a plain message if the server refuses.
+  const doDiscard = () => {
+    onChange({ ...d, status: 'rejected' })
+    reject.mutate(d.id, {
+      onSuccess: (out) => { toast.success(reportDiscardedToast); onChange(out) },
+      onError: () => onChange(d),      // the card shows "Could not discard the report" below
+    })
+  }
 
   const doConfirm = () =>
     confirm.mutate({ id: d.id, choices: buildChoices(picks, d.events) }, {
@@ -75,9 +86,9 @@ export function DisruptionCard({ d, onChange, onUseManual }: {
 
         {d.status === 'applied' && <Applied d={d} />}
         {confirm.isError && !(confirm.error instanceof ApiError && confirm.error.code === 'unresolved') && (
-          <ErrorState title="Could not apply the change" message={confirm.error.message} />
+          <ErrorState title="Could not apply the change" message={plainError(confirm.error)} />
         )}
-        {reject.isError && <ErrorState title="Could not discard the report" message={reject.error.message} />}
+        {reject.isError && <ErrorState title="Could not discard the report" message={plainError(reject.error)} />}
 
         {(pending || d.status === 'failed') && (
           <div className="flex flex-wrap items-center gap-3 border-t border-gray-100 pt-4">
@@ -86,7 +97,7 @@ export function DisruptionCard({ d, onChange, onUseManual }: {
                 {confirm.isPending ? 'Applying...' : 'Confirm and apply'}
               </Button>
             )}
-            <Button variant="ghost" loading={reject.isPending} onClick={() => reject.mutate(d.id, { onSuccess: (out) => onChange(out) })}>
+            <Button variant="ghost" loading={reject.isPending} onClick={doDiscard}>
               Discard
             </Button>
             {pending && (

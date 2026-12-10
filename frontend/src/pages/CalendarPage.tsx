@@ -194,6 +194,7 @@ export default function CalendarPage() {
             slotLabelFormat={{ hour: '2-digit', minute: '2-digit', hour12: false }}
             dayMaxEventRows={4}
             events={items}
+            viewDidMount={(arg) => arg.el.closest('.fc')?.querySelectorAll('.fc-icon').forEach((i) => i.setAttribute('aria-hidden', 'true'))}
             datesSet={(arg: DatesSetArg) => setRange({ start: naive(arg.start), end: naive(arg.end), month: arg.view.type === 'dayGridMonth' })}
             eventClick={(arg: EventClickArg) => setOpenId(Number(arg.event.id))}
             eventContent={(arg: EventContentArg) => <EventBox arg={arg} />}

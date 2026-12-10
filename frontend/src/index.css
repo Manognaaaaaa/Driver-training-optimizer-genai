@@ -20,7 +20,7 @@
   --color-brand-900: #133f3c;
 
   /* Status: one meaning per colour (see components/ui/status.ts). */
-  --color-ok: #059669;        /* green: on track, done well */
+  --color-ok: #047857;        /* green: on track, done well */
   --color-ok-soft: #ecfdf5;
   --color-watch: #b45309;     /* amber: worth a look */
   --color-watch-soft: #fffbeb;

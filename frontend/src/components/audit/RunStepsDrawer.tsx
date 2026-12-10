@@ -38,10 +38,10 @@ export function RunStepsDrawer({ runId, onClose }: { runId: number | null; onClo
       {q.isPending ? (
         <LoadingState message="Loading the steps..." />
       ) : q.isError ? (
-        <ErrorState title="Could not load the steps" message={q.error.message} />
+        <ErrorState title="Could not load the steps" message={q.error.message} onRetry={() => q.refetch()} />
       ) : (
         <div className="space-y-4">
-          <Link className="text-small font-medium text-brand-700 hover:underline" to={`/action-needed/${q.data.alert_id}`}>Open the problem</Link>
+          <Link className="text-small font-medium text-brand-700 underline underline-offset-2 hover:text-brand-900" to={`/action-needed/${q.data.alert_id}`}>Open the problem</Link>
           <ol className="space-y-0" data-testid="run-steps">
             {q.data.steps.map((s, i) => {
               const Icon = ICON[RUN_STEP[s.key]?.icon ?? 'done']

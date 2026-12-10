@@ -80,8 +80,10 @@ describe('Home', () => {
   it('shows each course with one plain reason, most urgent first, and this week', async () => {
     fakeFetch(api(true))
     renderHome()
-    const cards = await screen.findAllByRole('link', { name: /done\./ })
-    expect(cards[0].getAttribute('aria-label')).toMatch(/^First Aid: Behind/)
+    await screen.findByText('Drivers are missing sessions: 60% turn up, 73% usual')
+    const cards = screen.getAllByRole('link').filter((a) => /\/courses\/\d+$/.test(a.getAttribute('href') ?? ''))
+    // The card's name is its visible text: course, status, progress and the reason.
+    expect(cards[0].textContent).toMatch(/^First Aid.*Behind/)
     expect(cards[0].textContent).toContain('Drivers are missing sessions: 60% turn up, 73% usual')
     expect(cards[0].textContent).toContain('Expected by 31 Dec: 128 of 140')
     expect(await screen.findByText('You chose an option for First Aid: 3 sessions and 41 bookings added.')).toBeTruthy()

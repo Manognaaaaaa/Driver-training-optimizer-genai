@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it } from 'vitest'
 import { Providers, fakeFetch } from '../test/fakeApi'
@@ -45,5 +45,19 @@ describe('Action needed', () => {
     show('/action-needed?show=all')
     await screen.findByTestId('problem-list')
     expect(names()).toHaveLength(4)
+  })
+})
+
+describe('Opening a problem feels instant', () => {
+  it('starts loading the problem and its options when the pointer rests on it', async () => {
+    const fetch = fakeFetch({ '/api/alerts': { items: ITEMS, total: ITEMS.length, limit: 100, offset: 0 } })
+    render(<Providers><MemoryRouter initialEntries={['/action-needed']}><AlertsPage /></MemoryRouter></Providers>)
+    await screen.findByTestId('problem-list')
+    fireEvent.mouseEnter(screen.getByRole('link', { name: 'Choose an option' }))
+    await waitFor(() => {
+      const urls = fetch.mock.calls.map(([u]) => String(u))
+      expect(urls.some((u) => u.endsWith('/api/alerts/2'))).toBe(true)
+      expect(urls.some((u) => u.endsWith('/api/alerts/2/plans'))).toBe(true)
+    })
   })
 })

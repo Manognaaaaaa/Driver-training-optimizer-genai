@@ -51,7 +51,7 @@ export function ThisWeek({ now }: { now: string }) {
         </ul>
       )}
       <div className="border-t border-gray-100 px-5 py-3">
-        <Link to="/activity" className="text-small font-medium text-brand-700 hover:underline">See all activity</Link>
+        <Link to="/activity" className="text-small font-medium text-brand-700 underline underline-offset-2 hover:text-brand-900">See all activity</Link>
       </div>
     </Card>
   )

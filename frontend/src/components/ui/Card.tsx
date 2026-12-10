@@ -14,7 +14,7 @@ export function CardHeader({ title, description, actions, icon }: {
   icon?: ReactNode
 }) {
   return (
-    <div className="flex items-start justify-between gap-4 border-b border-gray-100 px-5 py-4">
+    <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3 border-b border-gray-100 px-5 py-4">
       <div className="flex min-w-0 items-start gap-3">
         {icon && (
           <span className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-700 [&>svg]:h-4.5 [&>svg]:w-4.5" aria-hidden="true">
@@ -26,7 +26,7 @@ export function CardHeader({ title, description, actions, icon }: {
           {description && <p className="mt-0.5 text-small text-gray-600">{description}</p>}
         </div>
       </div>
-      {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
+      {actions && <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">{actions}</div>}
     </div>
   )
 }

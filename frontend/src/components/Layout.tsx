@@ -28,12 +28,20 @@ export function Shell() {
   const [collapsed, toggle] = useSidebarCollapsed()
   return (
     <div className="flex h-full flex-col bg-canvas">
+      {/* First stop for keyboard users: jumps past the top bar and menu straight to the page. */}
+      <a href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus() }}
+        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-body focus:font-medium focus:text-brand-800 focus:shadow-lg">
+        Skip to main content
+      </a>
       <TopBar collapsed={collapsed} onToggle={toggle} />
       <OfflineBanner />
       <div className="flex min-h-0 flex-1">
         <Sidebar collapsed={collapsed} />
-        <main className="min-w-0 flex-1 overflow-y-auto px-8 py-8">
-          <Outlet />
+        <main id="main" tabIndex={-1} className="min-w-0 flex-1 overflow-y-auto outline-none px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+          {/* Wide screens: keep lines a readable length instead of stretching across 1920 px. */}
+          <div className="mx-auto w-full max-w-[1600px]">
+            <Outlet />
+          </div>
         </main>
       </div>
       <HelpPanel />
@@ -99,7 +107,7 @@ function Sidebar({ collapsed }: { collapsed: boolean }) {
                         end={path === PATHS.home}
                         data-tour={tour}
                         title={collapsed ? label : undefined}
-                        aria-label={n > 0 ? `${label}, ${n} ${what}` : collapsed ? label : undefined}
+                        aria-label={collapsed ? (n > 0 ? `${label}, ${n} ${what}` : label) : undefined}
                         className={({ isActive }) =>
                           cn(
                             'relative flex items-center gap-3 rounded-lg py-2 text-sm transition-colors',
@@ -120,10 +128,9 @@ function Sidebar({ collapsed }: { collapsed: boolean }) {
                                   'rounded-full bg-brand-700 text-center text-xs font-semibold text-white',
                                   collapsed ? 'absolute right-0.5 top-0 min-w-4 px-1 leading-4' : 'min-w-5 px-1.5 leading-5',
                                 )}
-                                aria-hidden="true"
                                 data-testid={`count-${count}`}
                               >
-                                {n}
+                                <span aria-hidden="true">{n}</span><span className="sr-only">{`, ${n} ${what}`}</span>
                               </span>
                             )}
                           </>
@@ -145,7 +152,7 @@ function TopBar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => v
   const { openHelp } = useHelp()
   const toggleLabel = collapsed ? 'Show menu names' : 'Show menu icons only'
   return (
-    <header className="flex h-16 shrink-0 items-center gap-3 border-b border-gray-900/5 bg-white/80 pl-3 pr-6 backdrop-blur">
+    <header className="flex h-16 shrink-0 items-center gap-2 border-b border-gray-900/5 bg-white/80 pl-3 pr-3 backdrop-blur sm:gap-3 sm:pr-6">
       <button
         type="button"
         onClick={onToggle}
@@ -161,9 +168,9 @@ function TopBar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => v
         <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-brand-700 text-white shadow-sm" aria-hidden="true">
           <GraduationCap className="h-5 w-5" />
         </span>
-        <span className="text-body font-semibold leading-tight text-gray-900">{W.appName}</span>
+        <span className="sr-only text-body font-semibold leading-tight text-gray-900 sm:not-sr-only">{W.appName}</span>
       </Link>
-      <div className="ml-auto flex items-center gap-3">
+      <div className="ml-auto flex items-center gap-2 sm:gap-3">
         <DemoDate />
         <LiveDot />
         <button
@@ -173,7 +180,7 @@ function TopBar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => v
           data-testid="help-button"
         >
           <CircleHelp className="h-4.5 w-4.5 text-gray-500" aria-hidden="true" />
-          {W.help}
+          <span className="sr-only sm:not-sr-only">{W.help}</span>
         </button>
       </div>
     </header>
@@ -190,7 +197,7 @@ function DemoDate() {
       data-testid="sim-date"
     >
       <CalendarDays className="h-4 w-4 text-gray-500" aria-hidden="true" />
-      {W.todayShort}: <span className="font-semibold text-gray-900">{data ? formatSimDate(data.now) : 'not started'}</span>
+      <span className="sr-only sm:not-sr-only">{W.todayShort}: </span><span className="font-semibold text-gray-900">{data ? formatSimDate(data.now) : 'not started'}</span>
     </Link>
   )
 }

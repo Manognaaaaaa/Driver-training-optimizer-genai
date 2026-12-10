@@ -1,3 +1,4 @@
+import { demoReadyToast } from '../lib/toasts'
 import {
   CalendarSync, ChevronRight, ChevronsRight, CircleCheck, CircleDashed, FastForward, Gauge, OctagonAlert, Pause, Play, RotateCcw,
   type LucideIcon,
@@ -27,6 +28,7 @@ import { SPEEDS, syncState, yearProgress, type SyncState } from '../lib/demoYear
 import { formatDateTime, formatNumber, formatPercent, formatSimDate } from '../lib/format'
 import { useAdvance, useReset, useSimProgress, useSimState, type AdvanceResult, type CourseProgress } from '../lib/sim'
 import { W } from '../lib/wording'
+import { plainError } from '../lib/plainErrors'
 
 const STEPS = [
   { days: 1, label: 'Next day', icon: ChevronRight },
@@ -64,12 +66,13 @@ export default function SimulationPage() {
 
 function NotSeeded() {
   const reset = useReset()
+  const toast = useToast()
   return (
     <EmptyState
       title="The demo has not been set up yet"
       message="Create the starting data for 1 January. This takes a few seconds."
       action={
-        <Button onClick={() => reset.mutate(undefined)} loading={reset.isPending}>
+        <Button onClick={() => reset.mutate(undefined, { onSuccess: () => toast.success(demoReadyToast) })} loading={reset.isPending}>
           {reset.isPending ? 'Setting up...' : 'Set up the demo'}
         </Button>
       }
@@ -179,7 +182,7 @@ function ClockCard({ now, seed }: { now: string; seed: number }) {
                 disabled={busy}
                 onClick={() => reset.mutate(seed, {
                   onSettled: () => setConfirming(false),
-                  onSuccess: () => toast.success('Back to 1 January with fresh data.'),
+                  onSuccess: () => toast.success(demoReadyToast),
                 })}
               >
                 Yes, start over
@@ -188,7 +191,7 @@ function ClockCard({ now, seed }: { now: string; seed: number }) {
           </div>
         )}
 
-        {error && <ErrorState title="That did not work" message={error.message} />}
+        {error && <ErrorState title="That did not work" message={plainError(error)} />}
         {advance.data && !busy && <LastRun result={advance.data} />}
       </CardBody>
     </Card>
@@ -213,7 +216,7 @@ function YearStrip({ now }: { now: string }) {
       <div className="relative mt-1 h-4">
         {p.months.map((m) => (
           <span key={m.label} title={m.label} className={cn('absolute overflow-hidden border-l pl-0.5 text-[11px] leading-4 sm:pl-1',
-            m.state === 'current' ? 'border-brand-700 font-semibold text-brand-800' : m.state === 'past' ? 'border-gray-300 text-gray-600' : 'border-gray-200 text-gray-400')}
+            m.state === 'current' ? 'border-brand-700 font-semibold text-brand-800' : m.state === 'past' ? 'border-gray-300 text-gray-600' : 'border-gray-200 text-gray-500')}
             style={{ left: pct(m.start), width: pct(m.width) }}>
             <span className="sm:hidden" aria-hidden="true">{m.label[0]}</span>
             <span className="hidden sm:inline">{m.label}</span>

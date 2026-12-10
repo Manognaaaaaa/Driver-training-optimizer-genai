@@ -14,7 +14,7 @@ export function HowAiMadeThese({ run }: { run: PlannerRun }) {
   const providers = [...new Set(run.trace.map((t) => t.provider).filter(Boolean))].join(', ')
   return (
     <details className="group space-y-5" data-help-section>
-      <summary className="cursor-pointer select-none text-small font-medium text-brand-700 hover:underline">
+      <summary className="cursor-pointer select-none text-small font-medium text-brand-700 underline underline-offset-2 hover:text-brand-900">
         How the AI made these options
       </summary>
       <div className="mt-4 space-y-5">
@@ -33,7 +33,7 @@ export function HowAiMadeThese({ run }: { run: PlannerRun }) {
           {run.duration_ms !== null && <span>{formatMs(run.duration_ms)}</span>}
           {providers && <span>by {providers}</span>}
           {fallback && <Badge tone="warning">AI unavailable: built-in strategies used</Badge>}
-          <Link className="text-brand-700 hover:underline" to={`${PATHS.activity}?run=${run.id}`}>Step-by-step timeline</Link>
+          <Link className="text-brand-700 underline underline-offset-2 hover:text-brand-900" to={`${PATHS.activity}?run=${run.id}`}>Step-by-step timeline</Link>
           {run.explainer && (
             <span>
               Summary: {run.explainer.source === 'llm' ? `AI, ${formatNumber(run.explainer.tokens)} tokens` : 'template'}

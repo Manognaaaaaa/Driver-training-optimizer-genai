@@ -72,7 +72,7 @@ export default function CoursesPage() {
           {byUrgency(rows.data).map((r) => <CourseHealthCard key={r.course_id} row={r} />)}
         </div>
       )}
-      <p className="text-xs text-gray-500">To add or edit a course or its yearly target, use the Courses tab on People and rooms.</p>
+      <p className="text-xs text-gray-600">To add or edit a course or its yearly target, use the Courses tab on People and rooms.</p>
     </div>
   )
 }

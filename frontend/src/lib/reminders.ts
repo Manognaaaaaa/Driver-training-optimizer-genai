@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { apiGet } from './api'
 import type { StatusKey } from '../components/ui/status'
+import { formatPercent } from './format'
 
 export type ReminderGroup = 'treatment' | 'control'
 export type ReminderOutcome = 'attended' | 'no_show' | 'upcoming' | 'cancelled'
@@ -88,7 +89,7 @@ export const GROUP_LABELS: Record<ReminderGroup, string> = {
 
 /** A 0-1 rate as "72.4%", or a dash when nothing has finished yet. */
 export function formatRate(rate: number | null): string {
-  return rate === null ? '-' : `${(rate * 100).toFixed(1)}%`
+  return rate === null ? '-' : formatPercent(rate)
 }
 
 /** A difference in show-up as signed percentage points: "+8.1 points". */
@@ -117,7 +118,7 @@ export function intervalVerdict(d: Difference | null, configured: number): strin
 /** Fewer finished sessions than this in either group and the result is not worth a sentence yet. */
 export const MIN_FINISHED = 10
 
-const pct = (r: number) => `${Math.round(r * 100)}%`
+const pct = formatPercent
 
 /**
  * The page's headline, in one or two plain sentences:

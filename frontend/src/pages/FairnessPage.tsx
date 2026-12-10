@@ -2,8 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Bar, BarChart, CartesianGrid, Cell, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import {
-  Badge, Callout, Card, CardBody, CardHeader, ErrorState, Field, Input, LoadingState, Select, Table, TBody, TD, TH, THead, TR,
-} from '../components/ui'
+  Badge, Callout, Card, CardBody, CardHeader, ErrorState, Field, Input, LoadingState, Select, Table, TBody, TD, TH, THead, TR, EmptyState } from '../components/ui'
 import { formatDate, formatPercent } from '../lib/format'
 import {
   allRows, chartRows, fairnessSummary, formatRatio, GROUP_TYPE_LABELS, useFairness,
@@ -83,7 +82,7 @@ function Body({ data }: { data: FairnessSummary }) {
               ))}
             </TBody>
           </Table>
-          {data.plans.length === 0 && <p className="py-6 text-center text-sm text-gray-500">No options in this range yet.</p>}
+          {data.plans.length === 0 && <EmptyState className="py-8" title="No options in this range yet" message="Pick a wider date range, or switch to all options offered." />}
         </CardBody>
       </Card>
 

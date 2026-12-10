@@ -6,8 +6,7 @@ import { KeyValues } from '../components/audit/KeyValues'
 import { RunStepsDrawer } from '../components/audit/RunStepsDrawer'
 import { PageHeader } from '../components/PageHeader'
 import {
-  Badge, Card, CardBody, ErrorState, Field, Input, LoadingState, Pagination, Select, Table, TBody, TD, TH, THead, TR, cn,
-} from '../components/ui'
+  Badge, Card, CardBody, ErrorState, Field, Input, LoadingState, Pagination, Select, Table, TBody, TD, TH, THead, TR, cn, EmptyState } from '../components/ui'
 import {
   KIND_LABEL, KIND_ORDER, WHO_LABEL, WHO_ORDER, actorFilter, filterRows, toTimeline, type Kind, type Who,
 } from '../lib/activityTimeline'
@@ -100,7 +99,7 @@ function ChipRow<T extends string>({ label, values, names, value, onChange }: {
 }) {
   return (
     <div className="flex flex-wrap items-center gap-2" role="group" aria-label={label}>
-      <span className="w-12 text-xs font-medium uppercase tracking-wide text-gray-500">{label}</span>
+      <span className="w-12 text-xs font-medium uppercase tracking-wide text-gray-600">{label}</span>
       <Chip on={value === null} onClick={() => onChange(null)}>All</Chip>
       {values.map((v) => <Chip key={v} on={value === v} onClick={() => onChange(value === v ? null : v)}>{names[v]}</Chip>)}
     </div>
@@ -190,7 +189,7 @@ function TableView({ params, set, onRun }: { params: URLSearchParams; set: (p: P
           <Field label="From"><Input type="date" value={filters.from} onChange={(e) => set({ from: e.target.value, offset: null })} /></Field>
           <Field label="To"><Input type="date" value={filters.to} onChange={(e) => set({ to: e.target.value, offset: null })} /></Field>
         </div>
-        <a className="text-sm font-medium text-brand-700 hover:underline" href={csvUrl(filters)} download>Export CSV</a>
+        <a className="text-sm font-medium text-brand-700 underline underline-offset-2 hover:text-brand-900" href={csvUrl(filters)} download>Export CSV</a>
       </div>
       {list.isPending ? (
         <LoadingState message="Loading the activity history..." />
@@ -211,12 +210,12 @@ function TableView({ params, set, onRun }: { params: URLSearchParams; set: (p: P
                   const toggle = () => setGroups((g) => { const n = new Set(g); if (shown) n.delete(item.key); else n.add(item.key); return n })
                   return (
                     <Fragment key={`g${item.key}`}>
-                      <TR className="cursor-pointer bg-gray-50/60" onClick={toggle} aria-expanded={shown}>
+                      <TR className="cursor-pointer bg-gray-50/60" onClick={toggle}>
                         <TD className="whitespace-nowrap">{first.sim_time ? formatWhen(first.sim_time) : '-'}</TD>
                         <TD><Badge>{actorLabel(first.actor)}</Badge></TD>
                         <TD className="font-medium">{actionLabel(first.action)} <span className="font-normal text-gray-600">× {item.rows.length}</span></TD>
                         <TD className="text-sm text-gray-600">{first.entity_type ? `${item.rows.length} ${thingLabel(first.entity_type, item.rows.length)}` : '-'}</TD>
-                        <TD className="text-right text-xs text-brand-700">{shown ? 'Hide' : `Show all ${item.rows.length}`}</TD>
+                        <TD className="text-right text-xs"><button type="button" aria-expanded={shown} onClick={(e) => { e.stopPropagation(); toggle() }} className="text-brand-700 underline underline-offset-2">{shown ? 'Hide' : `Show all ${item.rows.length}`}</button></TD>
                       </TR>
                       {shown && item.rows.map((r) => <AuditLine key={r.id} r={r} open={open} setOpen={setOpen} onRun={onRun} nested />)}
                     </Fragment>
@@ -224,7 +223,7 @@ function TableView({ params, set, onRun }: { params: URLSearchParams; set: (p: P
                 })}
               </TBody>
             </Table>
-            {list.data.items.length === 0 && <p className="py-6 text-center text-sm text-gray-500">Nothing matches these filters.</p>}
+            {list.data.items.length === 0 && <EmptyState className="py-8" title="Nothing matches these filters" message="Pick All in the filters above to see everything." />}
             <div className="px-4 pb-3">
               <Pagination total={list.data.total} limit={PAGE_SIZE} offset={offset} onChange={(o) => set({ offset: String(o) })} />
             </div>
@@ -254,10 +253,10 @@ function AuditLine({ r, open, setOpen, onRun, nested }: {
           {r.entity_type ? thingLabel(r.entity_type) : '-'}
           {link && (
             r.entity_type === 'planner_run' ? (
-              <button type="button" className="ml-2 text-brand-700 hover:underline"
+              <button type="button" className="ml-2 text-brand-700 underline underline-offset-2 hover:text-brand-900"
                 onClick={(e) => { e.stopPropagation(); onRun(r.entity_id) }}>{link.label}</button>
             ) : (
-              <Link className="ml-2 text-brand-700 hover:underline" to={link.to} onClick={(e) => e.stopPropagation()}>{link.label}</Link>
+              <Link className="ml-2 text-brand-700 underline underline-offset-2 hover:text-brand-900" to={link.to} onClick={(e) => e.stopPropagation()}>{link.label}</Link>
             )
           )}
         </TD>

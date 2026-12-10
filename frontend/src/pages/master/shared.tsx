@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { Badge, cn, type SortState } from '../../components/ui'
+import { Badge, Button, cn, EmptyState, type SortState } from '../../components/ui'
 import { plainError } from '../../lib/plainErrors'
 import type { Params } from '../../lib/resources'
 
@@ -39,6 +39,14 @@ export function useTableState(defaultSort: SortState, initialFilters: Params = {
     },
     offset,
     setOffset,
+    /** True when a search or a chip narrows the list. */
+    filtered: search.trim() !== '' || Object.entries(filters).some(([k, v]) => v !== undefined && v !== '' && initialFilters[k] !== v),
+    /** Clear the search and the chips. */
+    clear: () => {
+      setSearch('')
+      setFiltersState(initialFilters)
+      setOffset(0)
+    },
     params,
   }
 }
@@ -149,4 +157,14 @@ export function Toolbar({ children, actions }: { children: ReactNode; actions?: 
 
 export function Empty({ text }: { text: string }) {
   return <p className="text-sm text-gray-500">{text}</p>
+}
+
+/** An empty table: "No drivers match" with a Clear button when a search or chip is on, else the plain reason. */
+export function NoMatches({ what, filtered, onClear, otherwise }: { what: string; filtered: boolean; onClear: () => void; otherwise: string }) {
+  return filtered ? (
+    <EmptyState className="py-8" title={`No ${what} match`} message="Try another search, or clear the search and the chips."
+      action={<Button variant="secondary" size="sm" onClick={onClear}>Clear search and chips</Button>} />
+  ) : (
+    <EmptyState className="py-8" title={`No ${what} yet`} message={otherwise} />
+  )
 }

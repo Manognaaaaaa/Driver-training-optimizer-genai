@@ -36,9 +36,9 @@ import {
   type Shift,
 } from '../../lib/resources'
 import { driverFormErrors, nextEmployeeCode } from '../../lib/people'
-import { shouldDeactivateInstead } from '../../lib/plainErrors'
+import { plainError, shouldDeactivateInstead } from '../../lib/plainErrors'
 import { useSimState } from '../../lib/sim'
-import { ActiveBadge, Avatar, Empty, errorText, FilterChips, PAGE_SIZE, Section, SHIFT_LABELS, ShiftPill, StatusBadge, Toolbar, useTableState } from './shared'
+import { NoMatches, ActiveBadge, Avatar, Empty, errorText, FilterChips, PAGE_SIZE, Section, SHIFT_LABELS, ShiftPill, StatusBadge, Toolbar, useTableState } from './shared'
 
 export function DriversTab() {
   const t = useTableState({ sort: 'name', order: 'asc' })
@@ -103,7 +103,7 @@ export function DriversTab() {
               ))}
             </TBody>
           </Table>
-          {data.items.length === 0 && <p className="py-6 text-center text-sm text-gray-500">No drivers match. Clear the search or the chips.</p>}
+          {data.items.length === 0 && <NoMatches what="drivers" filtered={t.filtered} onClear={t.clear} otherwise="Restart the demo on Demo controls to load the starting data." />}
           <Pagination total={data.total} limit={PAGE_SIZE} offset={t.offset} onChange={t.setOffset} />
         </>
       )}
@@ -116,7 +116,7 @@ export function DriversTab() {
 
 function DriverDrawer({ id, onClose, onEdit }: { id: number | null; onClose: () => void; onEdit: (d: Driver) => void }) {
   const toast = useToast()
-  const { data: d, isPending, isError, error } = useDetail<DriverDetail>('drivers', id)
+  const { data: d, isPending, isError, error, refetch } = useDetail<DriverDetail>('drivers', id)
   const save = useSave<Partial<Driver>>('drivers')
   const remove = useRemove('drivers')
   const action = useAction('drivers')
@@ -184,7 +184,7 @@ function DriverDrawer({ id, onClose, onEdit }: { id: number | null; onClose: () 
       {isPending ? (
         <LoadingState />
       ) : isError ? (
-        <ErrorState message={error.message} />
+        <ErrorState title="Could not load this driver" message={plainError(error)} onRetry={() => refetch()} />
       ) : (
         <>
           <div className="flex items-center gap-3">

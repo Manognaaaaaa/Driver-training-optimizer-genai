@@ -3,7 +3,9 @@ import { useManual, type Disruption, type ManualInput, type TimeOfDay } from '..
 import { formatDateTime } from '../../lib/format'
 import { useAll, useList, type Driver, type Room, type Trainer, type TrainingSession } from '../../lib/resources'
 import { useSimState } from '../../lib/sim'
-import { Button, ErrorState, Field, Input, Select } from '../ui'
+import { reportSavedToast } from '../../lib/toasts'
+import { Button, ErrorState, Field, Input, Select, useToast } from '../ui'
+import { plainError } from '../../lib/plainErrors'
 
 type Kind = ManualInput['event_type']
 
@@ -32,6 +34,7 @@ export function ManualForm({ onCreated }: { onCreated: (d: Disruption) => void }
   const [note, setNote] = useState('')
   const [search, setSearch] = useState('')
   const manual = useManual()
+  const toast = useToast()
 
   const trainers = useAll<Trainer>('trainers')
   const rooms = useAll<Room>('rooms')
@@ -56,7 +59,7 @@ export function ManualForm({ onCreated }: { onCreated: (d: Disruption) => void }
       body.end_date = end || first
       if (time) body.time_of_day = time
     }
-    manual.mutate(body, { onSuccess: (d) => onCreated(d) })
+    manual.mutate(body, { onSuccess: (d) => { toast.success(reportSavedToast(d.events.length)); onCreated(d) } })
   }
 
   return (
@@ -133,7 +136,7 @@ export function ManualForm({ onCreated }: { onCreated: (d: Disruption) => void }
       <Field label="Reason (optional)">
         <Input value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} placeholder="For example: sick, air conditioning repair" />
       </Field>
-      {manual.isError && <ErrorState title="Could not check this" message={manual.error.message} />}
+      {manual.isError && <ErrorState title="Could not check this" message={plainError(manual.error)} />}
       <Button type="submit" disabled={!ready} loading={manual.isPending}>{manual.isPending ? 'Checking...' : 'Check what changes'}</Button>
     </form>
   )

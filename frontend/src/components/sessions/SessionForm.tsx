@@ -60,8 +60,8 @@ export function SessionForm({ session, initialDate, onClose }: { session: Traini
         </>
       }
     >
-      <form id="session-form" onSubmit={submit} className="grid grid-cols-2 gap-3">
-        <Field label="Course" className="col-span-2">
+      <form id="session-form" onSubmit={submit} className="space-y-4">
+        <Field label="Course">
           <Select required value={form.course_id || ''} onChange={(e) => set({ course_id: Number(e.target.value), trainer_id: 0 })}>
             <option value="" disabled>Choose a course</option>
             {courses?.items.map((c) => (

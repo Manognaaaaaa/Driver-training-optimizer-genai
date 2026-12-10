@@ -14,6 +14,7 @@
 //   npm run screenshots -- --ui2              # -> docs/images/ui_2/ (navigation, help panel, tour)
 //   npm run screenshots -- --home             # -> docs/images/ui_after/home.png (Home only; reads, changes nothing)
 //   npm run screenshots -- --ui5              # -> docs/images/ui_after/ report_problem, report_problem_done, schedule, courses, course (reads only)
+//   npm run screenshots -- --all              # -> docs/images/ui_after/ every page, People tabs, AI usage, Home on tablet and phone (reads only)
 //   npm run screenshots -- --ui6              # -> docs/images/ui_after/ people, people_add, reminders, ai_checks, fairness, activity, demo (reads only)
 //   npm run screenshots -- --ui4              # -> docs/images/ui_after/ action_needed, problem, problem_approved, making_options
 //                                             #    (reads only; the making-options view is staged by answering its two requests in the browser)
@@ -70,6 +71,70 @@ if (process.argv[2] === '--home') {
   await page.screenshot({ path: join(dir, 'home.png'), fullPage: true })
   await browser.close()
   console.log(`Saved ${join(dir, 'home.png')}`)
+  process.exit(0)
+}
+
+// npm run screenshots -- --all: the full after set for the redesign report. Read-only: forms are opened and cancelled,
+// nothing is typed into the AI and the demo clock is not moved.
+if (process.argv[2] === '--all') {
+  const dir = join(images, 'ui_after')
+  mkdirSync(dir, { recursive: true })
+  const browser = await chromium.launch({ channel: 'chrome' })
+  const full = 'html, body, #root, #root > div { height: auto !important; overflow: visible !important; } main { overflow: visible !important; }'
+  const firstId = async (path: string) => {
+    const r = await fetch(base + path)
+    if (!r.ok) return null
+    const body = (await r.json()) as { items: { id: number }[] } | { id: number }[]
+    return (Array.isArray(body) ? body : body.items)[0]?.id ?? null
+  }
+  const ready = await firstId('/api/alerts?status=plans_ready&limit=1')
+  const done = await firstId('/api/alerts?status=approved&limit=1')
+  const courses = (await (await fetch(base + '/api/tracking/courses')).json()) as { course_id: number; name: string }[]
+  const course = courses.find((c) => c.name === 'First Aid') ?? courses[0]
+  const sim = (await (await fetch(base + '/api/sim/state')).json()) as { now: string }
+  type Shot = { name: string; path: string; fullPage?: boolean; width?: number; height?: number; open?: (p: Page) => Promise<void> }
+  const shots: Shot[] = [
+    { name: 'home.png', path: '/', fullPage: true },
+    { name: 'action_needed.png', path: '/action-needed', fullPage: true },
+    ...(ready ? [{ name: 'problem.png', path: `/action-needed/${ready}`, fullPage: true }] : []),
+    ...(done ? [{ name: 'problem_approved.png', path: `/action-needed/${done}`, fullPage: true }] : []),
+    { name: 'report_problem.png', path: '/report' },
+    { name: 'schedule.png', path: `/schedule?from=${sim.now.slice(0, 10)}` },
+    { name: 'courses.png', path: '/courses', fullPage: true },
+    { name: 'course.png', path: `/courses/${course.course_id}`, fullPage: true },
+    { name: 'people.png', path: '/people' },
+    { name: 'people_trainers.png', path: '/people?tab=trainers' },
+    { name: 'people_rooms.png', path: '/people?tab=rooms' },
+    { name: 'people_courses.png', path: '/people?tab=courses' },
+    { name: 'people_sessions.png', path: '/people?tab=sessions' },
+    { name: 'people_add.png', path: '/people', open: async (p) => {
+      await p.getByRole('button', { name: 'Add driver' }).click()
+      await p.getByRole('dialog').getByText(/^Suggested: /).waitFor()
+      await p.waitForTimeout(500)
+    } },
+    { name: 'reminders.png', path: '/reminders', fullPage: true },
+    { name: 'ai_checks.png', path: '/ai-checks', fullPage: true },
+    { name: 'fairness.png', path: '/ai-checks?tab=fairness', fullPage: true },
+    { name: 'activity.png', path: '/activity' },
+    { name: 'demo.png', path: '/demo' },
+    { name: 'ai_usage.png', path: '/ai-usage', fullPage: true },
+    { name: 'home_tablet.png', path: '/', width: 1024, height: 1366 },
+    { name: 'home_phone.png', path: '/', width: 390, height: 844 },
+  ]
+  for (const s of shots) {
+    const page = await browser.newPage({ viewport: { width: s.width ?? 1440, height: s.height ?? 900 }, reducedMotion: 'reduce' })
+    await page.addInitScript((k) => localStorage.setItem(k, 'done'), TOUR_KEY)
+    await page.goto(base + s.path)
+    await page.waitForFunction(() => document.querySelectorAll('[aria-busy=true]').length === 0, undefined, { timeout: 60000 }).catch(() => {})
+    if (s.path.startsWith('/schedule')) await page.locator('.fc-timegrid').waitFor({ timeout: 60000 })
+    await page.waitForTimeout(1200)
+    if (s.open) await s.open(page)
+    if (s.fullPage) await page.addStyleTag({ content: full })
+    await page.screenshot({ path: join(dir, s.name), fullPage: !!s.fullPage })
+    console.log(`Saved ${join(dir, s.name)}`)
+    await page.close()
+  }
+  await browser.close()
   process.exit(0)
 }
 

@@ -96,3 +96,12 @@ describe('top bar', () => {
     expect((await screen.findByRole('alert')).textContent).toBe("Can't reach the server. Data may be out of date.")
   })
 })
+
+describe('skip link', () => {
+  it('is the first thing a keyboard reaches and moves focus to the page', async () => {
+    renderShell()
+    const skip = screen.getByRole('link', { name: 'Skip to main content' })
+    fireEvent.click(skip)
+    expect(document.activeElement?.id).toBe('main')
+  })
+})

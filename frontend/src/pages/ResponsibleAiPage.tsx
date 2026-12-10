@@ -25,7 +25,7 @@ function Scorecard({ data }: { data: RaiMetrics }) {
       <AllChecks metrics={card.others} />
       <p className="text-sm text-gray-500">
         Green means on target, amber close, red needs a look, grey no data yet. How much the AI is used is on the
-        {' '}<Link className="text-brand-700 hover:underline" to={PATHS.aiUsage}>{W.aiUsage}</Link> page.
+        {' '}<Link className="text-brand-700 underline underline-offset-2 hover:text-brand-900" to={PATHS.aiUsage}>{W.aiUsage}</Link> page.
       </p>
     </div>
   )
@@ -53,7 +53,7 @@ function Tile({ t, leaks }: { t: ScoreTile; leaks?: RaiMetrics['leakage']['store
       {(t.light === 'red' || t.light === 'amber') && (
         <p className="mt-2 text-sm text-gray-800">
           <span className="font-medium">What to do: </span>{t.nextStep}
-          {t.link && <> <Link className="text-brand-700 hover:underline" to={t.link}>Take a look</Link></>}
+          {t.link && <> <Link className="text-brand-700 underline underline-offset-2 hover:text-brand-900" to={t.link}>Take a look</Link></>}
         </p>
       )}
       <div className="mt-auto">
