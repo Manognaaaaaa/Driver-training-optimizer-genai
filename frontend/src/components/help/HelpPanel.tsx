@@ -1,4 +1,6 @@
-import { ArrowRight, CalendarCheck, Compass, MousePointerClick, Sparkles, TrendingDown } from 'lucide-react'
+import { ArrowRight, CalendarCheck, Compass, ListOrdered, MousePointerClick, Sparkles, TrendingDown } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
+import { setDemoBannerHidden } from '../../lib/demo'
 import { GLOSSARY, W } from '../../lib/wording'
 import { Button, Drawer } from '../ui'
 import { useHelp } from './HelpContext'
@@ -13,13 +15,24 @@ const STEPS = [
 /** The side panel behind the Help button: what the app is, how a problem gets fixed, and the key words. */
 export function HelpPanel() {
   const { helpOpen, closeHelp, startTour } = useHelp()
+  const navigate = useNavigate()
+  const showDemoSteps = () => {
+    setDemoBannerHidden(false)
+    closeHelp()
+    navigate('/')
+  }
   return (
     <Drawer
       open={helpOpen}
       onClose={closeHelp}
       title={W.help}
       subtitle="A quick guide to this app"
-      actions={<Button variant="primary" icon={<Compass className="h-4 w-4" />} onClick={startTour}>Show me around</Button>}
+      actions={
+        <div className="flex flex-wrap gap-2">
+          <Button variant="secondary" icon={<ListOrdered className="h-4 w-4" />} onClick={showDemoSteps}>Show the demo steps</Button>
+          <Button variant="primary" icon={<Compass className="h-4 w-4" />} onClick={startTour}>Show me around</Button>
+        </div>
+      }
     >
       <div className="space-y-8" data-testid="help-panel">
         <section className="space-y-2">

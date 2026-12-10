@@ -12,6 +12,7 @@
 //   npm run screenshots -- ui_after           # -> docs/images/ui_after/
 //   npm run screenshots -- --kit              # -> docs/images/ui_kit.png (the /ui-kit page only)
 //   npm run screenshots -- --ui2              # -> docs/images/ui_2/ (navigation, help panel, tour)
+//   npm run screenshots -- --home             # -> docs/images/ui_after/home.png (Home only; reads, changes nothing)
 //   $env:APP_URL="http://localhost:5180"; npm run screenshots
 //
 // Node 24 runs this .ts file directly (type stripping), so there is no build step.
@@ -26,6 +27,7 @@ import { fileURLToPath } from 'node:url'
 import { chromium, type Page } from 'playwright'
 
 const base = process.env.APP_URL ?? 'http://localhost:5173'
+const TOUR_KEY = 'training-optimiser.tour.v1'
 const images = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', 'docs', 'images')
 
 // npm run screenshots -- --kit: only the design-system page /ui-kit, to docs/images/ui_kit.png.
@@ -43,7 +45,29 @@ if (process.argv[2] === '--kit') {
   process.exit(0)
 }
 
-const TOUR_KEY = 'training-optimiser.tour.v1'
+
+// npm run screenshots -- --home: only Home, full page, to docs/images/ui_after/home.png. It only reads the API.
+if (process.argv[2] === '--home') {
+  const dir = join(images, 'ui_after')
+  mkdirSync(dir, { recursive: true })
+  const browser = await chromium.launch({ channel: 'chrome' })
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' })
+  await page.addInitScript((k) => localStorage.setItem(k, 'done'), TOUR_KEY)
+  await page.goto(base + '/')
+  await page.getByRole('heading', { name: /^Good (morning|afternoon|evening)$/ }).waitFor({ timeout: 60000 })
+  // Wait until every section has its data: the summary sentence, the attention list (or all clear) and this week.
+  await page.waitForFunction(() => {
+    const summary = document.querySelector('[data-testid=home-summary]')?.textContent ?? ''
+    const attention = document.querySelector('[data-testid=attention-list], [data-testid=all-clear]')
+    return summary && !summary.startsWith('Checking') && attention && document.querySelectorAll('[aria-busy=true]').length === 0
+  }, undefined, { timeout: 60000 })
+  await page.waitForTimeout(1500)
+  await page.addStyleTag({ content: 'html, body, #root, #root > div { height: auto !important; overflow: visible !important; } main { overflow: visible !important; }' })
+  await page.screenshot({ path: join(dir, 'home.png'), fullPage: true })
+  await browser.close()
+  console.log(`Saved ${join(dir, 'home.png')}`)
+  process.exit(0)
+}
 
 // npm run screenshots -- --ui2: the UI-2 views (navigation, help panel, tour) to docs/images/ui_2/.
 if (process.argv[2] === '--ui2') {

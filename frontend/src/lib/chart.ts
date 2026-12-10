@@ -47,3 +47,10 @@ export function withForecast(
   }
   return rows
 }
+
+/** The chart row for "today": the first week ending on or after the demo date (or the last week). Null if no rows. */
+export function todayWeek(series: { week_end: string }[], now: string): string | null {
+  if (series.length === 0) return null
+  const day = now.slice(0, 10)
+  return (series.find((p) => p.week_end.slice(0, 10) >= day) ?? series[series.length - 1]).week_end
+}
