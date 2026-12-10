@@ -19,7 +19,7 @@ export default function AlertDetailPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        back={{ to: '/action-needed', label: `All of ${W.problems}` }}
+        back={{ to: '/action-needed', label: `Back to ${W.problems}` }}
         title={`${a.course_name}: falling behind`}
         description="Here is why this course is behind and the AI's options to catch up. Compare them and choose one."
         actions={<Link to={`/courses/${a.course_id}`} className="text-sm font-medium text-indigo-700 hover:underline">Open the course</Link>}
