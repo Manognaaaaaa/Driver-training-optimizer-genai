@@ -101,4 +101,21 @@ describe('Schedule page', () => {
     const key = await screen.findByRole('list', { name: 'Colour key' })
     await waitFor(() => expect(within(key).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Defensive Driving', 'First Aid', 'Cancelled']))
   })
+
+  it('opens a session with its seats, trainer and who is booked', async () => {
+    const detail = { ...WEEK[1], roster: [
+      { enrollment_id: 1, driver_id: 5, employee_code: 'D0005', driver_name: 'Omar Ali', shift: 'night', status: 'booked' },
+    ] }
+    show('/schedule', { '/api/sessions/12': detail })
+    const event = await screen.findByText('First Aid', { selector: '.fc-event *' })
+    fireEvent.click(event)
+    const drawer = await screen.findByRole('dialog', { name: 'First Aid' })
+    expect(await within(drawer).findByText('14 of 16')).toBeTruthy()
+    expect(within(drawer).getByText('2 seats left', { exact: false })).toBeTruthy()
+    expect(within(drawer).getByText('Sara Khan')).toBeTruthy()
+    expect(within(drawer).getByText('Omar Ali')).toBeTruthy()
+    expect(within(drawer).getByText('Night')).toBeTruthy()
+    // Tue 24 Mar is before the demo date, so the booking can no longer be changed.
+    expect(within(drawer).queryByRole('button', { name: 'Cancel booking' })).toBeNull()
+  })
 })
