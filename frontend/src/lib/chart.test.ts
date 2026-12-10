@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { shortDate, withForecast } from './chart'
+import { shortDate, todayWeek, withForecast } from './chart'
 
 const series = [
   { week_end: '2026-01-03', actual: 0, pace: 1 },
@@ -29,5 +29,15 @@ describe('shortDate', () => {
   it('formats chart dates', () => {
     expect(shortDate('2026-01-11')).toBe('11 Jan')
     expect(shortDate('2026-12-31T00:00:00')).toBe('31 Dec')
+  })
+})
+
+describe('todayWeek', () => {
+  const s = [{ week_end: '2026-05-16' }, { week_end: '2026-05-23' }, { week_end: '2026-05-30' }]
+  it('is the first week ending on or after the demo date', () => {
+    expect(todayWeek(s, '2026-05-21T09:00:00')).toBe('2026-05-23')
+    expect(todayWeek(s, '2026-05-16T09:00:00')).toBe('2026-05-16')
+    expect(todayWeek(s, '2026-12-31T09:00:00')).toBe('2026-05-30')
+    expect(todayWeek([], '2026-05-21')).toBeNull()
   })
 })

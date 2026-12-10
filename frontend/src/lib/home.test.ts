@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { greeting, homeSummary, joinAnd } from './home'
+import { allCoursesRange, greeting, homeSummary, joinAnd } from './home'
 
 const none = { decide: 0, check: 0, stuck: 0 }
 
@@ -40,5 +40,13 @@ describe('joinAnd', () => {
     expect(joinAnd(['a'])).toBe('a')
     expect(joinAnd(['a', 'b'])).toBe('a and b')
     expect(joinAnd(['a', 'b', 'c'])).toBe('a, b and c')
+  })
+})
+
+describe('allCoursesRange', () => {
+  it('adds up every course', () => {
+    expect(allCoursesRange([{ projected: 100, low: 90, high: 110 }, { projected: 50.5, low: 40, high: 60 }]))
+      .toEqual({ projected: 150.5, low: 130, high: 170 })
+    expect(allCoursesRange([])).toEqual({ projected: 0, low: 0, high: 0 })
   })
 })

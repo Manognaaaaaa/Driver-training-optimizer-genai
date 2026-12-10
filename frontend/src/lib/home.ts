@@ -55,3 +55,14 @@ export function homeSummary(courses: number, byRisk: Partial<Record<RiskLevel, n
 function capitalise(s: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1)
 }
+
+/**
+ * Where all courses together are likely to end up by 31 Dec: the per-course expected totals and ranges added up.
+ * Adding the ends of each range gives a slightly wider range than the true one, which is fine for a shaded "likely" area.
+ */
+export function allCoursesRange(rows: { projected: number; low: number; high: number }[]): { projected: number; low: number; high: number } {
+  return rows.reduce(
+    (t, r) => ({ projected: t.projected + r.projected, low: t.low + r.low, high: t.high + r.high }),
+    { projected: 0, low: 0, high: 0 },
+  )
+}
