@@ -24,7 +24,6 @@ export function ThisWeek({ now }: { now: string }) {
         icon={<History />}
         title={<span id="this-week">This week</span>}
         description="The last 7 days, newest first."
-        actions={<Link to="/activity" className="text-small font-medium text-brand-700 hover:underline">See all activity</Link>}
       />
       {week.isError ? (
         <div className="p-5"><ErrorState title="Could not load this week" message="Check that the server is running." onRetry={week.refetch} /></div>
@@ -51,6 +50,9 @@ export function ThisWeek({ now }: { now: string }) {
           })}
         </ul>
       )}
+      <div className="border-t border-gray-100 px-5 py-3">
+        <Link to="/activity" className="text-small font-medium text-brand-700 hover:underline">See all activity</Link>
+      </div>
     </Card>
   )
 }

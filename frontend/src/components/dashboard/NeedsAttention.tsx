@@ -41,7 +41,7 @@ export function NeedsAttention() {
         icon={<Hand />}
         title={<span id="needs-attention">Needs your attention</span>}
         description={a.isPending ? 'Checking...' : n === 0 ? undefined : `${n} thing${n === 1 ? '' : 's'} waiting, most urgent first.`}
-        actions={<UpdatedAt at={a.updatedAt} />}
+        actions={<span className="hidden sm:inline"><UpdatedAt at={a.updatedAt} /></span>}
       />
       {a.isPending ? (
         <div className="space-y-3 p-5" aria-busy="true">
@@ -57,9 +57,9 @@ export function NeedsAttention() {
       ) : (
         <ul className="divide-y divide-gray-100" data-testid="attention-list">
           {items.map((item, i) => (
-            <li key={item.key} className="flex items-center gap-4 px-5 py-3.5">
-              <span className={cn('h-10 w-1 shrink-0 rounded-full', BAR[item.tone])} aria-hidden="true" />
-              <div className="min-w-0 flex-1 space-y-1">
+            <li key={item.key} className="flex flex-wrap items-center gap-x-4 gap-y-3 px-5 py-3.5">
+              <span className={cn('hidden h-10 w-1 shrink-0 rounded-full sm:block', BAR[item.tone])} aria-hidden="true" />
+              <div className="min-w-0 flex-1 basis-52 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
                   {item.courseId !== undefined && <CourseDot course={item.courseId} />}
                   <StatusPill status={item.status} size="sm" />
@@ -70,7 +70,7 @@ export function NeedsAttention() {
               <Link
                 to={item.to}
                 className={cn(
-                  'shrink-0 rounded-lg px-3.5 py-2 text-small font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600',
+                  'w-full shrink-0 rounded-lg px-3.5 py-2 text-center text-small font-medium sm:w-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600',
                   i === 0 ? 'bg-brand-600 text-white hover:bg-brand-700' : 'bg-white text-gray-800 ring-1 ring-inset ring-gray-300 hover:bg-gray-50',
                 )}
               >
