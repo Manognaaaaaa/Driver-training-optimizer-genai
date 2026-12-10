@@ -3,12 +3,12 @@ import { cn } from './cn'
 
 /**
  * Plain tables: no zebra stripes, a light hover on rows, a header that stays in view while the table scrolls
- * (inside a scrolling page or a `max-h-*` wrapper), and right-aligned number columns (`numeric`).
+ * (give `wrapperClassName` a height such as `max-h-96`), and right-aligned number columns (`numeric`).
  * For a table built from data, DataTable wraps these with an empty state and loading skeleton.
  */
-export function Table({ className, ...rest }: HTMLAttributes<HTMLTableElement>) {
+export function Table({ className, wrapperClassName, ...rest }: HTMLAttributes<HTMLTableElement> & { wrapperClassName?: string }) {
   return (
-    <div className="overflow-x-auto rounded-xl bg-white ring-1 ring-gray-900/5">
+    <div className={cn('overflow-auto rounded-xl bg-white ring-1 ring-gray-900/5', wrapperClassName)}>
       <table className={cn('min-w-full text-sm', className)} {...rest} />
     </div>
   )
