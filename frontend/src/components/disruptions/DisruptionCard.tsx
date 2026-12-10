@@ -141,9 +141,9 @@ function EventCard({ e, n, pick, editable, onPick }: {
   const skipped = pick?.skip || e.status === 'skipped'
   const waiting = editable ? pendingReason(e, pick) : null
   const clear = clearMatch(e)
-  const found = e.status === 'resolved' || (clear && pick?.key === undefined)
-  const candidates = e.match && e.status !== 'resolved' && !clear ? e.match.candidates : []
+  const found = e.status === 'resolved' || (clear !== null && pick?.key === undefined)
   const none = nothingFound(e)
+  const candidates = e.match && e.status !== 'resolved' && e.match.status !== 'resolved' && !clear && !none ? e.match.candidates : []
   const Icon = TYPE_ICONS[e.event_type]
   const facts = eventFacts(e, formatDate)
   return (

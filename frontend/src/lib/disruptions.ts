@@ -131,7 +131,8 @@ export const CLEAR_LEAD = 10
 
 /** The candidate to use without asking, when the match is clear (one strong candidate, well ahead of the rest). */
 export function clearMatch(e: Pick<DisruptionEventView, 'match' | 'status'>): Candidate | null {
-  if (e.status === 'resolved' || !e.match) return null
+  // Only a name the server is still asking about; an unresolved item (e.g. no session that day) is never "found".
+  if (e.status !== 'needs_confirmation' || !e.match || e.match.status === 'resolved') return null
   const [top, next] = [...e.match.candidates].sort((a, b) => b.score - a.score)
   if (!top || top.score < CLEAR_SCORE) return null
   return !next || top.score - next.score >= CLEAR_LEAD ? top : null
@@ -142,6 +143,7 @@ export function pendingReason(e: DisruptionEventView, pick: EventPick | undefine
   if (pick?.skip || e.status === 'skipped') return null
   if (e.status === 'resolved') return null
   if (e.status === 'unsupported') return 'Skip this event, or use the form instead.'
+  if (nothingFound(e)) return 'Nothing matches. Skip this event.'
   if (e.session_candidates.length > 0) {
     return pick?.session_keys?.length ? null : 'Pick the session to cancel.'
   }
@@ -162,6 +164,7 @@ export function confirmBlocker(events: DisruptionEventView[], picks: Record<numb
     const reason = pendingReason(e, picks[e.index])
     if (reason === null) continue
     const item = many ? ` for item ${i + 1}` : ''
+    if (nothingFound(e)) return many ? `Skip item ${i + 1} first: nothing matches it.` : 'Nothing on the schedule matches, so there is nothing to apply.'
     if (e.session_candidates.length > 0) return `Pick a session${item} first.`
     if (e.match && e.match.candidates.length > 0) return `Pick the right match${item} first.`
     return `Skip item ${i + 1} first: nothing matches it.`
@@ -185,8 +188,10 @@ export function buildChoices(picks: Record<number, EventPick>, events: Disruptio
 }
 
 /** True when nothing could be matched at all: shown as a friendly note, not an error. */
-export function nothingFound(e: DisruptionEventView): boolean {
-  return e.status === 'unresolved' && e.session_candidates.length === 0 && (e.match?.candidates.length ?? 0) === 0
+export function nothingFound(e: Pick<DisruptionEventView, 'status' | 'session_candidates' | 'match'>): boolean {
+  if (e.status !== 'unresolved' || e.session_candidates.length > 0) return false
+  // Either no name matched, or the name matched (e.g. the course) but nothing is scheduled then.
+  return (e.match?.candidates.length ?? 0) === 0 || e.match?.status === 'resolved'
 }
 
 /** The session ids a report touched, for "See it on the schedule". */
@@ -208,8 +213,10 @@ export function eventFacts(e: DisruptionEventView, formatDay: (iso: string) => s
     const part = e.time_of_day ? ` (${e.time_of_day})` : ''
     facts.push({ label: e.event_type === 'room_closed' ? 'Closed' : e.event_type === 'session_cancelled' ? 'When' : 'Off', value: `${formatDay(e.start_date)}${end}${part}`, kind: 'when' })
   }
-  if (e.n_sessions > 0 || e.status === 'resolved') {
+  if (e.n_sessions > 0) {
     facts.push({ label: 'Affects', value: `${e.n_sessions} session${e.n_sessions === 1 ? '' : 's'}, ${e.n_bookings} booking${e.n_bookings === 1 ? '' : 's'}`, kind: 'effect' })
+  } else if (e.status === 'resolved') {
+    facts.push({ label: 'Affects', value: 'No sessions affected', kind: 'effect' })
   }
   return facts
 }
@@ -226,6 +233,9 @@ export function matchPercent(score: number): string {
 export function appliedText(d: Disruption): string {
   const a = d.applied
   if (!a) return 'Done.'
+  if (!a.cancelled_sessions && !a.cancelled_bookings) {
+    return `Done. No sessions needed to change${a.absences ? `; ${a.absences} absence${a.absences === 1 ? '' : 's'} recorded` : ''}.`
+  }
   const parts = [`${a.cancelled_sessions} session${a.cancelled_sessions === 1 ? '' : 's'} cancelled`,
     `${a.cancelled_bookings} booking${a.cancelled_bookings === 1 ? '' : 's'} cancelled`]
   if (a.absences) parts.push(`${a.absences} absence${a.absences === 1 ? '' : 's'} recorded`)

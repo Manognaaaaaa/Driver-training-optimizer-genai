@@ -59,6 +59,10 @@ describe('labels', () => {
     expect(disruptionSummary(d)).toBe('Trainer: Ahmed Saleh, off Sun 8 Mar to Wed 11 Mar, 4 sessions affected, 37 bookings')
     expect(disruptionSummary({ events: [], raw_text: null, error: 'Not read' })).toBe('Not read')
   })
+  it('says plainly when nothing needed to change', () => {
+    expect(appliedText({ ...d, applied: { cancelled_sessions: 0, cancelled_bookings: 0, absences: 0, blocks: 1 } })).toBe('Done. No sessions needed to change.')
+    expect(eventFacts(ev({ n_sessions: 0 }), (x) => x).at(-1)?.value).toBe('No sessions affected')
+  })
   it('says what was applied', () => {
     expect(appliedText(d)).toBe('Done. 4 sessions cancelled, 37 bookings cancelled. The expected totals have been updated.')
   })
@@ -84,6 +88,17 @@ describe('clear matches', () => {
     expect(canConfirm([e], {})).toBe(true)
     expect(buildChoices({}, [e])).toEqual([{ index: 0, key: 1 }])
     expect(buildChoices({ 0: { key: 2 } }, [e])).toEqual([{ index: 0, key: 2 }])
+  })
+})
+
+describe('an item with nothing scheduled', () => {
+  const e = ev({ index: 0, event_type: 'session_cancelled', status: 'unresolved', session_candidates: [],
+    match: { status: 'resolved', query: 'First Aid', chosen: { key: 2, label: 'First Aid' }, candidates: [{ key: 2, label: 'First Aid', score: 100 }] } })
+  it('is not found, not settled, and says why it cannot be applied', () => {
+    expect(nothingFound(e)).toBe(true)
+    expect(clearMatch(e)).toBeNull()
+    expect(canConfirm([e], {})).toBe(false)
+    expect(confirmBlocker([e], {})).toBe('Nothing on the schedule matches, so there is nothing to apply.')
   })
 })
 
