@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { appliedText, buildChoices, canConfirm, disruptionSummary, matchPercent, pendingReason, sourceLabel,
+import { affectedSessionIds, appliedText, buildChoices, canConfirm, clearMatch, confirmBlocker, disruptionSummary, eventFacts,
+  matchPercent, nothingFound, pendingReason, sourceLabel,
   type Disruption, type DisruptionEventView } from './disruptions'
 
 function ev(over: Partial<DisruptionEventView>): DisruptionEventView {
@@ -59,11 +60,57 @@ describe('labels', () => {
     expect(disruptionSummary({ events: [], raw_text: null, error: 'Not read' })).toBe('Not read')
   })
   it('says what was applied', () => {
-    expect(appliedText(d)).toBe('Applied: 4 sessions cancelled, 37 bookings cancelled, alerts updated.')
+    expect(appliedText(d)).toBe('Done. 4 sessions cancelled, 37 bookings cancelled. The expected totals have been updated.')
   })
   it('names the source and the match', () => {
     expect(sourceLabel({ source: 'typed', manual: true })).toBe('Manual form')
     expect(sourceLabel({ source: 'simulator', manual: false })).toBe('Demo clock')
     expect(matchPercent(89.6)).toBe('90% match')
+  })
+})
+
+describe('clear matches', () => {
+  const match = (scores: number[]) => ({ status: 'needs_confirmation', query: 'Ahmed', chosen: null,
+    candidates: scores.map((score, i) => ({ key: i + 1, label: `Person ${i + 1}`, score })) })
+  it('needs one strong candidate well ahead of the rest', () => {
+    expect(clearMatch(ev({ status: 'needs_confirmation', match: match([100]) }))?.key).toBe(1)
+    expect(clearMatch(ev({ status: 'needs_confirmation', match: match([92, 70]) }))?.key).toBe(1)
+    expect(clearMatch(ev({ status: 'needs_confirmation', match: match([92, 88]) }))).toBeNull()
+    expect(clearMatch(ev({ status: 'needs_confirmation', match: match([85]) }))).toBeNull()
+  })
+  it('counts as settled and is sent with the choices', () => {
+    const e = ev({ index: 0, status: 'needs_confirmation', match: match([100, 60]) })
+    expect(pendingReason(e, undefined)).toBeNull()
+    expect(canConfirm([e], {})).toBe(true)
+    expect(buildChoices({}, [e])).toEqual([{ index: 0, key: 1 }])
+    expect(buildChoices({ 0: { key: 2 } }, [e])).toEqual([{ index: 0, key: 2 }])
+  })
+})
+
+describe('confirmBlocker', () => {
+  const s = { key: 1, label: 'First Aid, Mon 9 Mar, 09:00', course: 'First Aid', trainer: 'A', room: 'R', start: '', booked: 3, within_lead_time: false }
+  it('names the item still waiting', () => {
+    const events = [ev({ index: 0 }), ev({ index: 1, event_type: 'session_cancelled', status: 'needs_confirmation', session_candidates: [s] })]
+    expect(confirmBlocker(events, {})).toBe('Pick a session for item 2 first.')
+    expect(confirmBlocker(events, { 1: { session_keys: [1] } })).toBeNull()
+    expect(confirmBlocker([ev({ index: 0, status: 'needs_confirmation', match: candidates })], {})).toBe('Pick the right match first.')
+    expect(confirmBlocker([ev({ index: 0 })], { 0: { skip: true } })).toMatch(/nothing to apply/)
+  })
+})
+
+describe('facts and ids', () => {
+  it('lists who, when and the effect', () => {
+    const e = ev({ entity: { key: 3, label: 'Ahmed Saleh' }, n_sessions: 4, n_bookings: 37 })
+    expect(eventFacts(e, (d) => d.slice(5))).toEqual([
+      { label: 'Trainer', value: 'Ahmed Saleh', kind: 'who' },
+      { label: 'Off', value: '03-08 to 03-11', kind: 'when' },
+      { label: 'Affects', value: '4 sessions, 37 bookings', kind: 'effect' },
+    ])
+  })
+  it('collects the sessions a report touched and spots when nothing matched', () => {
+    const s = (key: number) => ({ key, label: '', course: '', trainer: '', room: '', start: '', booked: 0, within_lead_time: false })
+    expect(affectedSessionIds({ events: [ev({ sessions: [s(5), s(2)] }), ev({ sessions: [s(5)] })] })).toEqual([2, 5])
+    expect(nothingFound(ev({ status: 'unresolved', match: null }))).toBe(true)
+    expect(nothingFound(ev({ status: 'unresolved', match: candidates }))).toBe(false)
   })
 })
