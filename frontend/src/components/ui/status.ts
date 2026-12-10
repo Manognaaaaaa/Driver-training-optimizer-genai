@@ -16,6 +16,7 @@ import {
   TrendingDown,
   type LucideIcon,
 } from 'lucide-react'
+import { PROBLEM_STATUS, RISK } from '../../lib/wording'
 
 /**
  * Every status the app shows, with one fixed label, colour and icon, so a status looks the same on every page.
@@ -43,16 +44,16 @@ export interface StatusDef {
 }
 
 export const STATUSES: Record<StatusKey, StatusDef> = {
-  on_track: { label: 'On track', tone: 'ok', icon: CircleCheck },
-  watch: { label: 'Watch', tone: 'watch', icon: Eye },
-  behind: { label: 'Behind', tone: 'behind', icon: TrendingDown },
-  target_met: { label: 'Target met', tone: 'ok', icon: Trophy },
-  too_early: { label: 'Too early to tell', tone: 'done', icon: Hourglass },
+  on_track: { label: RISK.low, tone: 'ok', icon: CircleCheck },
+  watch: { label: RISK.medium, tone: 'watch', icon: Eye },
+  behind: { label: RISK.high, tone: 'behind', icon: TrendingDown },
+  target_met: { label: RISK.achieved, tone: 'ok', icon: Trophy },
+  too_early: { label: RISK.insufficient_data, tone: 'done', icon: Hourglass },
   needs_check: { label: 'Needs your check', tone: 'action', icon: Hand },
-  needs_plans: { label: 'Needs a plan', tone: 'watch', icon: CircleAlert },
-  plans_ready: { label: 'Plans ready', tone: 'action', icon: ListChecks },
-  planning: { label: 'Making plans', tone: 'info', icon: LoaderCircle },
-  no_plans: { label: 'No workable plan', tone: 'behind', icon: CircleX },
+  needs_plans: { label: PROBLEM_STATUS.open, tone: 'watch', icon: CircleAlert },
+  plans_ready: { label: PROBLEM_STATUS.plans_ready, tone: 'action', icon: ListChecks },
+  planning: { label: PROBLEM_STATUS.planning, tone: 'info', icon: LoaderCircle },
+  no_plans: { label: PROBLEM_STATUS.no_valid_plans, tone: 'behind', icon: CircleX },
   approved: { label: 'Approved', tone: 'ok', icon: ThumbsUp },
   applied: { label: 'Applied', tone: 'ok', icon: CircleCheck },
   rejected: { label: 'Rejected', tone: 'done', icon: Ban },
