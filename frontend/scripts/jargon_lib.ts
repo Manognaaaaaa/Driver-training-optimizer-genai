@@ -111,7 +111,7 @@ export function extractStrings(source: string): Found[] {
 
   // 2. JSX text: runs between a closing ">" (not "=>") and the next "<" or "{", or after "}" up to "<".
   const inLiteral = (pos: number) => literalSpans.some(([a, b]) => pos >= a && pos < b)
-  const jsx = /(?<![=\-])>([^<>{}]+?)(?=[<{])|\}([^<>{}]+?)(?=<\/?[A-Za-z])/g
+  const jsx = /(?<![=-])>([^<>{}]+?)(?=[<{])|\}([^<>{}]+?)(?=<\/?[A-Za-z])/g
   for (const m of src.matchAll(jsx)) {
     const raw = (m[1] ?? m[2]).replace(/\s+/g, ' ').trim()
     if (!raw || !/[A-Za-z]{2}/.test(raw)) continue

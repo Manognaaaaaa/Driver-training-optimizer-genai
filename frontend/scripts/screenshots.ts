@@ -10,6 +10,7 @@
 //   cd frontend
 //   npm run screenshots                       # -> docs/images/ui_before/
 //   npm run screenshots -- ui_after           # -> docs/images/ui_after/
+//   npm run screenshots -- --kit              # -> docs/images/ui_kit.png (the /ui-kit page only)
 //   $env:APP_URL="http://localhost:5180"; npm run screenshots
 //
 // Node 24 runs this .ts file directly (type stripping), so there is no build step.
@@ -23,9 +24,26 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium, type Page } from 'playwright'
 
-const label = process.argv[2] ?? 'ui_before'
 const base = process.env.APP_URL ?? 'http://localhost:5173'
-const out = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', 'docs', 'images', label)
+const images = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', 'docs', 'images')
+
+// npm run screenshots -- --kit: only the design-system page /ui-kit, to docs/images/ui_kit.png.
+// Shot with reduced motion, so numbers and rings show their final values.
+if (process.argv[2] === '--kit') {
+  const browser = await chromium.launch({ channel: 'chrome' })
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' })
+  await page.goto(base + '/ui-kit')
+  await page.getByRole('heading', { name: 'UI kit' }).waitFor()
+  await page.waitForTimeout(800)
+  await page.addStyleTag({ content: 'html, body, #root, #root > div { height: auto !important; overflow: visible !important; } main { overflow: visible !important; }' })
+  await page.screenshot({ path: join(images, 'ui_kit.png'), fullPage: true })
+  await browser.close()
+  console.log(`Saved ${join(images, 'ui_kit.png')}`)
+  process.exit(0)
+}
+
+const label = process.argv[2] ?? 'ui_before'
+const out = join(images, label)
 mkdirSync(out, { recursive: true })
 
 const WIDTH = 1440

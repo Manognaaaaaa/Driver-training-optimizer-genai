@@ -23,7 +23,7 @@ export function StepBar({ steps, current, className }: {
         const state = stepState(i, current)
         return (
           <li key={s.label} className="flex flex-1 items-start last:flex-none" data-state={state} aria-current={state === 'current' ? 'step' : undefined}>
-            <div className="flex flex-col items-center gap-1.5 text-center">
+            <div className="flex w-32 shrink-0 flex-col items-center gap-1.5 text-center">
               <span
                 className={cn(
                   'flex h-8 w-8 items-center justify-center rounded-full text-sm font-semibold',
@@ -34,14 +34,14 @@ export function StepBar({ steps, current, className }: {
               >
                 {state === 'done' ? <Check className="h-4 w-4" aria-hidden="true" /> : i + 1}
               </span>
-              <span className={cn('max-w-28 text-small', state === 'upcoming' ? 'text-gray-500' : 'font-medium text-gray-900')}>
+              <span className={cn('text-small', state === 'upcoming' ? 'text-gray-500' : 'font-medium text-gray-900')}>
                 {s.label}
                 <span className="sr-only">{state === 'done' ? ' (done)' : state === 'current' ? ' (now)' : ' (to come)'}</span>
               </span>
-              {s.hint && state === 'current' && <span className="max-w-36 text-xs text-gray-600">{s.hint}</span>}
+              {s.hint && state === 'current' && <span className="text-xs text-gray-600">{s.hint}</span>}
             </div>
             {i < steps.length - 1 && (
-              <span className={cn('mx-2 mt-4 h-0.5 flex-1 rounded-full', i < current ? 'bg-brand-600' : 'bg-gray-200')} aria-hidden="true" />
+              <span className={cn('-mx-10 mt-4 h-0.5 flex-1 rounded-full', i < current ? 'bg-brand-600' : 'bg-gray-200')} aria-hidden="true" />
             )}
           </li>
         )
