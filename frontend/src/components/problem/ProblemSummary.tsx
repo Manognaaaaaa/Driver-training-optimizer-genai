@@ -1,20 +1,9 @@
-import { CalendarX, Gauge, TrendingDown, TrendingUp, UserMinus, Users, Armchair, Trophy, Hourglass, type LucideIcon } from 'lucide-react'
+import { Gauge } from 'lucide-react'
 import { problemSentence, chanceNow } from '../../lib/problems'
 import { shortReason, summaryReasons } from '../../lib/reasons'
 import type { Alert } from '../../lib/tracking'
 import { Card, ChanceMeter, ProgressRing, STATUSES, statusForRisk } from '../ui'
-
-const ICONS: Record<string, LucideIcon> = {
-  seats_short: Armchair,
-  low_fill: Armchair,
-  low_show_up: UserMinus,
-  pool_short: Users,
-  pool_tight: Users,
-  behind_pace: TrendingDown,
-  ahead_of_pace: TrendingUp,
-  achieved: Trophy,
-  few_sessions: Hourglass,
-}
+import { reasonIcon } from './reasonIcons'
 
 /** The top of the Problem page: one sentence, done against target, where it is likely to end up, today's chance, and why. */
 export function ProblemSummary({ a }: { a: Alert }) {
@@ -53,7 +42,7 @@ export function ProblemSummary({ a }: { a: Alert }) {
             <h3 className="text-small font-semibold text-gray-900">Why</h3>
             <ul className="mt-2 grid gap-2 sm:grid-cols-2">
               {reasons.map((r, i) => {
-                const Icon = ICONS[r.code] ?? CalendarX
+                const Icon = reasonIcon(r.code)
                 return (
                   <li key={i} className="flex items-start gap-2 rounded-lg bg-gray-50 px-3 py-2 text-small text-gray-800">
                     <Icon className="mt-0.5 h-4 w-4 shrink-0 text-gray-500" aria-hidden="true" />
