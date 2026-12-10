@@ -9,7 +9,7 @@ Training Optimiser is a mini ERP web app for a driver training department.
 
 This is a Generative AI course project for Topic 5, "Dynamic Training Efficiency & Smart Calendar Optimiser". **All 14 phases are built** (see the roadmap below).
 
-**Hosted demo:** HOSTED_LINK_PENDING. The backend runs on Render's free tier, so the first request after a quiet spell can take up to a minute.
+**Hosted demo:** link coming soon (Render + Neon + Vercel, see [docs/deploy.md](docs/deploy.md)). The backend runs on Render's free tier, so the first request after a quiet spell can take up to a minute.
 
 ## Screenshots
 
@@ -22,6 +22,8 @@ The main loop, from a course falling behind to the change on the calendar:
 | ![Approved alert](docs/images/after/alert_approved.png) | ![Calendar filtered to the plan](docs/images/after/calendar_plan.png) |
 | **Disruptions typed in plain English** | **Fairness** |
 | ![Disruptions](docs/images/after/disruptions.png) | ![Fairness](docs/images/after/fairness.png) |
+| **Responsible AI metrics** | |
+| ![Responsible AI](docs/images/after/responsible_ai.png) | |
 
 Every page, before and after the first UI pass: [docs/ui_audit_pass1.md](docs/ui_audit_pass1.md). Audit for the redesign for managers: [docs/ui_audit.md](docs/ui_audit.md).
 
@@ -29,11 +31,21 @@ Every page, before and after the first UI pass: [docs/ui_audit_pass1.md](docs/ui
 
 From [docs/evaluation.md](docs/evaluation.md): a full simulated year, 5 seeds, each variant on its own database. The table shows the mean over seeds.
 
-EVAL_TABLE_PENDING
+| Variant | Courses on target (of 6) | Completions / target | Valid plans | Seconds per alert | Tokens per alert |
+|---|---|---|---|---|---|
+| a) No replanning | 3.2 | 100.3% | - | - | - |
+| b) Greedy, auto-approve | 3.0 | 104.6% | 100% | 0.7 | - |
+| c) v2 pipeline, approve rank 1 | **4.0** | **108.2%** | 100% | 10.0 | pending |
+| d) v2 pipeline + reminders | **4.2** | **109.3%** | 100% | 8.6 | pending |
+| *v1, old version (reported, not rerun)* | - | - | *44.4%* | - | *about 65,000* |
 
+Runs c and d above used the rule-based fallback strategies and template messages, because no LLM key was available when they first ran. The reruns with Groq are in progress, and tokens per alert will be filled in from them.
+
+- **Fuel Efficiency** misses its target in every seed without replanning and with greedy. With the v2 pipeline it hits it in 4 of 5 seeds.
+- **Reminders** raised show-up by 6.1 points on average against a random control group (the simulator assumes 8).
 - **Plan validity** was 100% (v1: 44.4%). The solver and the independent checker never disagreed (0 refused plans).
 - **Prompt leakage** was 0: no ids, employee codes, names or nationality in any stored prompt. See [docs/responsible_ai.md](docs/responsible_ai.md).
-- **Parser accuracy** on the 60-message labelled set was 100% entity match and 0 wrong auto-resolves. See [docs/parser_eval.md](docs/parser_eval.md).
+- **Parser accuracy** on the 70-message labelled set was 100% entity match and 0 wrong auto-resolves. See [docs/parser_eval.md](docs/parser_eval.md).
 - **One course is never met in any variant.** First Aid stays behind because an approved alert stays locked, so a course gets one plan per alert. This is a design limit explained in the evaluation's Limitations.
 
 ## Core idea
