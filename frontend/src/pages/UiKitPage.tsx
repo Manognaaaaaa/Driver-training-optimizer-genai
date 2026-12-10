@@ -105,7 +105,7 @@ export default function UiKitPage() {
         ))}
       </nav>
 
-      <Section id="tokens" title="Colours and type" note="Tokens live in src/index.css as CSS variables.">
+      <Section id="tokens" title="Colours and type" note="Colours and sizes live in src/index.css as CSS variables.">
         <Card><CardBody className="space-y-6">
           <div>
             <Label>Brand (deep teal)</Label>
@@ -220,7 +220,7 @@ export default function UiKitPage() {
               key={current}
               current={current}
               steps={[
-                { label: 'Problem found', hint: 'The forecast says this course will miss its target.' },
+                { label: 'Problem found', hint: 'At this pace the course will miss its target.' },
                 { label: 'Making plans', hint: 'This takes about half a minute.' },
                 { label: 'Your decision', hint: 'Compare the plans and approve one.' },
                 { label: 'Schedule changed' },
@@ -232,7 +232,7 @@ export default function UiKitPage() {
 
       <Section id="callouts" title="Callouts">
         <div className="space-y-3">
-          <Callout tone="info" title="Forecasts update every Saturday">Approving a plan updates this course's forecast straight away.</Callout>
+          <Callout tone="info" title="The expected totals update every Saturday">Using an option updates this course's expected total straight away.</Callout>
           <Callout tone="success" title="Plan approved" action={<Button variant="secondary" size="sm">See the calendar</Button>}>3 sessions added and 41 drivers booked.</Callout>
           <Callout tone="warning" title="Ahmed Saleh is off on Tue 26 May">No sessions are affected, but he cannot be given new ones that day.</Callout>
           <Callout tone="danger" title="This plan can no longer be applied" action={<Button size="sm">Make new plans</Button>}>A session it uses was cancelled after the plan was made.</Callout>

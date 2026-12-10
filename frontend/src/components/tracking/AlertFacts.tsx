@@ -20,7 +20,7 @@ export function AlertFacts({ a }: { a: Alert }) {
         items={[
           ['Main problem', <ShortfallLabel key="s" type={a.shortfall_type} />],
           ['Completed', `${d.attended ?? '-'} of ${d.target ?? '-'}`],
-          ['Forecast for 31 Dec', d.projected !== undefined ? `${Math.round(d.projected)} (${Math.round(d.low ?? 0)} to ${Math.round(d.high ?? 0)})` : '-'],
+          ['Expected by 31 Dec', d.projected !== undefined ? `${Math.round(d.projected)} (${Math.round(d.low ?? 0)} to ${Math.round(d.high ?? 0)})` : '-'],
           ['Chance to hit target', d.p_hit !== undefined ? formatPercent(d.p_hit) : '-'],
           ['Opened', formatDate(a.opened_at)],
           ['Last updated', formatDate(a.updated_at)],
@@ -30,7 +30,7 @@ export function AlertFacts({ a }: { a: Alert }) {
       <p className="text-sm text-gray-600">{SHORTFALL_HELP[a.shortfall_type]}</p>
       {a.stale && d.latest && (
         <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
-          Since planning started, the forecast moved to {Math.round(d.latest.projected)} completions ({RISK_LABELS[d.latest.risk_level].toLowerCase()}).
+          Since the options were made, the expected total moved to {Math.round(d.latest.projected)} completions ({RISK_LABELS[d.latest.risk_level].toLowerCase()}).
         </p>
       )}
       <Section title="Why">

@@ -5,21 +5,22 @@ import type { Alert } from '../../lib/tracking'
 import { Badge, Button, Card, CardBody, ConfirmDialog, ErrorState, Field, LoadingState, Modal, useToast } from '../ui'
 import { ApprovalBanner } from './ApprovalBanner'
 import { PlanCard } from './PlanCard'
+import { plain } from '../../lib/wording'
 
 function MessageCard({ m }: { m: AlertMessage }) {
   return (
     <Card>
       <CardBody className="space-y-2">
         <div className="flex flex-wrap items-start justify-between gap-2">
-          <h2 className="text-base font-semibold text-gray-900">{m.title}</h2>
+          <h2 className="text-base font-semibold text-gray-900">{plain(m.title)}</h2>
           {m.source === 'llm'
             ? <Badge>Written by AI, checked against the data</Badge>
             : <Badge>Standard wording</Badge>}
         </div>
-        <p className="text-sm text-gray-700">{m.summary}</p>
+        <p className="text-sm text-gray-700">{plain(m.summary)}</p>
         {m.bullets.length > 0 && (
           <ul className="list-disc space-y-0.5 pl-5 text-sm text-gray-600">
-            {m.bullets.map((b, i) => <li key={i}>{b}</li>)}
+            {m.bullets.map((b, i) => <li key={i}>{plain(b)}</li>)}
           </ul>
         )}
         {m.source === 'template' && (
@@ -155,7 +156,7 @@ export function DecisionPanel({ alert }: { alert: Alert }) {
           </>
         }
       >
-        <Field label="Why? (kept in the audit log)">
+        <Field label="Why? (kept in the activity history)">
           <textarea className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm" rows={3} maxLength={300}
             value={reason} onChange={(e) => setReason(e.target.value)} autoFocus />
         </Field>

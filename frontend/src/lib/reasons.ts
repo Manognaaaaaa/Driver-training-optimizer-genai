@@ -9,7 +9,7 @@ export function reasonText(r: Reason): string {
     case 'achieved':
       return `The target of ${n(r, 'target')} completions is already met (${n(r, 'attended')} so far).`
     case 'few_sessions':
-      return `Only ${n(r, 'completed')} sessions have finished, so the forecast is still rough (it needs ${n(r, 'needed')}).`
+      return `Only ${n(r, 'completed')} sessions have finished, so the expected total is still rough (it needs ${n(r, 'needed')}).`
     case 'behind_pace':
       return `Behind pace: ${n(r, 'attended')} completions so far, against ${n(r, 'pace')} expected by now.`
     case 'ahead_of_pace':
@@ -25,7 +25,7 @@ export function reasonText(r: Reason): string {
     case 'low_fill':
       return `Only ${formatPercent(n(r, 'value'))} of seats get booked.`
     case 'projected_short':
-      return `The forecast is ${n(r, 'projected')} completions by 31 Dec, short of the target of ${n(r, 'target')}.`
+      return `Expected by 31 Dec: ${n(r, 'projected')} completions, short of the target of ${n(r, 'target')}.`
     default:
       return r.code.replace(/_/g, ' ')
   }

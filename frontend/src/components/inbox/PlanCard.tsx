@@ -53,7 +53,7 @@ export function PlanCard({ plan, canDecide, recommended, busy, showTradeoff = tr
         {(plan.extra_tags.length > 0 || plan.source === 'greedy') && (
           <p className="text-xs text-gray-600">
             {plan.extra_tags.length > 0 && <>Also: {plan.extra_tags.join(', ')}. </>}
-            {plan.source === 'greedy' && 'Made by the simple fill-the-seats method, not the solver.'}
+            {plan.source === 'greedy' && 'Made by simply filling free seats, without the AI.'}
           </p>
         )}
         {plan.headline && <p className="text-sm text-gray-700">{plan.headline}</p>}

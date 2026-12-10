@@ -16,10 +16,10 @@ describe('attentionItems', () => {
   it('puts decisions first, then checks, then alerts with no plans', () => {
     const items = attentionItems([alert(1, 'plans_ready')], [alert(2, 'open', 'medium')], [disruption])
     expect(items.map((i) => i.kind)).toEqual(['decide', 'check', 'plan'])
-    expect(items[0]).toMatchObject({ title: 'Course 1: plans ready', to: '/action-needed/1', tone: 'danger', action: 'Review plans' })
-    expect(items[0].detail).toContain('forecast 168 of 260')
+    expect(items[0]).toMatchObject({ title: 'Course 1: options ready', to: '/action-needed/1', tone: 'danger', action: 'See options' })
+    expect(items[0].detail).toContain('expected 168 of 260')
     expect(items[1]).toMatchObject({ to: '/report?open=9', detail: '"Quoz A is closed this Thursday"' })
-    expect(items[2]).toMatchObject({ tone: 'warning', action: 'Make plans' })
+    expect(items[2]).toMatchObject({ tone: 'warning', action: 'Find options' })
   })
 
   it('is empty when nothing waits', () => {

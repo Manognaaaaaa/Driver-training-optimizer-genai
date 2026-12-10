@@ -65,7 +65,7 @@ export function RoomsTab() {
               ))}
             </TBody>
           </Table>
-          {data.items.length === 0 && <div className="py-4 text-center"><Empty text="No rooms match. Clear the filters, or reset the simulation to load the starting data." /></div>}
+          {data.items.length === 0 && <div className="py-4 text-center"><Empty text="No rooms match. Clear the filters, or restart the demo on Demo controls to load the starting data." /></div>}
           <Pagination total={data.total} limit={PAGE_SIZE} offset={t.offset} onChange={t.setOffset} />
         </>
       )}

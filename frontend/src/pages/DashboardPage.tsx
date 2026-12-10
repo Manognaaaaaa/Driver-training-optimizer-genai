@@ -10,19 +10,20 @@ import { Card, CardBody, CardHeader, ErrorState, LoadingState } from '../compone
 import { UpdatedAt } from '../components/ui/UpdatedAt'
 import { formatPercent } from '../lib/format'
 import { useCourseRows, useSummary } from '../lib/tracking'
+import { W } from '../lib/wording'
 
 export default function DashboardPage() {
   const summary = useSummary()
   const rows = useCourseRows()
 
-  if (summary.isPending || rows.isPending) return <LoadingState message="Loading the forecast..." />
-  if (summary.isError) return <ErrorState title="Could not load the dashboard" message={summary.error.message} onRetry={() => summary.refetch()} />
+  if (summary.isPending || rows.isPending) return <LoadingState message="Loading your courses..." />
+  if (summary.isError) return <ErrorState title="Could not load Home" message={summary.error.message} onRetry={() => summary.refetch()} />
   if (rows.isError) return <ErrorState title="Could not load the courses" message={rows.error.message} onRetry={() => rows.refetch()} />
 
   const s = summary.data
   return (
     <div className="space-y-6">
-      <PageHeader title="Dashboard" description="What needs you now, then how every course is doing against its yearly target." />
+      <PageHeader title={W.home} description="What needs you today, then how every course is doing against its yearly target. Start with the first item in the list." />
 
       <NeedsAttention />
 
@@ -38,21 +39,21 @@ export default function DashboardPage() {
 
       <div className="grid gap-4 sm:grid-cols-3">
         <StatCard
-          label="Courses at risk"
+          label="Courses behind or to watch"
           value={`${s.at_risk} of ${s.courses}`}
           tone={s.by_risk.high > 0 ? 'danger' : s.at_risk > 0 ? 'warning' : undefined}
-          hint={`${s.by_risk.high} high, ${s.by_risk.medium} medium`}
+          hint={`${s.by_risk.high} behind, ${s.by_risk.medium} to watch`}
         />
         <StatCard
-          label="Fleet completion"
+          label="All courses together"
           value={formatPercent(s.completion)}
           hint={`${s.attended} of ${s.target} completions. ${formatPercent(s.expected)} of the year's working days have passed.`}
         />
         <StatCard
-          label="Open alerts"
+          label={W.problems}
           value={s.open_alerts}
           tone={s.open_alerts > 0 ? 'warning' : undefined}
-          hint={<Link to="/action-needed" className="text-indigo-700 hover:underline">See all alerts</Link>}
+          hint={<Link to="/action-needed" className="text-indigo-700 hover:underline">See them all</Link>}
         />
       </div>
 

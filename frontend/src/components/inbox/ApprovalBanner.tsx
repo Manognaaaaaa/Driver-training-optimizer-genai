@@ -9,7 +9,7 @@ export function ApprovalBanner({ approved }: { approved: Approved }) {
     ['Sessions added', String(approved.sessions_created)],
     ['Drivers booked', String(approved.bookings)],
     ['Drivers moved', String(approved.moves)],
-    ['Forecast for 31 Dec', `${Math.round(approved.projected_before)} → ${Math.round(approved.projected_after)}`],
+    ['Expected by 31 Dec', `${Math.round(approved.projected_before)} → ${Math.round(approved.projected_after)}`],
     ['Chance of hitting target', chanceChange(approved.p_hit_before, approved.p_hit_after)],
   ]
   return (

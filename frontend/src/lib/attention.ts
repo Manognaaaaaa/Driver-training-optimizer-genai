@@ -20,23 +20,23 @@ const LIMIT = 20
 export function attentionItems(ready: Alert[], open: Alert[], waiting: Disruption[]): AttentionItem[] {
   const forecast = (a: Alert) =>
     a.details.projected !== undefined && a.details.target !== undefined
-      ? `forecast ${Math.round(a.details.projected)} of ${a.details.target}`
+      ? `expected ${Math.round(a.details.projected)} of ${a.details.target} by 31 Dec`
       : RISK_LABELS[a.risk_level].toLowerCase()
   return [
     ...ready.map((a): AttentionItem => ({
-      key: `alert-${a.id}`, kind: 'decide', title: `${a.course_name}: plans ready`,
-      detail: `${RISK_LABELS[a.risk_level]}, ${forecast(a)}. Compare the plans and approve one.`,
-      action: 'Review plans', to: `/action-needed/${a.id}`, tone: a.risk_level === 'high' ? 'danger' : 'warning',
+      key: `alert-${a.id}`, kind: 'decide', title: `${a.course_name}: options ready`,
+      detail: `${RISK_LABELS[a.risk_level]}, ${forecast(a)}. Compare the options and choose one.`,
+      action: 'See options', to: `/action-needed/${a.id}`, tone: a.risk_level === 'high' ? 'danger' : 'warning',
     })),
     ...waiting.map((d): AttentionItem => ({
-      key: `disruption-${d.id}`, kind: 'check', title: 'A disruption needs a check',
+      key: `disruption-${d.id}`, kind: 'check', title: 'A problem report needs a check',
       detail: d.raw_text ? `"${d.raw_text}"` : 'Check what the app understood before anything changes.',
       action: 'Check it', to: `/report?open=${d.id}`, tone: 'accent',
     })),
     ...open.map((a): AttentionItem => ({
       key: `alert-${a.id}`, kind: 'plan', title: `${a.course_name}: may miss its target`,
-      detail: `${RISK_LABELS[a.risk_level]}, ${forecast(a)}. No plans yet.`,
-      action: 'Make plans', to: `/action-needed/${a.id}`, tone: a.risk_level === 'high' ? 'danger' : 'warning',
+      detail: `${RISK_LABELS[a.risk_level]}, ${forecast(a)}. No options yet.`,
+      action: 'Find options', to: `/action-needed/${a.id}`, tone: a.risk_level === 'high' ? 'danger' : 'warning',
     })),
   ]
 }

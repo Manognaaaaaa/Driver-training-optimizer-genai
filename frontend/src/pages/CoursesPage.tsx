@@ -11,7 +11,7 @@ export default function CoursesPage() {
 
   const run = () =>
     recompute.mutate(undefined, {
-      onSuccess: () => toast.success('Forecasts and alerts are up to date.'),
+      onSuccess: () => toast.success('Every course is up to date.'),
       onError: (err) => toast.error(errorText(err)),
     })
 
@@ -19,8 +19,8 @@ export default function CoursesPage() {
     <div className="space-y-6">
       <PageHeader
         title="Courses"
-        description="Progress, forecast and risk for each course. Forecasts refresh every simulated week; recompute to update them now."
-        actions={<Button variant="secondary" onClick={run} loading={recompute.isPending}>{recompute.isPending ? 'Recomputing...' : 'Recompute now'}</Button>}
+        description="How every course is doing against its yearly target. Open a course to see its progress; numbers refresh each demo week, or press Update now."
+        actions={<Button variant="secondary" onClick={run} loading={recompute.isPending}>{recompute.isPending ? 'Updating...' : 'Update now'}</Button>}
       />
       {rows.isPending ? (
         <LoadingState message="Loading courses..." />
@@ -33,7 +33,7 @@ export default function CoursesPage() {
           </CardBody>
         </Card>
       )}
-      <p className="text-xs text-gray-500">To add or edit a course or its yearly target, use the Courses tab on the Master data page.</p>
+      <p className="text-xs text-gray-500">To add or edit a course or its yearly target, use the Courses tab on People and rooms.</p>
     </div>
   )
 }

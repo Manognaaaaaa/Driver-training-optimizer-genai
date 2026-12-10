@@ -23,6 +23,7 @@ import { ApiError } from '../lib/api'
 import { ACTION_LABELS, AUTOPLAY_SPEEDS, dryRunReason, outboxStatusText, useOutbox, useSyncNow } from '../lib/calendarSync'
 import { formatDateTime, formatNumber, formatPercent, formatSimDate } from '../lib/format'
 import { useAdvance, useReset, useSimProgress, useSimState, type AdvanceResult, type CourseProgress } from '../lib/sim'
+import { W } from '../lib/wording'
 
 const STEPS = [
   { days: 1, label: 'Next day' },
@@ -36,16 +37,16 @@ export default function SimulationPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Simulation"
-        description="Move the simulated clock through the year. Each day, sessions finish, drivers attend or miss them, and new bookings are made on Saturdays."
+        title={W.demo}
+        description="Move the demo date forward to watch the year unfold. Each day sessions finish and drivers turn up or not; new bookings are made on Saturdays."
       />
       {state.isPending ? (
-        <LoadingState message="Loading the simulation..." />
+        <LoadingState message="Loading the demo..." />
       ) : state.isError ? (
         state.error instanceof ApiError && state.error.code === 'sim_not_seeded' ? (
           <NotSeeded />
         ) : (
-          <ErrorState title="Could not load the simulation" message={state.error.message} onRetry={() => state.refetch()} />
+          <ErrorState title="Could not load the demo" message={state.error.message} onRetry={() => state.refetch()} />
         )
       ) : (
         <>
@@ -62,11 +63,11 @@ function NotSeeded() {
   const reset = useReset()
   return (
     <EmptyState
-      title="The simulation has not been set up yet"
+      title="The demo has not been set up yet"
       message="Create the starting data for 1 January. This takes a few seconds."
       action={
         <Button onClick={() => reset.mutate(undefined)} loading={reset.isPending}>
-          {reset.isPending ? 'Setting up...' : 'Set up the simulation'}
+          {reset.isPending ? 'Setting up...' : 'Set up the demo'}
         </Button>
       }
     />
@@ -99,7 +100,7 @@ function ClockCard({ now, dayOfYear, seed }: { now: string; dayOfYear: number; s
       <CardBody className="space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <div className="text-xs uppercase tracking-wide text-gray-500">Simulated date</div>
+            <div className="text-xs uppercase tracking-wide text-gray-500">Today (demo date)</div>
             <div className="text-2xl font-semibold text-gray-900" data-testid="sim-page-date">
               {formatSimDate(now)}
             </div>
@@ -161,7 +162,7 @@ function ClockCard({ now, dayOfYear, seed }: { now: string; dayOfYear: number; s
             Playing: one day every {speed} {speed === 1 ? 'second' : 'seconds'}. Other open pages update by themselves.
           </p>
         )}
-        {busy && !playing && <p className="text-sm text-gray-500" role="status">Simulating...</p>}
+        {busy && !playing && <p className="text-sm text-gray-500" role="status">Moving the demo date on...</p>}
         {error && <ErrorState title="That did not work" message={error.message} />}
         {advance.data && !busy && <LastRun result={advance.data} />}
       </CardBody>
@@ -176,7 +177,7 @@ function LastRun({ result }: { result: AdvanceResult }) {
     ['Missed', result.no_shows],
     ['New bookings', result.bookings],
     ['Driver absences', result.absences],
-    ['Disruptions', result.disruptions],
+    ['Problem reports', result.disruptions],
   ] as const
   return (
     <div>

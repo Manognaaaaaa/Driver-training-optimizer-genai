@@ -21,8 +21,8 @@ describe('live events', () => {
   })
 
   it('toasts only the moments that matter', () => {
-    expect(toastFor(ev('plan_approved', { course: 'First Aid' }))).toMatch(/^First Aid: a plan was approved/)
-    expect(toastFor(ev('alert_changed', { course: 'EV Handling', change: 'opened', notify: true }))).toMatch(/new alert/)
+    expect(toastFor(ev('plan_approved', { course: 'First Aid' }))).toMatch(/^First Aid: an option was used/)
+    expect(toastFor(ev('alert_changed', { course: 'EV Handling', change: 'opened', notify: true }))).toMatch(/new problem/)
     expect(toastFor(ev('alert_changed', { course: 'EV Handling', change: 'updated', notify: false }))).toBeNull()
     expect(toastFor(ev('sim_advanced'))).toBeNull()
   })

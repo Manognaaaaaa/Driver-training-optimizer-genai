@@ -63,7 +63,7 @@ describe('labels', () => {
   })
   it('names the source and the match', () => {
     expect(sourceLabel({ source: 'typed', manual: true })).toBe('Manual form')
-    expect(sourceLabel({ source: 'simulator', manual: false })).toBe('Simulator')
+    expect(sourceLabel({ source: 'simulator', manual: false })).toBe('Demo clock')
     expect(matchPercent(89.6)).toBe('90% match')
   })
 })

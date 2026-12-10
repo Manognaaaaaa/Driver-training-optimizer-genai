@@ -8,13 +8,13 @@ const BAR = { danger: 'bg-red-500', warning: 'bg-amber-500', accent: 'bg-indigo-
 /** Top of the Dashboard: what a trainer should do now, each one click away. */
 export function NeedsAttention() {
   const a = useAttention()
-  if (a.isError) return <ErrorState title="Could not load what needs your attention" message="Check that the API is running." onRetry={a.refetch} />
+  if (a.isError) return <ErrorState title="Could not load what needs your attention" message="Check that the server is running." onRetry={a.refetch} />
   return (
     <Card>
       <CardHeader
         title="Needs your attention"
         description={a.isPending ? 'Checking...' : a.items.length === 0
-          ? 'Nothing is waiting for you. Alerts appear here when a course may miss its target.'
+          ? 'Nothing is waiting for you. A course shows up here when it starts to fall behind.'
           : `${a.items.length} thing${a.items.length === 1 ? '' : 's'} waiting, most urgent first.`}
         actions={<UpdatedAt at={a.updatedAt} />}
       />

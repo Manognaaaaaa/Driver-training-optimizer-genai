@@ -10,6 +10,7 @@ import { ageText } from '../lib/inbox'
 import { ALERT_STATUS_LABELS, RISK_LABELS } from '../lib/risk'
 import { followsText } from '../lib/alertChain'
 import { useAlert, useAlerts, type Alert } from '../lib/tracking'
+import { W } from '../lib/wording'
 
 const PAGE_SIZE = 20
 
@@ -43,31 +44,31 @@ export default function AlertsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Alerts"
-        description="A course gets an alert when its forecast says it may miss the target. Alerts with plans waiting for a decision come first. Alerts update every simulated week and close themselves after two weeks back on track."
+        title={W.problems}
+        description="Courses that are falling behind. Open one to see the AI's options and choose one."
       />
       <div className="flex flex-wrap gap-2">
         <Select className="w-48" aria-label="Status" value={status} onChange={(e) => set({ status: e.target.value, offset: null })}>
           <option value="active">Not resolved</option>
-          <option value="all">All alerts</option>
+          <option value="all">All problems</option>
           {Object.entries(ALERT_STATUS_LABELS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
         </Select>
-        <Select className="w-44" aria-label="Risk" value={risk} onChange={(e) => set({ risk: e.target.value, offset: null })}>
-          <option value="">Any risk</option>
+        <Select className="w-44" aria-label="How it is doing" value={risk} onChange={(e) => set({ risk: e.target.value, offset: null })}>
+          <option value="">Any progress</option>
           {(['high', 'medium', 'low', 'achieved'] as const).map((r) => <option key={r} value={r}>{RISK_LABELS[r]}</option>)}
         </Select>
         <UpdatedAt at={dataUpdatedAt} className="ml-auto self-center" />
       </div>
       {isPending ? (
-        <LoadingState message="Loading alerts..." />
+        <LoadingState message="Loading problems..." />
       ) : isError ? (
-        <ErrorState title="Could not load alerts" message={error.message} onRetry={() => refetch()} />
+        <ErrorState title="Could not load problems" message={error.message} onRetry={() => refetch()} />
       ) : (
         <Card>
           <CardBody className="p-0">
             <Table>
               <THead>
-                <tr><TH>Course</TH><TH>Risk</TH><TH>Main problem</TH><TH numeric>Forecast</TH><TH>Status</TH><TH>Age</TH><TH>Updated</TH><TH><span className="sr-only">Quick view</span></TH></tr>
+                <tr><TH>Course</TH><TH>How it is doing</TH><TH>Main problem</TH><TH numeric>Expected by 31 Dec</TH><TH>Status</TH><TH>Age</TH><TH>Updated</TH><TH><span className="sr-only">Quick view</span></TH></tr>
               </THead>
               <TBody>
                 {data.items.map((a) => (
@@ -99,7 +100,7 @@ export default function AlertsPage() {
                 ))}
               </TBody>
             </Table>
-            {data.items.length === 0 && <p className="py-6 text-center text-sm text-gray-500">No alerts match. Advance the simulation to let the weekly forecast run.</p>}
+            {data.items.length === 0 && <p className="py-6 text-center text-sm text-gray-500">Nothing matches. Move the demo date on in Demo controls to let the weekly check run.</p>}
             <div className="px-4 pb-3">
               <Pagination total={data.total} limit={PAGE_SIZE} offset={offset} onChange={(o) => set({ offset: String(o) })} />
             </div>
@@ -114,11 +115,11 @@ export default function AlertsPage() {
 function AlertDrawer({ id, onClose }: { id: number | null; onClose: () => void }) {
   const { data: a, isPending, isError, error } = useAlert(id)
   return (
-    <Drawer open={id !== null} onClose={onClose} title={a ? `${a.course_name} alert` : 'Alert'}>
+    <Drawer open={id !== null} onClose={onClose} title={a ? `${a.course_name}: ${W.problem.toLowerCase()}` : W.problem}>
       {isPending ? (
-        <LoadingState message="Loading the alert..." />
+        <LoadingState message="Loading the problem..." />
       ) : isError ? (
-        <ErrorState title="Could not load the alert" message={error.message} />
+        <ErrorState title="Could not load the problem" message={error.message} />
       ) : (
         <AlertBody a={a} />
       )}

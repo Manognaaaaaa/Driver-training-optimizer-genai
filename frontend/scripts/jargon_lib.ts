@@ -25,7 +25,7 @@ export const TERMS: Term[] = [
   term('disparity', 'disparit(?:y|ies)'),
   term('enrollment', 'enrol(?:l)?ments?'),
   term('treatment', 'treatments?'),
-  term('control', 'controls?'),
+  term('control', '(?<!demo\\s)controls?'),
   term('grounding', 'grounding'),
   term('nonce', 'nonces?'),
   term('round 1', 'round\\s*1'),
@@ -40,6 +40,27 @@ export const TERMS: Term[] = [
   term('CP-SAT', 'cp-sat'),
   term('LLM', 'llms?'),
 ]
+
+/**
+ * Words banned from the screen since UI-2 (checked by src/guards/plainLanguage.test.ts): the TERMS above plus the
+ * system words that wording.ts replaces. "Demo controls" is the page's name, so it is allowed.
+ */
+export const BANNED: Term[] = [
+  ...TERMS,
+  term('alert', 'alerts?'),
+  term('disruption', 'disruptions?'),
+  term('forecast', 'forecast(?:s|ed|ing)?'),
+  term('master data', 'master\\s+data'),
+  term('audit log', 'audit\\s+log'),
+  term('simulation', 'simulat(?:e|ed|es|ing|ion|ions|or|ors)'),
+  term('checker', 'checkers?'),
+  term('high risk', '(?:high|medium)\\s+risk'),
+]
+
+/** The banned words found in one string. */
+export function findBanned(text: string): string[] {
+  return BANNED.filter((t) => t.pattern.test(text)).map((t) => t.term)
+}
 
 /** The terms found in one string, in TERMS order. */
 export function findTerms(text: string): string[] {

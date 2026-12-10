@@ -33,7 +33,7 @@ export function CourseHealthCard({ row }: { row: CourseRow }) {
         </div>
         <dl className="grid grid-cols-3 gap-2 text-right">
           <Stat label="Done" value={`${row.attended} / ${row.target}`} />
-          <Stat label="Forecast" value={String(Math.round(row.projected))} />
+          <Stat label="Expected" value={String(Math.round(row.projected))} />
           <Stat label="Chance" value={formatPercent(row.p_hit)} tone={row.risk_level} />
         </dl>
       </Link>

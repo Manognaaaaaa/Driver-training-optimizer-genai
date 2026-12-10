@@ -15,6 +15,7 @@ import { formatDate } from '../lib/format'
 import { FILL_COLORS, FILL_LABELS, fillLevel, type FillLevel } from '../lib/fill'
 import { queryKeys, toQuery, useAll, useDepots, type Course, type Page, type TrainingSession } from '../lib/resources'
 import { useSimState } from '../lib/sim'
+import { W } from '../lib/wording'
 
 /** Local date-time without a zone, the way the API stores times: "2026-01-11T00:00:00". */
 function naive(d: Date): string {
@@ -80,8 +81,8 @@ export default function CalendarPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Calendar"
-        description="Every training session, coloured by how full it is. Click a session to see its roster."
+        title={W.schedule}
+        description="Every training session, coloured by how full it is. Click a session to see who is booked on it."
         actions={<Button onClick={() => setEditing('new')}>New session</Button>}
       />
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -127,7 +128,7 @@ export default function CalendarPage() {
             initialDate={startDate}
             headerToolbar={{ left: 'prev,next today', center: 'title', right: 'timeGridWeek,dayGridMonth' }}
             buttonText={{ today: 'This week', week: 'Week', month: 'Month' }}
-            buttonHints={{ prev: 'Previous $0', next: 'Next $0', today: 'Go to the simulated date' }}
+            buttonHints={{ prev: 'Previous $0', next: 'Next $0', today: 'Go to today (demo date)' }}
             locale="en-GB"
             titleFormat={{ day: 'numeric', month: 'short', year: 'numeric' }}
             dayHeaderFormat={{ weekday: 'short', day: 'numeric', month: 'short' }}

@@ -39,6 +39,11 @@ function useTargetBox(target: string, active: boolean): Box | null {
 
 /** The first-visit tour: five short steps, each pointing at one part of the app. Skippable at any time. */
 export function Tour() {
+  const { tourOpen } = useHelp()
+  return tourOpen ? <TourSteps /> : null
+}
+
+function TourSteps() {
   const { tourOpen, endTour } = useHelp()
   const [i, setI] = useState(0)
   const step = TOUR_STEPS[i]
@@ -46,8 +51,6 @@ export function Tour() {
   const ready = useAlerts({ status: 'plans_ready', limit: 1 })
   const optionHref = ready.data?.items[0] ? PATHS.problem(ready.data.items[0].id) : null
   const box = useTargetBox(step.target, tourOpen)
-
-  useEffect(() => { if (tourOpen) setI(0) }, [tourOpen])
 
   // The option step needs a problem with options on screen: open the most urgent one, if there is one.
   useEffect(() => {
@@ -60,8 +63,6 @@ export function Tour() {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [tourOpen, endTour])
-
-  if (!tourOpen) return null
 
   const last = i === TOUR_STEPS.length - 1
   const vw = typeof window === 'undefined' ? 1280 : window.innerWidth

@@ -51,11 +51,11 @@ export function keysFor(ev: LiveEvent): Keys {
 /** The toast for an event, or null. Only the moments a trainer should notice. */
 export function toastFor(ev: LiveEvent): string | null {
   const course = typeof ev.data.course === 'string' ? ev.data.course : 'A course'
-  if (ev.type === 'plan_approved') return `${course}: a plan was approved and the schedule updated.`
+  if (ev.type === 'plan_approved') return `${course}: an option was used and the schedule updated.`
   if (ev.type === 'alert_changed' && ev.data.notify) {
-    if (ev.data.change === 'opened') return `${course}: new alert, the forecast says it may miss its target.`
-    if (ev.data.change === 'resolved') return `${course}: alert resolved, back on track.`
-    if (ev.data.change === 'plans_ready') return `${course}: plans are ready for a decision.`
+    if (ev.data.change === 'opened') return `${course}: new problem, it may miss its target.`
+    if (ev.data.change === 'resolved') return `${course}: problem solved, back on track.`
+    if (ev.data.change === 'plans_ready') return `${course}: options are ready for you to choose.`
   }
   return null
 }

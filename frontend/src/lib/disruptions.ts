@@ -107,7 +107,7 @@ export const EVENT_LABELS: Record<EventType, string> = {
   other: 'Other',
 }
 
-export const SOURCE_LABELS: Record<Disruption['source'], string> = { typed: 'Typed', simulator: 'Simulator' }
+export const SOURCE_LABELS: Record<Disruption['source'], string> = { typed: 'Typed', simulator: 'Demo clock' }
 
 export function sourceLabel(d: { source: Disruption['source']; manual: boolean }): string {
   return d.source === 'typed' && d.manual ? 'Manual form' : SOURCE_LABELS[d.source]
