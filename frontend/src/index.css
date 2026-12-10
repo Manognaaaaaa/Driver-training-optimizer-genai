@@ -1,7 +1,72 @@
 @import "tailwindcss";
 
+/*
+ * Design tokens (UI-1). Every colour, size and shadow the app uses lives here, as a CSS variable.
+ * Tailwind turns each one into utilities: bg-brand-700, text-title, shadow-card, bg-canvas, bg-course-3...
+ */
 @theme {
-  --font-sans: ui-sans-serif, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+  /* Brand: deep teal. 700 is the primary button, 50 the soft tint behind highlighted areas. */
+  --color-brand-50: #effaf8;
+  --color-brand-100: #d5f2ed;
+  --color-brand-200: #ace4db;
+  --color-brand-300: #7bcfc3;
+  --color-brand-400: #4bb3a6;
+  --color-brand-500: #2a978b;
+  --color-brand-600: #1d7a71;
+  --color-brand-700: #17635c;
+  --color-brand-800: #154f4a;
+  --color-brand-900: #133f3c;
+
+  /* Status: one meaning per colour (see components/ui/status.ts). */
+  --color-ok: #059669;        /* green: on track, done well */
+  --color-ok-soft: #ecfdf5;
+  --color-watch: #b45309;     /* amber: worth a look */
+  --color-watch-soft: #fffbeb;
+  --color-behind: #dc2626;    /* red: behind, wrong */
+  --color-behind-soft: #fef2f2;
+  --color-info: #2563eb;      /* blue: information, in progress */
+  --color-info-soft: #eff6ff;
+  --color-done: #6b7280;      /* grey: done, inactive */
+  --color-done-soft: #f3f4f6;
+
+  /* One soft accent per course, used as a dot or a left border wherever the course appears. */
+  --color-course-1: #fb7185;
+  --color-course-2: #fbbf24;
+  --color-course-3: #34d399;
+  --color-course-4: #38bdf8;
+  --color-course-5: #a78bfa;
+  --color-course-6: #fb923c;
+
+  /* Page background: a very light warm grey. Cards are white on it. */
+  --color-canvas: #f7f6f3;
+
+  --shadow-card: 0 1px 2px rgb(28 25 23 / 0.04), 0 4px 16px rgb(28 25 23 / 0.06);
+  --shadow-card-hover: 0 2px 4px rgb(28 25 23 / 0.06), 0 8px 24px rgb(28 25 23 / 0.08);
+
+  /* Type scale: page title 24, section 18, body 15, small 13. Nothing smaller than 12 (text-xs). */
+  --text-title: 1.5rem;
+  --text-title--line-height: 2rem;
+  --text-title--font-weight: 600;
+  --text-section: 1.125rem;
+  --text-section--line-height: 1.75rem;
+  --text-section--font-weight: 600;
+  --text-body: 0.9375rem;
+  --text-body--line-height: 1.5rem;
+  --text-small: 0.8125rem;
+  --text-small--line-height: 1.25rem;
+
+  --animate-fade-in: fade-in 320ms ease-out both;
+  --animate-ring-fill: ring-fill 900ms ease-out both;
+
+  @keyframes fade-in {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes ring-fill {
+    from { stroke-dashoffset: var(--ring-length); }
+  }
 }
 
 html,
@@ -11,13 +76,26 @@ body,
 }
 
 body {
-  @apply bg-gray-50 text-sm text-gray-900 antialiased;
+  @apply bg-canvas text-body text-gray-900 antialiased;
+  font-feature-settings: "cv11", "ss01";
+}
+
+/* Small motion only, and none at all for people who ask for less. */
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-in,
+  .animate-ring-fill,
+  .animate-pulse {
+    animation: none !important;
+  }
+  * {
+    transition-duration: 0.01ms !important;
+  }
 }
 
 /* FullCalendar, styled like the app's own buttons and headings. */
 .calendar .fc {
   --fc-border-color: #e5e7eb;
-  --fc-today-bg-color: #eef2ff;
+  --fc-today-bg-color: #effaf8;
   --fc-now-indicator-color: #dc2626;
 }
 .calendar .fc .fc-toolbar-title {
@@ -30,13 +108,13 @@ body {
   @apply bg-gray-50 text-gray-900;
 }
 .calendar .fc .fc-button:focus-visible {
-  @apply outline-2 outline-offset-2 outline-indigo-600;
+  @apply outline-2 outline-offset-2 outline-brand-600;
 }
 .calendar .fc .fc-button:focus {
   box-shadow: none;
 }
 .calendar .fc .fc-button-primary:not(:disabled).fc-button-active {
-  @apply border-indigo-600 bg-indigo-50 text-indigo-700;
+  @apply border-brand-600 bg-brand-50 text-brand-700;
 }
 .calendar .fc .fc-button:disabled {
   @apply bg-gray-50 text-gray-500 opacity-100;
@@ -50,6 +128,6 @@ body {
 
 /* Visible keyboard focus on everything that can take it. */
 :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
-  outline: 2px solid var(--color-indigo-600);
+  outline: 2px solid var(--color-brand-600);
   outline-offset: 2px;
 }
