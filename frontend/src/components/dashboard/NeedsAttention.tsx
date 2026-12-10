@@ -7,6 +7,7 @@ import { inboxKeys, type AlertPlans } from '../../lib/inbox'
 import { AllClearArt } from '../home/AllClearArt'
 import { Card, CardHeader, CourseDot, ErrorState, Skeleton, StatusPill, cn } from '../ui'
 import { UpdatedAt } from '../ui/UpdatedAt'
+import { usePrefetchProblem } from '../../lib/prefetch'
 
 const BAR = { danger: 'bg-behind', warning: 'bg-amber-500', accent: 'bg-brand-600' }
 
@@ -27,6 +28,7 @@ function useOptionCounts(alertIds: number[]): Map<number, number> {
 
 /** The most important part of Home: what a manager should do now, most urgent first, one button each. */
 export function NeedsAttention() {
+  const prefetch = usePrefetchProblem()
   const a = useAttention()
   const { ready, open, waiting, stuck } = a.lists
   const optionCounts = useOptionCounts(ready.map((x) => x.id))
@@ -69,6 +71,8 @@ export function NeedsAttention() {
               </div>
               <Link
                 to={item.to}
+                onMouseEnter={() => prefetch(item.to)}
+                onFocus={() => prefetch(item.to)}
                 className={cn(
                   'w-full shrink-0 rounded-lg px-3.5 py-2 text-center text-small font-medium sm:w-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600',
                   i === 0 ? 'bg-brand-600 text-white hover:bg-brand-700' : 'bg-white text-gray-800 ring-1 ring-inset ring-gray-300 hover:bg-gray-50',

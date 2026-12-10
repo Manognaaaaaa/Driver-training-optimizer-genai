@@ -1,13 +1,14 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { afterEach, describe, expect, it } from 'vitest'
+import { useState } from 'react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ToastProvider } from '../ui'
 import type { Disruption, DisruptionEventView } from '../../lib/disruptions'
 import { Providers, fakeFetch } from '../../test/fakeApi'
 import { DisruptionCard } from './DisruptionCard'
 
-afterEach(cleanup)
+afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 
 const ev = (over: Partial<DisruptionEventView>): DisruptionEventView => ({
   index: 0, event_type: 'trainer_absent', status: 'resolved', match: null, entity: null, start_date: '2026-05-26', end_date: '2026-05-26',
@@ -65,5 +66,40 @@ describe('DisruptionCard', () => {
     expect(screen.getByText('Done. 2 sessions cancelled, 21 bookings cancelled. The expected totals have been updated.')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'See it on the schedule' }).getAttribute('href')).toBe('/schedule?sessions=11,12')
     expect((await screen.findByRole('link', { name: 'Open the problem' })).getAttribute('href')).toBe('/action-needed/9')
+  })
+})
+
+describe('Discard', () => {
+  /** Holds the report like the page does, with a server that answers the discard when told to. */
+  function withServer(answer: () => Promise<Response>) {
+    const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { 'Content-Type': 'application/json' } })
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input)
+      if (url.includes('/reject')) return answer()
+      if (url.includes('/api/alerts')) return json({ items: [], total: 0, limit: 100, offset: 0 })
+      return json({ items: [], total: 0, limit: 20, offset: 0 })
+    }))
+    function Holder() {
+      const [d, setD] = useState(report([ev({ status: 'resolved' })], { status: 'parsed' }))
+      return <DisruptionCard d={d} onChange={setD} />
+    }
+    render(<Providers><ToastProvider><MemoryRouter><Holder /></MemoryRouter></ToastProvider></Providers>)
+  }
+
+  it('shows the report as discarded before the server answers', async () => {
+    let release: (r: Response) => void = () => {}
+    withServer(() => new Promise((res) => { release = res }))
+    fireEvent.click(screen.getByRole('button', { name: 'Discard' }))
+    expect(await screen.findByText('Discarded')).toBeTruthy()
+    release(new Response(JSON.stringify(report([ev({ status: 'resolved' })], { status: 'rejected' })), { status: 200, headers: { 'Content-Type': 'application/json' } }))
+    expect(await screen.findByText(/Report discarded/)).toBeTruthy()
+  })
+
+  it('puts it back, with a plain message, if the server refuses', async () => {
+    withServer(async () => new Response(JSON.stringify({ detail: 'This report was already applied.', code: 'not_pending' }), { status: 409, headers: { 'Content-Type': 'application/json' } }))
+    fireEvent.click(screen.getByRole('button', { name: 'Discard' }))
+    expect(await screen.findByText('Could not discard the report')).toBeTruthy()
+    expect(screen.queryByText('Discarded')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Confirm and apply' })).toBeTruthy()
   })
 })

@@ -285,11 +285,24 @@ export function useConfirm() {
   })
 }
 
+/**
+ * Discard a report. Optimistic: the history shows it as discarded at once (nothing on the schedule changes, so this
+ * is safe to show early); if the server refuses, the lists are put back as they were.
+ */
 export function useReject() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (id: number) => apiPost<Disruption>(`/api/disruptions/${id}/reject`, {}),
-    onSuccess: () => qc.invalidateQueries({ queryKey: disruptionKeys.all }),
+    onMutate: async (id: number) => {
+      const lists = { queryKey: [...disruptionKeys.all, 'list'] }
+      await qc.cancelQueries(lists)
+      const before = qc.getQueriesData<{ items: Disruption[] }>(lists)
+      qc.setQueriesData<{ items: Disruption[] }>(lists, (page) =>
+        page && { ...page, items: page.items.map((x) => (x.id === id ? { ...x, status: 'rejected' as const } : x)) })
+      return { before }
+    },
+    onError: (_err, _id, ctx) => ctx?.before.forEach(([key, data]) => qc.setQueryData(key, data)),
+    onSettled: () => qc.invalidateQueries({ queryKey: disruptionKeys.all }),
   })
 }
 

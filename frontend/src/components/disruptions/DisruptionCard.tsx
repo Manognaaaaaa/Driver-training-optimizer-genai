@@ -35,6 +35,15 @@ export function DisruptionCard({ d, onChange, onUseManual }: {
 
   const setPick = (index: number, pick: EventPick) => setPicks((all) => ({ ...all, [index]: pick }))
 
+  // Shown as discarded at once; put back with a plain message if the server refuses.
+  const doDiscard = () => {
+    onChange({ ...d, status: 'rejected' })
+    reject.mutate(d.id, {
+      onSuccess: (out) => { toast.success(reportDiscardedToast); onChange(out) },
+      onError: () => onChange(d),      // the card shows "Could not discard the report" below
+    })
+  }
+
   const doConfirm = () =>
     confirm.mutate({ id: d.id, choices: buildChoices(picks, d.events) }, {
       onSuccess: (out) => {
@@ -88,7 +97,7 @@ export function DisruptionCard({ d, onChange, onUseManual }: {
                 {confirm.isPending ? 'Applying...' : 'Confirm and apply'}
               </Button>
             )}
-            <Button variant="ghost" loading={reject.isPending} onClick={() => reject.mutate(d.id, { onSuccess: (out) => { toast.success(reportDiscardedToast); onChange(out) } })}>
+            <Button variant="ghost" loading={reject.isPending} onClick={doDiscard}>
               Discard
             </Button>
             {pending && (
