@@ -83,9 +83,10 @@ export function useAttention() {
   const confirm = useDisruptions({ status: 'needs_confirmation', limit: LIMIT })
   const waiting = [...(parsed.data?.items ?? []), ...(confirm.data?.items ?? [])]
   const all = [ready, open, stuck, parsed, confirm]
+  const lists = { ready: ready.data?.items ?? [], open: open.data?.items ?? [], waiting, stuck: stuck.data?.items ?? [] }
   return {
-    ready: ready.data?.items ?? [],
-    items: attentionItems(ready.data?.items ?? [], open.data?.items ?? [], waiting, stuck.data?.items ?? []),
+    lists,
+    items: attentionItems(lists.ready, lists.open, lists.waiting, lists.stuck),
     isPending: all.some((q) => q.isPending),
     isError: all.some((q) => q.isError),
     refetch: () => all.forEach((q) => void q.refetch()),
