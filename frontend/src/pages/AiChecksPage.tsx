@@ -22,11 +22,11 @@ export default function AiChecksPage() {
       <PageHeader
         title={W.aiChecks}
         description={tab === 'checks'
-          ? 'How well the AI is behaving: are its ideas usable, do its messages stick to the facts, and do personal details stay private. Green means on target.'
-          : 'Whether the changes the AI suggests fall evenly on every group of drivers. 1.0 = fair; above 1.25 means a group carries noticeably more than its share.'}
+          ? 'Seven checks on how the AI behaves: does it follow the rules, keep personal details private and stick to the facts.'
+          : 'Whether the changes the AI suggests fall evenly on every group of drivers.'}
       />
       <Tabs<Tab>
-        tabs={[{ id: 'checks', label: 'Checks' }, { id: 'fairness', label: 'Fairness' }]}
+        tabs={[{ id: 'checks', label: 'Scorecard' }, { id: 'fairness', label: 'Fairness' }]}
         value={tab}
         onChange={setTab}
       />

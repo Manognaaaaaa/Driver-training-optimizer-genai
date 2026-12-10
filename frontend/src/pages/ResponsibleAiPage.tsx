@@ -1,76 +1,64 @@
 import { Link } from 'react-router-dom'
-import { Badge, Card, CardBody, CardHeader, ErrorState, LoadingState, cn } from '../components/ui'
-import {
-  formatTarget, formatValue, STATUS_LABEL, STATUS_TONE, useRaiMetrics, type Metric, type MetricStatus,
-} from '../lib/responsibleAi'
-import { W, checkGroupLabel, checkLabel, plain } from '../lib/wording'
+import { AllChecks, TileDetails } from '../components/howAiMade/CheckDetails'
+import { ErrorState, LoadingState, TONE_CLASSES, cn } from '../components/ui'
+import { useRaiMetrics, type RaiMetrics } from '../lib/responsibleAi'
+import { buildScorecard, LIGHT_LABEL, LIGHT_TONE, type ScoreTile } from '../lib/scorecard'
+import { W } from '../lib/wording'
 import { PATHS } from '../routes'
 
-const BAR: Record<MetricStatus, string> = {
-  green: 'border-l-green-500', amber: 'border-l-amber-500', red: 'border-l-red-500', no_data: 'border-l-gray-300',
-}
-
+/** The AI checks scorecard: seven traffic-light tiles in plain words, the rest folded away. */
 export default function ResponsibleAiPage() {
   const q = useRaiMetrics()
+  if (q.isPending) return <LoadingState message="Running the checks..." />
+  if (q.isError) return <ErrorState title="Could not load the checks" message={q.error.message} onRetry={() => q.refetch()} />
+  return <Scorecard data={q.data} />
+}
+
+function Scorecard({ data }: { data: RaiMetrics }) {
+  const card = buildScorecard(data)
   return (
     <div className="space-y-6">
-      {q.isPending ? (
-        <LoadingState message="Running the checks..." />
-      ) : q.isError ? (
-        <ErrorState title="Could not load the checks" message={q.error.message} onRetry={() => q.refetch()} />
-      ) : (
-        <>
-          <div className="flex flex-wrap items-center gap-2 text-sm text-gray-700">
-            <span className="font-medium">
-              {q.data.status_counts.green} of {q.data.groups.reduce((n, g) => n + g.metrics.length, 0)} checks on target
-            </span>
-            {(['amber', 'red', 'no_data'] as const).map((s) => q.data.status_counts[s] > 0 && (
-              <Badge key={s} tone={STATUS_TONE[s]}>{q.data.status_counts[s]} {STATUS_LABEL[s].toLowerCase()}</Badge>
-            ))}
-          </div>
-          {q.data.groups.map((g) => (
-            <Card key={g.key}>
-              <CardHeader title={checkGroupLabel(g.key, g.title)} />
-              <CardBody>
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                  {g.metrics.map((m) => <MetricCard key={m.key} m={m} />)}
-                </div>
-                {g.key === 'reliability' && Object.keys(q.data.llm.by_provider).length > 0 && (
-                  <p className="mt-3 text-sm text-gray-600">
-                    AI requests by service: {Object.entries(q.data.llm.by_provider).map(([k, v]) => `${k} ${v}`).join(', ')}.
-                    {' '}<Link className="text-brand-700 hover:underline" to={PATHS.aiUsage}>See {W.aiUsage}</Link>
-                  </p>
-                )}
-                {g.key === 'privacy' && q.data.leakage.stored.length > 0 && (
-                  <ul className="mt-3 list-disc pl-5 text-sm text-red-700">
-                    {q.data.leakage.stored.map((l) => <li key={l.call_id}>AI request {l.call_id}: {plain(l.issues.join(', '))}</li>)}
-                  </ul>
-                )}
-              </CardBody>
-            </Card>
-          ))}
-          <p className="text-sm text-gray-500">
-            Green means on target, amber close, red off target.
-          </p>
-        </>
-      )}
+      <p className="text-lg font-semibold text-gray-900" data-testid="scorecard-summary">{card.summary}</p>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {card.tiles.map((t) => <Tile key={t.id} t={t} leaks={t.id === 'privacy' ? data.leakage.stored : undefined} />)}
+      </div>
+      <AllChecks metrics={card.others} />
+      <p className="text-sm text-gray-500">
+        Green means on target, amber close, red needs a look, grey no data yet. How much the AI is used is on the
+        {' '}<Link className="text-brand-700 hover:underline" to={PATHS.aiUsage}>{W.aiUsage}</Link> page.
+      </p>
     </div>
   )
 }
 
-function MetricCard({ m }: { m: Metric }) {
+function Tile({ t, leaks }: { t: ScoreTile; leaks?: RaiMetrics['leakage']['stored'] }) {
+  const tone = TONE_CLASSES[LIGHT_TONE[t.light]]
   return (
-    <div className={cn('rounded-lg border border-gray-200 border-l-4 bg-white p-3', BAR[m.status])}>
-      <div className="flex items-start justify-between gap-2">
-        <span className="text-sm text-gray-700">{checkLabel(m.key, m.label)}</span>
-        <Badge tone={STATUS_TONE[m.status]}>{STATUS_LABEL[m.status]}</Badge>
+    <article className="flex flex-col rounded-xl border border-gray-200 bg-white p-4 shadow-sm" data-testid="score-tile" data-light={t.light}>
+      <div className="flex items-start gap-3">
+        <span
+          role="img"
+          aria-label={LIGHT_LABEL[t.light]}
+          title={LIGHT_LABEL[t.light]}
+          className={cn('mt-1 h-3.5 w-3.5 shrink-0 rounded-full ring-4', tone.solid, t.light === 'grey' ? 'ring-gray-100' : 'ring-white')}
+        />
+        <h3 className="text-body font-medium text-gray-900">{t.title}</h3>
       </div>
-      <div className="mt-1 text-2xl font-semibold text-gray-900">{formatValue(m)}</div>
-      <div className="text-xs text-gray-500">
-        {formatTarget(m)}{m.n !== null && ` · based on ${m.n}`}
+      <div className="mt-3 flex items-baseline gap-2">
+        <span className="text-3xl font-semibold tabular-nums text-gray-900">{t.value}</span>
+        <span className={cn('text-sm font-medium', tone.text)}>{LIGHT_LABEL[t.light]}</span>
       </div>
-      {m.note && <div className="mt-1 text-xs text-gray-600">{plain(m.note)}</div>}
-      {m.link && <Link className="mt-1 inline-block text-xs text-brand-700 hover:underline" to={m.link}>See where this comes from</Link>}
-    </div>
+      <div className="text-xs text-gray-500">{t.target}</div>
+      <p className="mt-2 text-sm text-gray-700">{t.meaning}</p>
+      {(t.light === 'red' || t.light === 'amber') && (
+        <p className="mt-2 text-sm text-gray-800">
+          <span className="font-medium">What to do: </span>{t.nextStep}
+          {t.link && <> <Link className="text-brand-700 hover:underline" to={t.link}>Take a look</Link></>}
+        </p>
+      )}
+      <div className="mt-auto">
+        <TileDetails metrics={t.metrics} leaks={leaks} />
+      </div>
+    </article>
   )
 }
