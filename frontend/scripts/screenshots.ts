@@ -14,6 +14,7 @@
 //   npm run screenshots -- --ui2              # -> docs/images/ui_2/ (navigation, help panel, tour)
 //   npm run screenshots -- --home             # -> docs/images/ui_after/home.png (Home only; reads, changes nothing)
 //   npm run screenshots -- --ui5              # -> docs/images/ui_after/ report_problem, report_problem_done, schedule, courses, course (reads only)
+//   npm run screenshots -- --ui6              # -> docs/images/ui_after/ people, people_add, reminders, ai_checks, fairness, activity, demo (reads only)
 //   npm run screenshots -- --ui4              # -> docs/images/ui_after/ action_needed, problem, problem_approved, making_options
 //                                             #    (reads only; the making-options view is staged by answering its two requests in the browser)
 //   $env:APP_URL="http://localhost:5180"; npm run screenshots
@@ -69,6 +70,42 @@ if (process.argv[2] === '--home') {
   await page.screenshot({ path: join(dir, 'home.png'), fullPage: true })
   await browser.close()
   console.log(`Saved ${join(dir, 'home.png')}`)
+  process.exit(0)
+}
+
+// npm run screenshots -- --ui6: People and rooms (with the Add driver form open, never saved), Reminders, AI checks,
+// Fairness, Activity history and Demo controls. It only reads: the form is closed with Cancel and the clock is not moved.
+if (process.argv[2] === '--ui6') {
+  const dir = join(images, 'ui_after')
+  mkdirSync(dir, { recursive: true })
+  const browser = await chromium.launch({ channel: 'chrome' })
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' })
+  await page.addInitScript((k) => localStorage.setItem(k, 'done'), TOUR_KEY)
+  const full = 'html, body, #root, #root > div { height: auto !important; overflow: visible !important; } main { overflow: visible !important; }'
+  const settle = async () => {
+    await page.waitForFunction(() => document.querySelectorAll('[aria-busy=true]').length === 0, undefined, { timeout: 60000 })
+    await page.waitForTimeout(1200)
+  }
+  const shot = async (path: string, name: string, fullPage = true) => {
+    await page.goto(base + path)
+    await settle()
+    if (fullPage) await page.addStyleTag({ content: full })
+    await page.screenshot({ path: join(dir, name), fullPage })
+    console.log(`Saved ${join(dir, name)}`)
+  }
+  await shot('/people', 'people.png', false)
+  await page.getByRole('button', { name: 'Add driver' }).click()
+  await page.getByRole('dialog').getByText(/^Suggested: /).waitFor()
+  await page.waitForTimeout(500)
+  await page.screenshot({ path: join(dir, 'people_add.png') })
+  console.log(`Saved ${join(dir, 'people_add.png')}`)
+  await page.getByRole('button', { name: 'Cancel' }).click()
+  await shot('/reminders', 'reminders.png')
+  await shot('/ai-checks', 'ai_checks.png')
+  await shot('/ai-checks?tab=fairness', 'fairness.png')
+  await shot('/activity', 'activity.png', false)
+  await shot('/demo', 'demo.png', false)
+  await browser.close()
   process.exit(0)
 }
 

@@ -10,12 +10,14 @@ function width(className?: string) {
   return className && /(^|\s)w-/.test(className) ? undefined : 'w-full'
 }
 
-export function Field({ label, hint, children, className }: { label: string; hint?: ReactNode; children: ReactNode; className?: string }) {
+/** A label above its input, helper text under it, and a plain error message in place of the helper when set. */
+export function Field({ label, hint, error, children, className }: { label: string; hint?: ReactNode; error?: string | null; children: ReactNode; className?: string }) {
   return (
     <label className={cn('block space-y-1', className)}>
       <span className="text-small font-medium text-gray-700">{label}</span>
       {children}
-      {hint && <span className="block text-xs text-gray-500">{hint}</span>}
+      {error ? <span className="block text-xs font-medium text-red-700" role="alert">{error}</span>
+        : hint && <span className="block text-xs text-gray-500">{hint}</span>}
     </label>
   )
 }

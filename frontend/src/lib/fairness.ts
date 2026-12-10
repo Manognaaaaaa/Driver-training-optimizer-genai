@@ -66,3 +66,31 @@ export function useFairness(scope: FairnessScope, from?: string, to?: string) {
     queryFn: ({ signal }) => apiGet<FairnessSummary>(`/api/fairness/summary?${q}`, signal),
   })
 }
+
+/** How a group is named in a sentence: "Rotating-shift drivers", "Drivers at Jebel Ali", "Indian drivers". */
+export function groupPhrase(type: GroupType, group: string, start = true): string {
+  const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
+  const g = type === 'nationality' ? cap(group) : group
+  if (type === 'shift') return `${start ? cap(group) : group}-shift drivers`
+  if (type === 'depot') return `${start ? 'Drivers' : 'drivers'} at ${g}`
+  return `${g} drivers`
+}
+
+/**
+ * One plain sentence on the whole fairness check. `rows` are the groups of every kind, each with its type.
+ * "Rotating-shift drivers carry more changes than their share." / "Changes are shared fairly across every group."
+ */
+export function fairnessSummary(rows: (GroupRow & { type: GroupType })[]): string {
+  if (!rows.some((r) => r.ratio !== null)) return 'No changes have been asked of drivers yet, so there is nothing to compare.'
+  const flagged = rows.filter((r) => r.flag).sort((a, b) => (b.ratio ?? 0) - (a.ratio ?? 0))
+  if (flagged.length === 0) return 'Changes are shared fairly across every group.'
+  const names = flagged.slice(0, 2).map((r, i) => groupPhrase(r.type, r.group, i === 0))
+  const more = flagged.length - names.length
+  const who = more > 0 ? `${names.join(', ')} and ${more} more group${more === 1 ? '' : 's'}` : names.join(' and ')
+  return `${who} carry more changes than their share.`
+}
+
+/** Every group row with its type, for fairnessSummary. */
+export function allRows(groups: Record<GroupType, GroupRow[]>): (GroupRow & { type: GroupType })[] {
+  return (Object.keys(groups) as GroupType[]).flatMap((type) => groups[type].map((r) => ({ ...r, type })))
+}

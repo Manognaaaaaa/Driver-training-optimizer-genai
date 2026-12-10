@@ -1,3 +1,7 @@
+import {
+  CalendarSync, ChevronRight, ChevronsRight, CircleCheck, CircleDashed, FastForward, Gauge, OctagonAlert, Pause, Play, RotateCcw,
+  type LucideIcon,
+} from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { PageHeader } from '../components/PageHeader'
 import {
@@ -5,11 +9,9 @@ import {
   Card,
   CardBody,
   CardHeader,
-  Badge,
   EmptyState,
   ErrorState,
   LoadingState,
-  Select,
   Table,
   TBody,
   TD,
@@ -20,15 +22,16 @@ import {
   useToast,
 } from '../components/ui'
 import { ApiError } from '../lib/api'
-import { ACTION_LABELS, AUTOPLAY_SPEEDS, dryRunReason, outboxStatusText, useOutbox, useSyncNow } from '../lib/calendarSync'
+import { ACTION_LABELS, outboxStatusText, useOutbox, useSyncNow } from '../lib/calendarSync'
+import { SPEEDS, syncState, yearProgress, type SyncState } from '../lib/demoYear'
 import { formatDateTime, formatNumber, formatPercent, formatSimDate } from '../lib/format'
 import { useAdvance, useReset, useSimProgress, useSimState, type AdvanceResult, type CourseProgress } from '../lib/sim'
 import { W } from '../lib/wording'
 
 const STEPS = [
-  { days: 1, label: 'Next day' },
-  { days: 7, label: 'Next week' },
-  { days: 28, label: 'Next 4 weeks' },
+  { days: 1, label: 'Next day', icon: ChevronRight },
+  { days: 7, label: 'Next week', icon: ChevronsRight },
+  { days: 28, label: 'Jump 4 weeks', icon: FastForward },
 ]
 
 export default function SimulationPage() {
@@ -38,7 +41,7 @@ export default function SimulationPage() {
     <div className="space-y-6">
       <PageHeader
         title={W.demo}
-        description="Move the demo date forward to watch the year unfold. Each day sessions finish and drivers turn up or not; new bookings are made on Saturdays."
+        description="This app runs on a demo year. Move the date forward to see training happen, problems appear and the AI respond."
       />
       {state.isPending ? (
         <LoadingState message="Loading the demo..." />
@@ -50,7 +53,7 @@ export default function SimulationPage() {
         )
       ) : (
         <>
-          <ClockCard now={state.data.now} dayOfYear={state.data.day_of_year} seed={state.data.seed} />
+          <ClockCard now={state.data.now} seed={state.data.seed} />
           <ProgressCard />
           <CalendarSyncCard />
         </>
@@ -74,7 +77,7 @@ function NotSeeded() {
   )
 }
 
-function ClockCard({ now, dayOfYear, seed }: { now: string; dayOfYear: number; seed: number }) {
+function ClockCard({ now, seed }: { now: string; seed: number }) {
   const advance = useAdvance()
   const reset = useReset()
   const toast = useToast()
@@ -97,39 +100,67 @@ function ClockCard({ now, dayOfYear, seed }: { now: string; dayOfYear: number; s
 
   return (
     <Card>
-      <CardBody className="space-y-4">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <div className="text-xs uppercase tracking-wide text-gray-500">Today (demo date)</div>
-            <div className="text-2xl font-semibold text-gray-900" data-testid="sim-page-date">
-              {formatSimDate(now)}
-            </div>
-            <div className="text-sm text-gray-500">
-              Day {dayOfYear} of the year, data set {seed}
+      <CardBody className="space-y-5">
+        <div className="flex flex-wrap items-center gap-5">
+          <button
+            type="button"
+            onClick={() => setPlaying((p) => !p)}
+            disabled={!playing && (busy || yearOver)}
+            aria-pressed={playing}
+            aria-label={playing ? 'Pause' : 'Play'}
+            className={cn(
+              'flex h-16 w-16 shrink-0 items-center justify-center rounded-full text-white shadow-card transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:bg-gray-200 disabled:text-gray-500',
+              playing ? 'bg-watch hover:bg-amber-800' : 'bg-brand-700 hover:bg-brand-800',
+            )}
+          >
+            {playing ? <Pause className="h-7 w-7" aria-hidden="true" /> : <Play className="ml-1 h-7 w-7" aria-hidden="true" />}
+          </button>
+          <div className="min-w-0 flex-1">
+            <div className="text-xs uppercase tracking-wide text-gray-500">{W.today}</div>
+            <div className="text-2xl font-semibold text-gray-900" data-testid="sim-page-date">{formatSimDate(now)}</div>
+            <div className="text-small text-gray-600" role="status">
+              {playing
+                ? `Playing: one day every ${speed} ${speed === 1 ? 'second' : 'seconds'}. Other open pages update by themselves.`
+                : busy ? 'Moving the demo date on...' : yearOver ? 'The demo year is over. Start over to play it again.' : 'Paused.'}
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button variant={playing ? 'danger' : 'primary'} onClick={() => setPlaying((p) => !p)}
-              disabled={!playing && (busy || yearOver)} aria-pressed={playing}>
-              {playing ? 'Pause' : 'Play'}
-            </Button>
-            <Select className="w-44" aria-label="Autoplay speed" value={speed} onChange={(e) => setSpeed(Number(e.target.value))}>
-              {AUTOPLAY_SPEEDS.map((n) => <option key={n} value={n}>1 day every {n} s</option>)}
-            </Select>
+          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Speed">
+            <Gauge className="h-4 w-4 text-gray-500" aria-hidden="true" />
+            {SPEEDS.map((s) => (
+              <button
+                key={s.seconds}
+                type="button"
+                aria-pressed={speed === s.seconds}
+                onClick={() => setSpeed(s.seconds)}
+                className={cn(
+                  'rounded-full px-3 py-1 text-small font-medium ring-1 ring-inset transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600',
+                  speed === s.seconds ? 'bg-brand-700 text-white ring-brand-700' : 'bg-white text-gray-700 ring-gray-200 hover:bg-gray-50',
+                )}
+              >
+                {s.label} <span className={speed === s.seconds ? 'text-white/80' : 'text-gray-500'}>({s.seconds} s)</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <YearStrip now={now} />
+
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 pt-4">
+          <div className="flex flex-wrap gap-2">
             {STEPS.map((s) => (
-              <Button key={s.days} variant="secondary" onClick={() => advance.mutate(s.days, {
+              <Button key={s.days} variant="secondary" icon={<s.icon />} onClick={() => advance.mutate(s.days, {
                   onSuccess: (r) => toast.success(`Moved to ${formatSimDate(r.state.now)}: ${r.sessions_completed} session${r.sessions_completed === 1 ? '' : 's'} took place.`),
                 })} disabled={busy || playing}
                 loading={advance.isPending && advance.variables === s.days}>
                 {s.label}
               </Button>
             ))}
-            {!confirming && (
-              <Button variant="ghost" className="ml-4 text-red-700 hover:bg-red-50" onClick={() => setConfirming(true)} disabled={busy || playing}>
-                Reset…
-              </Button>
-            )}
           </div>
+          {!confirming && (
+            <Button variant="danger" icon={<RotateCcw />} onClick={() => setConfirming(true)} disabled={busy || playing}>
+              Start over…
+            </Button>
+          )}
         </div>
 
         {confirming && (
@@ -151,22 +182,45 @@ function ClockCard({ now, dayOfYear, seed }: { now: string; dayOfYear: number; s
                   onSuccess: () => toast.success('Back to 1 January with fresh data.'),
                 })}
               >
-                Yes, reset
+                Yes, start over
               </Button>
             </div>
           </div>
         )}
 
-        {playing && (
-          <p className="text-sm text-indigo-700" role="status">
-            Playing: one day every {speed} {speed === 1 ? 'second' : 'seconds'}. Other open pages update by themselves.
-          </p>
-        )}
-        {busy && !playing && <p className="text-sm text-gray-500" role="status">Moving the demo date on...</p>}
         {error && <ErrorState title="That did not work" message={error.message} />}
         {advance.data && !busy && <LastRun result={advance.data} />}
       </CardBody>
     </Card>
+  )
+}
+
+/** Jan to Dec with the past filled in and a marker at today. */
+function YearStrip({ now }: { now: string }) {
+  const p = yearProgress(now)
+  const pct = (f: number) => `${f * 100}%`
+  return (
+    <div data-testid="year-strip">
+      <div className="mb-1 flex justify-between text-xs text-gray-500">
+        <span>Day {p.dayOfYear} of {p.daysInYear}</span>
+        <span>{p.daysLeft === 0 ? 'Last day of the year' : `${p.daysLeft} ${p.daysLeft === 1 ? 'day' : 'days'} left`}</span>
+      </div>
+      <div className="relative h-3 rounded-full bg-gray-100" role="progressbar" aria-label="Demo year so far"
+        aria-valuenow={p.dayOfYear} aria-valuemin={1} aria-valuemax={p.daysInYear}>
+        <div className="h-full rounded-full bg-brand-500" style={{ width: pct(p.fraction) }} />
+        <div className="absolute -top-1 h-5 w-1 -translate-x-1/2 rounded-full bg-brand-800 ring-2 ring-white" style={{ left: pct(p.fraction) }} title={`Today: ${formatSimDate(now)}`} />
+      </div>
+      <div className="relative mt-1 h-4">
+        {p.months.map((m) => (
+          <span key={m.label} title={m.label} className={cn('absolute overflow-hidden border-l pl-0.5 text-[11px] leading-4 sm:pl-1',
+            m.state === 'current' ? 'border-brand-700 font-semibold text-brand-800' : m.state === 'past' ? 'border-gray-300 text-gray-600' : 'border-gray-200 text-gray-400')}
+            style={{ left: pct(m.start), width: pct(m.width) }}>
+            <span className="sm:hidden" aria-hidden="true">{m.label[0]}</span>
+            <span className="hidden sm:inline">{m.label}</span>
+          </span>
+        ))}
+      </div>
+    </div>
   )
 }
 
@@ -265,46 +319,55 @@ function ProgressRow({ p }: { p: CourseProgress }) {
   )
 }
 
+const SYNC_TONE: Record<SyncState['tone'], { box: string; icon: LucideIcon }> = {
+  ok: { box: 'bg-ok-soft text-ok ring-emerald-200', icon: CircleCheck },
+  practice: { box: 'bg-gray-100 text-gray-700 ring-gray-200', icon: CircleDashed },
+  broken: { box: 'bg-behind-soft text-behind ring-red-200', icon: OctagonAlert },
+}
+
 function CalendarSyncCard() {
   const outbox = useOutbox()
   const sync = useSyncNow()
   const toast = useToast()
   const data = outbox.data
+  const st = data ? syncState(data) : null
   return (
     <Card>
       <CardHeader
+        icon={<CalendarSync />}
         title="Google Calendar"
-        description={
-          data?.mode === 'live'
-            ? 'Sessions added or changed by options you chose and by hand are sent to the shared Google Calendar.'
-            : `Dry run: changes are logged here but not sent to Google${data?.reason ? `: ${dryRunReason(data.reason)}` : ''}.`
-        }
+        description="Sessions added or changed by options you chose, or by hand, go to the shared Google Calendar."
         actions={
           <Button size="sm" variant="secondary" loading={sync.isPending} onClick={() => sync.mutate(undefined, {
             onSuccess: (r) => r.failed > 0
               ? toast.error(`${r.failed} change${r.failed === 1 ? '' : 's'} could not be sent. They will be tried again.`)
-              : toast.success(r.mode === 'live' ? `Sent ${r.done} change${r.done === 1 ? '' : 's'} to Google Calendar.` : 'Checked the queue (dry run, nothing sent to Google).'),
+              : toast.success(r.mode === 'live' ? `Sent ${r.done} change${r.done === 1 ? '' : 's'} to Google Calendar.` : 'Checked the waiting changes. Practice mode, so nothing was sent to Google.'),
             onError: (e) => toast.error(e.message),
           })}>
-            {sync.isPending ? 'Sending...' : 'Sync now'}
+            {sync.isPending ? 'Sending...' : 'Send now'}
           </Button>
         }
       />
-      <CardBody className="space-y-3">
+      <CardBody className="space-y-4">
         {outbox.isPending ? (
-          <LoadingState message="Loading the calendar queue..." />
+          <LoadingState message="Loading the calendar changes..." />
         ) : outbox.isError ? (
-          <ErrorState title="Could not load the calendar queue" message={outbox.error.message} onRetry={() => outbox.refetch()} />
+          <ErrorState title="Could not load the calendar changes" message={outbox.error.message} onRetry={() => outbox.refetch()} />
         ) : (
           <>
-            <div className="flex flex-wrap gap-2 text-sm">
-              <Badge tone={data!.mode === 'live' ? 'success' : 'neutral'}>{data!.mode === 'live' ? 'Live' : 'Dry run'}</Badge>
-              <Badge>{data!.counts.pending} waiting</Badge>
-              <Badge tone="success">{data!.counts.done} done</Badge>
-              {data!.counts.failed > 0 && <Badge tone="danger">{data!.counts.failed} failed</Badge>}
+            <div className="flex flex-wrap items-start gap-3">
+              <span data-testid="sync-status" data-tone={st!.tone}
+                className={cn('inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-small font-medium ring-1 ring-inset', SYNC_TONE[st!.tone].box)}>
+                {(() => { const I = SYNC_TONE[st!.tone].icon; return <I className="h-4 w-4" aria-hidden="true" /> })()}
+                {st!.label}
+              </span>
+              {st!.reason && <p className="pt-1 text-small text-gray-600">{st!.tone === 'broken' ? `Reason: ${st!.reason}` : `Why: ${st!.reason}.`}</p>}
             </div>
+            <p className="text-small text-gray-600">
+              {data!.counts.pending} waiting, {data!.counts.done} done{data!.counts.failed > 0 ? `, ${data!.counts.failed} could not be sent` : ''}.
+            </p>
             {data!.items.length === 0 ? (
-              <p className="text-sm text-gray-500">Nothing queued yet. Using an option or editing a session adds changes here.</p>
+              <p className="text-sm text-gray-500">Nothing waiting yet. Using an option or editing a session adds changes here.</p>
             ) : (
               <Table>
                 <THead>

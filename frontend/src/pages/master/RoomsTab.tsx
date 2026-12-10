@@ -21,7 +21,7 @@ import {
 } from '../../components/ui'
 import { useDepots, useDetail, useList, useRemove, useSave, type Room } from '../../lib/resources'
 import { UpcomingSessions } from './UpcomingSessions'
-import { errorText, Facts, PAGE_SIZE, Empty, Section, Toolbar, useTableState } from './shared'
+import { errorText, Facts, FilterChips, PAGE_SIZE, Empty, Section, Toolbar, useTableState } from './shared'
 
 export function RoomsTab() {
   const t = useTableState({ sort: 'name', order: 'asc' })
@@ -32,15 +32,13 @@ export function RoomsTab() {
 
   return (
     <div>
-      <Toolbar actions={<Button onClick={() => setEditing('new')}>New room</Button>}>
+      <Toolbar actions={<Button onClick={() => setEditing('new')}>Add room</Button>}>
         <SearchInput value={t.search} onChange={t.setSearch} placeholder="Search by name" />
-        <Select className="w-40" aria-label="Depot" value={String(t.filters.depot_id ?? '')} onChange={(e) => t.setFilter('depot_id', e.target.value || undefined)}>
-          <option value="">All depots</option>
-          {depots.map((d) => (
-            <option key={d.id} value={d.id}>{d.name}</option>
-          ))}
-        </Select>
       </Toolbar>
+      <div className="mb-3">
+        <FilterChips label="Depot" value={t.filters.depot_id as number | undefined} onChange={(v) => t.setFilter('depot_id', v)}
+          options={depots.map((d) => ({ value: d.id, label: d.name }))} />
+      </div>
       {isPending ? (
         <LoadingState message="Loading rooms..." />
       ) : isError ? (

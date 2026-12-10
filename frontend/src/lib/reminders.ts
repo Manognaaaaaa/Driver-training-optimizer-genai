@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { apiGet } from './api'
-import type { BadgeTone } from '../components/ui/Badge'
+import type { StatusKey } from '../components/ui/status'
 
 export type ReminderGroup = 'treatment' | 'control'
 export type ReminderOutcome = 'attended' | 'no_show' | 'upcoming' | 'cancelled'
@@ -67,17 +67,18 @@ export interface ReminderPage {
 }
 
 export const OUTCOME_LABELS: Record<ReminderOutcome, string> = {
-  attended: 'Attended',
-  no_show: 'Did not show',
-  upcoming: 'Not happened yet',
+  attended: 'Came',
+  no_show: 'Missed',
+  upcoming: 'Upcoming',
   cancelled: 'Cancelled',
 }
 
-export const OUTCOME_TONES: Record<ReminderOutcome, BadgeTone> = {
-  attended: 'success',
-  no_show: 'danger',
-  upcoming: 'neutral',
-  cancelled: 'warning',
+/** The pill each outcome shows (colour and icon); the label comes from OUTCOME_LABELS. */
+export const OUTCOME_STATUS: Record<ReminderOutcome, StatusKey> = {
+  attended: 'applied',
+  no_show: 'failed',
+  upcoming: 'too_early',
+  cancelled: 'cancelled',
 }
 
 export const GROUP_LABELS: Record<ReminderGroup, string> = {
@@ -111,6 +112,35 @@ export function intervalVerdict(d: Difference | null, configured: number): strin
     : 'The range still includes zero, so this many sessions cannot yet rule out no effect.']
   parts.push(covers ? 'The configured effect is inside the range.' : 'The configured effect is outside the range.')
   return parts.join(' ')
+}
+
+/** Fewer finished sessions than this in either group and the result is not worth a sentence yet. */
+export const MIN_FINISHED = 10
+
+const pct = (r: number) => `${Math.round(r * 100)}%`
+
+/**
+ * The page's headline, in one or two plain sentences:
+ * "Drivers who got a reminder turned up 66% of the time, against 61% without (about 5 points more)."
+ */
+export function reminderResult(s: ReminderSummary): string {
+  const g = s.groups.treatment
+  const c = s.groups.control
+  if (g.count + c.count === 0) return 'No reminders have been sent yet. The first ones go out on a demo Saturday, from the second week on.'
+  if (g.finished < MIN_FINISHED || c.finished < MIN_FINISHED || g.show_up_rate === null || c.show_up_rate === null || !s.difference) {
+    return `Too few sessions have finished to compare yet: ${g.finished} with a reminder and ${c.finished} without. Check back in a few weeks.`
+  }
+  const d = s.difference
+  const points = Math.round(Math.abs(d.difference) * 100)
+  const base = `Drivers who got a reminder turned up ${pct(g.show_up_rate)} of the time, against ${pct(c.show_up_rate)} without`
+  if (d.low > 0) return `${base} (about ${points} points more).`
+  if (d.high < 0) return `${base} (about ${points} points fewer).`
+  return `${base}. The gap is too small to say yet whether reminders help.`
+}
+
+/** "Aisha Khan" -> "Aisha" */
+export function firstName(name: string): string {
+  return name.trim().split(/\s+/)[0] ?? name
 }
 
 export function useReminderSummary() {
