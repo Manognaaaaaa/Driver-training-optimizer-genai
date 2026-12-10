@@ -212,7 +212,7 @@ function TrainerForm({ trainer, onClose }: { trainer: Trainer | null; onClose: (
         </>
       }
     >
-      <form id="trainer-form" onSubmit={submit} className="space-y-3">
+      <form id="trainer-form" onSubmit={submit} className="space-y-4">
         <Field label="Full name">
           <Input required maxLength={120} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
         </Field>

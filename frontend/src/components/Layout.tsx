@@ -32,8 +32,11 @@ export function Shell() {
       <OfflineBanner />
       <div className="flex min-h-0 flex-1">
         <Sidebar collapsed={collapsed} />
-        <main className="min-w-0 flex-1 overflow-y-auto px-8 py-8">
-          <Outlet />
+        <main className="min-w-0 flex-1 overflow-y-auto px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+          {/* Wide screens: keep lines a readable length instead of stretching across 1920 px. */}
+          <div className="mx-auto w-full max-w-[1600px]">
+            <Outlet />
+          </div>
         </main>
       </div>
       <HelpPanel />

@@ -142,7 +142,7 @@ function RoomForm({ room, onClose }: { room: Room | null; onClose: () => void })
         </>
       }
     >
-      <form id="room-form" onSubmit={submit} className="space-y-3">
+      <form id="room-form" onSubmit={submit} className="space-y-4">
         <Field label="Name">
           <Input required maxLength={100} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
         </Field>

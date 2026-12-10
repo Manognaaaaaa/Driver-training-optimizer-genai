@@ -159,7 +159,7 @@ function CourseForm({ course, onClose }: { course: Course | null; onClose: () =>
         </>
       }
     >
-      <form id="course-form" onSubmit={submit} className="grid grid-cols-2 gap-3">
+      <form id="course-form" onSubmit={submit} className="space-y-4">
         <Field label="Code">
           <Input required maxLength={20} value={form.code} onChange={(e) => set({ code: e.target.value })} />
         </Field>
