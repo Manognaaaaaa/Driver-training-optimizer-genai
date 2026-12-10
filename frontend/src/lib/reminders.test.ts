@@ -5,7 +5,7 @@ import {
 
 describe('reminder formatting', () => {
   it('formats rates and signed points', () => {
-    expect(formatRate(0.7243)).toBe('72.4%')
+    expect(formatRate(0.7243)).toBe('72%')
     expect(formatRate(null)).toBe('-')
     expect(formatPoints(0.081)).toBe('+8.1 points')
     expect(formatPoints(-0.02)).toBe('−2.0 points')

@@ -2,8 +2,7 @@ import { useSearchParams } from 'react-router-dom'
 import { Bar, BarChart, CartesianGrid, Cell, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { PageHeader } from '../components/PageHeader'
 import {
-  Badge, Callout, Card, CardBody, CardHeader, ErrorState, HelpTip, LoadingState, Pagination, Select, StatusPill, Table, TBody, TD, TH, THead, TR,
-} from '../components/ui'
+  Badge, Callout, Card, CardBody, CardHeader, ErrorState, HelpTip, LoadingState, Pagination, Select, StatusPill, Table, TBody, TD, TH, THead, TR, EmptyState } from '../components/ui'
 import { formatDate, formatDateTime, formatNumber, formatPercent } from '../lib/format'
 import {
   firstName, formatInterval, formatPoints, formatRate, GROUP_LABELS, intervalVerdict, OUTCOME_LABELS, OUTCOME_STATUS,
@@ -63,7 +62,7 @@ export default function RemindersPage() {
           ) : (
             <>
               {list.data.items.length === 0 ? (
-                <p className="py-6 text-center text-sm text-gray-500">No reminders yet. They are picked every demo Saturday, from the second week on.</p>
+                <EmptyState className="py-8" title="No reminders yet" message="They are picked every demo Saturday, from the second week on. Move the demo date forward on Demo controls." />
               ) : (
                 <ul className="space-y-3">
                   {list.data.items.map((r) => <Bubble key={r.id} r={r} />)}
@@ -125,7 +124,7 @@ function ResultBlock({ s }: { s: ReminderSummary }) {
                 <CartesianGrid strokeDasharray="3 3" vertical={false} />
                 <XAxis dataKey="name" fontSize={12} />
                 <YAxis domain={[0, 100]} tickFormatter={(v) => `${v}%`} fontSize={12} />
-                <Tooltip formatter={(v) => [`${Number(v).toFixed(1)}%`, 'Turned up']} />
+                <Tooltip formatter={(v) => [formatPercent(Number(v) / 100), 'Turned up']} />
                 <Bar dataKey="pct" radius={[6, 6, 0, 0]} maxBarSize={80} isAnimationActive={false}>
                   {chart.map((b) => <Cell key={b.name} fill={b.fill} />)}
                   <LabelList dataKey="pct" position="top" formatter={(v: unknown) => `${Math.round(Number(v))}%`} fontSize={12} />

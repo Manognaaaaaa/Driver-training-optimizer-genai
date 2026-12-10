@@ -5,6 +5,7 @@ import { useAll, useList, type Driver, type Room, type Trainer, type TrainingSes
 import { useSimState } from '../../lib/sim'
 import { reportSavedToast } from '../../lib/toasts'
 import { Button, ErrorState, Field, Input, Select, useToast } from '../ui'
+import { plainError } from '../../lib/plainErrors'
 
 type Kind = ManualInput['event_type']
 
@@ -135,7 +136,7 @@ export function ManualForm({ onCreated }: { onCreated: (d: Disruption) => void }
       <Field label="Reason (optional)">
         <Input value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} placeholder="For example: sick, air conditioning repair" />
       </Field>
-      {manual.isError && <ErrorState title="Could not check this" message={manual.error.message} />}
+      {manual.isError && <ErrorState title="Could not check this" message={plainError(manual.error)} />}
       <Button type="submit" disabled={!ready} loading={manual.isPending}>{manual.isPending ? 'Checking...' : 'Check what changes'}</Button>
     </form>
   )

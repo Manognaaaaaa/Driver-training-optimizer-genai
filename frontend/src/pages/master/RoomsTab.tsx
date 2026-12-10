@@ -21,7 +21,8 @@ import {
 } from '../../components/ui'
 import { useDepots, useDetail, useList, useRemove, useSave, type Room } from '../../lib/resources'
 import { UpcomingSessions } from './UpcomingSessions'
-import { errorText, Facts, FilterChips, PAGE_SIZE, Empty, Section, Toolbar, useTableState } from './shared'
+import { NoMatches, errorText, Facts, FilterChips, PAGE_SIZE, Section, Toolbar, useTableState } from './shared'
+import { plainError } from '../../lib/plainErrors'
 
 export function RoomsTab() {
   const t = useTableState({ sort: 'name', order: 'asc' })
@@ -63,7 +64,7 @@ export function RoomsTab() {
               ))}
             </TBody>
           </Table>
-          {data.items.length === 0 && <div className="py-4 text-center"><Empty text="No rooms match. Clear the filters, or restart the demo on Demo controls to load the starting data." /></div>}
+          {data.items.length === 0 && <NoMatches what="rooms" filtered={t.filtered} onClear={t.clear} otherwise="Restart the demo on Demo controls to load the starting data." />}
           <Pagination total={data.total} limit={PAGE_SIZE} offset={t.offset} onChange={t.setOffset} />
         </>
       )}
@@ -75,7 +76,7 @@ export function RoomsTab() {
 
 function RoomDrawer({ id, onClose, onEdit }: { id: number | null; onClose: () => void; onEdit: (r: Room) => void }) {
   const toast = useToast()
-  const { data: r, isPending, isError, error } = useDetail<Room>('rooms', id)
+  const { data: r, isPending, isError, error, refetch } = useDetail<Room>('rooms', id)
   const remove = useRemove('rooms')
   const [confirm, setConfirm] = useState(false)
   const doDelete = () =>
@@ -94,7 +95,7 @@ function RoomDrawer({ id, onClose, onEdit }: { id: number | null; onClose: () =>
       {isPending ? (
         <LoadingState />
       ) : isError ? (
-        <ErrorState message={error.message} />
+        <ErrorState title="Could not load this room" message={plainError(error)} onRetry={() => refetch()} />
       ) : (
         <>
           <Facts items={[['Depot', r.depot_name], ['Seats', r.capacity]]} />

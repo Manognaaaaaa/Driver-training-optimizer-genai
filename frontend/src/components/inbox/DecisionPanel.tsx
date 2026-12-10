@@ -9,8 +9,9 @@ import { W, plain } from '../../lib/wording'
 import { Button, Callout, Card, ConfirmDialog, ErrorState, Field, HelpTip, Modal, SkeletonCard, useToast } from '../ui'
 import { ChangesDrawer } from './ChangesDrawer'
 import { PlanCard } from './PlanCard'
+import { formatPercent } from '../../lib/format'
 
-const pct = (p: number) => `${Math.round(p * 100)}%`
+const pct = formatPercent
 
 /** The AI's message about the problem, with what "checked" means. */
 function MessageCard({ m }: { m: AlertMessage }) {

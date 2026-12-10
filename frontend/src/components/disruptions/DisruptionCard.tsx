@@ -11,6 +11,7 @@ import {
 import { formatDate } from '../../lib/format'
 import { useAlerts } from '../../lib/tracking'
 import { Badge, Button, Callout, Card, ErrorState, cn, useToast } from '../ui'
+import { plainError } from '../../lib/plainErrors'
 
 const TYPE_ICONS: Record<EventType, LucideIcon> = {
   trainer_absent: UserX, room_closed: DoorClosed, session_cancelled: CalendarX, driver_absent: UserMinus, other: Info,
@@ -76,9 +77,9 @@ export function DisruptionCard({ d, onChange, onUseManual }: {
 
         {d.status === 'applied' && <Applied d={d} />}
         {confirm.isError && !(confirm.error instanceof ApiError && confirm.error.code === 'unresolved') && (
-          <ErrorState title="Could not apply the change" message={confirm.error.message} />
+          <ErrorState title="Could not apply the change" message={plainError(confirm.error)} />
         )}
-        {reject.isError && <ErrorState title="Could not discard the report" message={reject.error.message} />}
+        {reject.isError && <ErrorState title="Could not discard the report" message={plainError(reject.error)} />}
 
         {(pending || d.status === 'failed') && (
           <div className="flex flex-wrap items-center gap-3 border-t border-gray-100 pt-4">

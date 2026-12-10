@@ -37,7 +37,7 @@ export function PlanSummary({ plan }: { plan: RunPlan }) {
         {plan.status === 'superseded' && <Badge>Not offered after round 2</Badge>}
       </div>
       <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-3">
-        <div><dt className="text-xs text-gray-500">Extra completions</dt><dd className="font-medium">+{s.expected_gain.toFixed(1)}</dd></div>
+        <div><dt className="text-xs text-gray-500">Extra completions</dt><dd className="font-medium">+{Math.round(s.expected_gain)}</dd></div>
         <div><dt className="text-xs text-gray-500">Chance to hit target</dt><dd>{formatPercent(s.p_hit_before)} to {formatPercent(s.p_hit_after)}</dd></div>
         <div><dt className="text-xs text-gray-500">New sessions</dt><dd>{s.n_new_sessions} ({s.trainer_hours} trainer hours)</dd></div>
         <div><dt className="text-xs text-gray-500">Drivers enrolled</dt><dd>{s.n_enrolls}</dd></div>

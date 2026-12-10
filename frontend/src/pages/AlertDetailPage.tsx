@@ -11,6 +11,7 @@ import { PROBLEM_STEPS, problemStep } from '../lib/alertSteps'
 import { useAlertPlans } from '../lib/inbox'
 import { useAlert } from '../lib/tracking'
 import { W } from '../lib/wording'
+import { formatPercent } from '../lib/format'
 
 /** The Problem page: where it stands, why, the AI's options, and the choice. */
 export default function AlertDetailPage() {
@@ -53,8 +54,8 @@ export default function AlertDetailPage() {
         <Callout tone="info" title={follows ? `${follows}.` : `${followedBy}.`}>
           {a.details.follows && (
             <>
-              The chance of hitting the target was {Math.round(a.details.follows.p_hit_at_approval * 100)}% when the earlier option was chosen,
-              and {Math.round(a.details.follows.p_hit_now * 100)}% two weeks or more later.{' '}
+              The chance of hitting the target was {formatPercent(a.details.follows.p_hit_at_approval)} when the earlier option was chosen,
+              and {formatPercent(a.details.follows.p_hit_now)} two weeks or more later.{' '}
               <Link to={`/action-needed/${a.details.follows.alert_id}`} className="font-medium text-brand-700 hover:underline">Open the earlier problem</Link>
             </>
           )}

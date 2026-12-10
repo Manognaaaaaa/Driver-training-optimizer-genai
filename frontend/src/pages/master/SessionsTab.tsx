@@ -18,7 +18,7 @@ import {
 } from '../../components/ui'
 import { formatDateTime } from '../../lib/format'
 import { useAll, useList, type Course, type TrainingSession } from '../../lib/resources'
-import { FilterChips, PAGE_SIZE, StatusBadge, Toolbar, useTableState } from './shared'
+import { NoMatches, FilterChips, PAGE_SIZE, StatusBadge, Toolbar, useTableState } from './shared'
 
 export function SessionsTab() {
   const t = useTableState({ sort: 'start', order: 'asc' })
@@ -75,7 +75,7 @@ export function SessionsTab() {
               ))}
             </TBody>
           </Table>
-          {data.items.length === 0 && <p className="py-6 text-center text-sm text-gray-500">No sessions match.</p>}
+          {data.items.length === 0 && <NoMatches what="sessions" filtered={t.filtered} onClear={t.clear} otherwise="Restart the demo on Demo controls to load the starting data." />}
           <Pagination total={data.total} limit={PAGE_SIZE} offset={t.offset} onChange={t.setOffset} />
         </>
       )}

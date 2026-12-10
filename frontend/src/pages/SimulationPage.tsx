@@ -28,6 +28,7 @@ import { SPEEDS, syncState, yearProgress, type SyncState } from '../lib/demoYear
 import { formatDateTime, formatNumber, formatPercent, formatSimDate } from '../lib/format'
 import { useAdvance, useReset, useSimProgress, useSimState, type AdvanceResult, type CourseProgress } from '../lib/sim'
 import { W } from '../lib/wording'
+import { plainError } from '../lib/plainErrors'
 
 const STEPS = [
   { days: 1, label: 'Next day', icon: ChevronRight },
@@ -190,7 +191,7 @@ function ClockCard({ now, seed }: { now: string; seed: number }) {
           </div>
         )}
 
-        {error && <ErrorState title="That did not work" message={error.message} />}
+        {error && <ErrorState title="That did not work" message={plainError(error)} />}
         {advance.data && !busy && <LastRun result={advance.data} />}
       </CardBody>
     </Card>

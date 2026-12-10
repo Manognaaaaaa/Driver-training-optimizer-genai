@@ -29,6 +29,7 @@ function server(onPost: (body: Record<string, unknown>) => Response) {
     if (url.includes('/api/drivers/301')) return json({ ...driver(301, 'D0301', 'Sara Ali'), note: null, upcoming: [], completed: [], absences: [] })
     if (url.includes('order=desc') && url.includes('limit=1')) return json(page([driver(300, 'D0300', 'Zaid Omar')]))
     if (url.includes('search=D0301')) return json(page([driver(301, 'D0301', 'Sara Ali')]))
+    if (url.includes('search=zzz')) return json(page([]))
     if (url.includes('/api/drivers')) return json(page([driver(1, 'D0001', 'Ahmed Khan'), driver(2, 'D0002', 'Ravi Kumar')]))
     return json({ detail: 'not found', code: 'not_found' }, 404)
   }))
@@ -77,5 +78,17 @@ describe('Add driver', () => {
     fireEvent.change(within(dialog).getByLabelText(/Nationality/), { target: { value: 'Emirati' } })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
     expect(await screen.findByText(/Another driver already has this employee code/)).toBeTruthy()
+  })
+})
+
+describe('An empty search', () => {
+  it('says nothing matches and offers to clear the search', async () => {
+    server(() => json({}, 201))
+    await screen.findByText('Ahmed Khan')
+    fireEvent.change(screen.getByPlaceholderText('Search by name or employee code'), { target: { value: 'zzz' } })
+    expect(await screen.findByText('No drivers match')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Clear search and chips' }))
+    expect(await screen.findByText('Ahmed Khan')).toBeTruthy()
+    expect((screen.getByPlaceholderText('Search by name or employee code') as HTMLInputElement).value).toBe('')
   })
 })

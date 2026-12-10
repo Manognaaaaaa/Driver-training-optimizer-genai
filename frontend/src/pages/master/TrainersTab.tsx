@@ -23,7 +23,8 @@ import {
 import { useAll, useDetail, useList, useRemove, useSave, type Course, type Trainer, type TrainerDetail } from '../../lib/resources'
 import { UpcomingSessions } from './UpcomingSessions'
 import { CourseDot } from '../../components/ui'
-import { ActiveBadge, Avatar, errorText, Facts, FilterChips, PAGE_SIZE, Empty, Section, Toolbar, useTableState } from './shared'
+import { NoMatches, ActiveBadge, Avatar, errorText, Facts, FilterChips, PAGE_SIZE, Section, Toolbar, useTableState } from './shared'
+import { plainError } from '../../lib/plainErrors'
 
 function useCourseCodes() {
   const { data } = useAll<Course>('courses')
@@ -79,7 +80,7 @@ export function TrainersTab() {
               ))}
             </TBody>
           </Table>
-          {data.items.length === 0 && <div className="py-4 text-center"><Empty text="No trainers match. Clear the filters, or restart the demo on Demo controls to load the starting data." /></div>}
+          {data.items.length === 0 && <NoMatches what="trainers" filtered={t.filtered} onClear={t.clear} otherwise="Restart the demo on Demo controls to load the starting data." />}
           <Pagination total={data.total} limit={PAGE_SIZE} offset={t.offset} onChange={t.setOffset} />
         </>
       )}
@@ -92,7 +93,7 @@ export function TrainersTab() {
 function TrainerDrawer({ id, onClose, onEdit }: { id: number | null; onClose: () => void; onEdit: (t: Trainer) => void }) {
   const toast = useToast()
   const { byId } = useCourseCodes()
-  const { data: t, isPending, isError, error } = useDetail<TrainerDetail>('trainers', id)
+  const { data: t, isPending, isError, error, refetch } = useDetail<TrainerDetail>('trainers', id)
   const save = useSave<Partial<Trainer>>('trainers')
   const remove = useRemove('trainers')
   const [confirm, setConfirm] = useState<'deactivate' | 'delete' | null>(null)
@@ -128,7 +129,7 @@ function TrainerDrawer({ id, onClose, onEdit }: { id: number | null; onClose: ()
       {isPending ? (
         <LoadingState />
       ) : isError ? (
-        <ErrorState message={error.message} />
+        <ErrorState title="Could not load this trainer" message={plainError(error)} onRetry={() => refetch()} />
       ) : (
         <>
           <Facts

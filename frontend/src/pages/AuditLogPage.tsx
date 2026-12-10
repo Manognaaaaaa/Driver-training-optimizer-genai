@@ -6,8 +6,7 @@ import { KeyValues } from '../components/audit/KeyValues'
 import { RunStepsDrawer } from '../components/audit/RunStepsDrawer'
 import { PageHeader } from '../components/PageHeader'
 import {
-  Badge, Card, CardBody, ErrorState, Field, Input, LoadingState, Pagination, Select, Table, TBody, TD, TH, THead, TR, cn,
-} from '../components/ui'
+  Badge, Card, CardBody, ErrorState, Field, Input, LoadingState, Pagination, Select, Table, TBody, TD, TH, THead, TR, cn, EmptyState } from '../components/ui'
 import {
   KIND_LABEL, KIND_ORDER, WHO_LABEL, WHO_ORDER, actorFilter, filterRows, toTimeline, type Kind, type Who,
 } from '../lib/activityTimeline'
@@ -224,7 +223,7 @@ function TableView({ params, set, onRun }: { params: URLSearchParams; set: (p: P
                 })}
               </TBody>
             </Table>
-            {list.data.items.length === 0 && <p className="py-6 text-center text-sm text-gray-500">Nothing matches these filters.</p>}
+            {list.data.items.length === 0 && <EmptyState className="py-8" title="Nothing matches these filters" message="Pick All in the filters above to see everything." />}
             <div className="px-4 pb-3">
               <Pagination total={list.data.total} limit={PAGE_SIZE} offset={offset} onChange={(o) => set({ offset: String(o) })} />
             </div>

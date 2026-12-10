@@ -38,7 +38,7 @@ export function RunStepsDrawer({ runId, onClose }: { runId: number | null; onClo
       {q.isPending ? (
         <LoadingState message="Loading the steps..." />
       ) : q.isError ? (
-        <ErrorState title="Could not load the steps" message={q.error.message} />
+        <ErrorState title="Could not load the steps" message={q.error.message} onRetry={() => q.refetch()} />
       ) : (
         <div className="space-y-4">
           <Link className="text-small font-medium text-brand-700 hover:underline" to={`/action-needed/${q.data.alert_id}`}>Open the problem</Link>

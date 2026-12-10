@@ -20,7 +20,7 @@ export function RunTimelineDrawer({ runId, onClose }: { runId: number | null; on
       {q.isPending ? (
         <LoadingState message="Loading the run..." />
       ) : q.isError ? (
-        <ErrorState title="Could not load the run" message={q.error.message} />
+        <ErrorState title="Could not load the run" message={q.error.message} onRetry={() => q.refetch()} />
       ) : (
         <div className="space-y-4" data-help-section>
           <div className="flex flex-wrap gap-2 text-sm text-gray-600">

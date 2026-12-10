@@ -5,6 +5,7 @@ import { formatDateTime, formatTime } from '../../lib/format'
 import { useAction, useDetail, useList, useRemove, type Driver, type SessionDetail, type TrainingSession } from '../../lib/resources'
 import { useSimState } from '../../lib/sim'
 import { Button, ConfirmDialog, CourseDot, Drawer, ErrorState, FillBar, Input, LoadingState, cn, courseAccent, useToast } from '../ui'
+import { plainError } from '../../lib/plainErrors'
 
 const SOURCE_LABELS: Record<string, string> = { seed: 'Original schedule', plan: 'Added by an option', manual: 'Added by hand' }
 const SHIFT_ICONS: Record<string, LucideIcon> = { day: Sun, night: Moon, rotating: Repeat }
@@ -12,7 +13,7 @@ const SHIFT_ICONS: Record<string, LucideIcon> = { day: Sun, night: Moon, rotatin
 export function SessionDrawer({ id, onClose, onEdit }: { id: number | null; onClose: () => void; onEdit: (s: TrainingSession) => void }) {
   const toast = useToast()
   const { data: sim } = useSimState()
-  const { data: s, isPending, isError, error } = useDetail<SessionDetail>('sessions', id)
+  const { data: s, isPending, isError, error, refetch } = useDetail<SessionDetail>('sessions', id)
   const cancelSession = useRemove('sessions')
   const booking = useAction('enrollments')
   const [confirm, setConfirm] = useState(false)
@@ -43,7 +44,7 @@ export function SessionDrawer({ id, onClose, onEdit }: { id: number | null; onCl
       {isPending ? (
         <LoadingState />
       ) : isError ? (
-        <ErrorState message={error.message} />
+        <ErrorState title="Could not load this session" message={plainError(error)} onRetry={() => refetch()} />
       ) : (
         <>
           <div className={cn('space-y-2.5 rounded-xl border border-l-4 border-gray-200 bg-gray-50/60 px-4 py-3', courseAccent(s.course_id).border)}>

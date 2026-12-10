@@ -19,7 +19,7 @@ import type { Page, TrainingSession } from '../lib/resources'
 import { useCourseDetail, type Alert, type CourseDetail } from '../lib/tracking'
 import { W } from '../lib/wording'
 
-const pct = (p: number) => `${Math.round(p * 100)}%`
+const pct = formatPercent
 
 function Fact({ icon, label, children }: { icon: ReactNode; label: string; children: ReactNode }) {
   return (

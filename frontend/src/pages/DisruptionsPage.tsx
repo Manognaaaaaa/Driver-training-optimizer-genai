@@ -4,8 +4,7 @@ import { DisruptionCard } from '../components/disruptions/DisruptionCard'
 import { ManualForm } from '../components/disruptions/ManualForm'
 import { PageHeader } from '../components/PageHeader'
 import {
-  Badge, Button, Card, CardBody, CardHeader, ErrorState, LoadingState, Pagination, Select, Tabs, cn,
-} from '../components/ui'
+  Badge, Button, Card, CardBody, CardHeader, ErrorState, LoadingState, Pagination, Select, Tabs, cn, EmptyState } from '../components/ui'
 import {
   EXAMPLES, STATUS_INFO, disruptionSummary, fetchDisruption, sourceLabel, useDisruptions, useParse, type Disruption, type DisruptionStatus,
 } from '../lib/disruptions'
@@ -13,6 +12,7 @@ import { formatDate } from '../lib/format'
 import { flashClass, useChangedRows } from '../hooks/useChangedRows'
 import { UpdatedAt } from '../components/ui/UpdatedAt'
 import { W } from '../lib/wording'
+import { plainError } from '../lib/plainErrors'
 
 type Tab = 'describe' | 'manual'
 const PAGE_SIZE = 15
@@ -92,7 +92,7 @@ function DescribeBox({ onParsed, quiet }: { onParsed: (d: Disruption) => void; q
         </Button>
         {parse.isPending && <span className="text-small text-gray-600" aria-live="polite">Reading your message... this takes a few seconds.</span>}
       </div>
-      {parse.isError && <ErrorState title="Could not read the message" message={parse.error.message} />}
+      {parse.isError && <ErrorState title="Could not read the message" message={plainError(parse.error)} />}
     </form>
   )
 }
@@ -161,7 +161,7 @@ function History({ onOpen }: { onOpen: (d: Disruption) => void }) {
                 )
               })}
             </ol>
-            {data.items.length === 0 && <p className="py-6 text-center text-sm text-gray-500">No problem reports yet.</p>}
+            {data.items.length === 0 && <EmptyState className="py-8" title="No problem reports yet" message="When you describe a problem above, or the demo clock reports one, it shows here." />}
             <div className="px-4 pb-3">
               <Pagination total={data.total} limit={PAGE_SIZE} offset={offset} onChange={setOffset} />
             </div>

@@ -24,7 +24,8 @@ import {
 import { formatNumber } from '../../lib/format'
 import { useDetail, useList, useRemove, useSave, type Course } from '../../lib/resources'
 import { UpcomingSessions } from './UpcomingSessions'
-import { errorText, Facts, PAGE_SIZE, Empty, Section, Toolbar, useTableState } from './shared'
+import { NoMatches, errorText, Facts, PAGE_SIZE, Section, Toolbar, useTableState } from './shared'
+import { plainError } from '../../lib/plainErrors'
 
 export function CoursesTab() {
   const t = useTableState({ sort: 'name', order: 'asc' })
@@ -67,7 +68,7 @@ export function CoursesTab() {
               ))}
             </TBody>
           </Table>
-          {data.items.length === 0 && <div className="py-4 text-center"><Empty text="No courses match. Clear the search, or restart the demo on Demo controls to load the starting data." /></div>}
+          {data.items.length === 0 && <NoMatches what="courses" filtered={t.filtered} onClear={t.clear} otherwise="Restart the demo on Demo controls to load the starting data." />}
           <Pagination total={data.total} limit={PAGE_SIZE} offset={t.offset} onChange={t.setOffset} />
         </>
       )}
@@ -79,7 +80,7 @@ export function CoursesTab() {
 
 function CourseDrawer({ id, onClose, onEdit }: { id: number | null; onClose: () => void; onEdit: (c: Course) => void }) {
   const toast = useToast()
-  const { data: c, isPending, isError, error } = useDetail<Course>('courses', id)
+  const { data: c, isPending, isError, error, refetch } = useDetail<Course>('courses', id)
   const remove = useRemove('courses')
   const [confirm, setConfirm] = useState(false)
   const doDelete = () =>
@@ -98,7 +99,7 @@ function CourseDrawer({ id, onClose, onEdit }: { id: number | null; onClose: () 
       {isPending ? (
         <LoadingState />
       ) : isError ? (
-        <ErrorState message={error.message} />
+        <ErrorState title="Could not load this course" message={plainError(error)} onRetry={() => refetch()} />
       ) : (
         <>
           <Facts
