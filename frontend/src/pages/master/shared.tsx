@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { Badge, type SortState } from '../../components/ui'
-import { ApiError } from '../../lib/api'
+import { Badge, cn, type SortState } from '../../components/ui'
+import { plainError } from '../../lib/plainErrors'
 import type { Params } from '../../lib/resources'
 
 export const PAGE_SIZE = 20
@@ -43,8 +43,54 @@ export function useTableState(defaultSort: SortState, initialFilters: Params = {
   }
 }
 
+/** Any refused change in a manager's words (see lib/plainErrors). */
 export function errorText(err: unknown): string {
-  return err instanceof ApiError ? err.message : 'Something went wrong. Please try again.'
+  return plainError(err)
+}
+
+/** Round initials for a person: "Ahmed Saleh" -> "AS". */
+export function Avatar({ name, className }: { name: string; className?: string }) {
+  const parts = name.trim().split(/\s+/)
+  const initials = ((parts[0]?.[0] ?? '') + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase()
+  return (
+    <span className={cn('inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-50 text-xs font-semibold text-brand-800 ring-1 ring-brand-200', className)} aria-hidden="true">
+      {initials}
+    </span>
+  )
+}
+
+/** One row of filter chips. Pressing the chosen one again clears it. */
+export function FilterChips<V extends string | number>({ label, options, value, onChange }: {
+  label: string
+  options: { value: V; label: string }[]
+  value: V | undefined
+  onChange: (v: V | undefined) => void
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={label}>
+      <span className="mr-1 text-xs text-gray-600">{label}</span>
+      {options.map((o) => {
+        const on = value === o.value
+        return (
+          <button key={String(o.value)} type="button" aria-pressed={on} onClick={() => onChange(on ? undefined : o.value)}
+            className={cn('rounded-full px-3 py-1 text-xs font-medium ring-1 ring-inset focus-visible:outline-2 focus-visible:outline-brand-600',
+              on ? 'bg-brand-600 text-white ring-brand-600' : 'bg-white text-gray-700 ring-gray-300 hover:bg-gray-50')}>
+            {o.label}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+const SHIFT_PILL: Record<string, string> = {
+  day: 'bg-amber-50 text-amber-800 ring-amber-200',
+  night: 'bg-indigo-50 text-indigo-800 ring-indigo-200',
+  rotating: 'bg-sky-50 text-sky-800 ring-sky-200',
+}
+
+export function ShiftPill({ shift }: { shift: string }) {
+  return <span className={cn('inline-flex rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset', SHIFT_PILL[shift] ?? 'bg-gray-50 text-gray-700 ring-gray-200')}>{SHIFT_LABELS[shift] ?? shift}</span>
 }
 
 export function ActiveBadge({ active }: { active: boolean }) {
