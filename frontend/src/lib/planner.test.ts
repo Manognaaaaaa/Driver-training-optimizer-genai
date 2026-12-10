@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { LEVER_LABELS, SPEC_STATUS, capsText, isRunning, leverLabel, progressText, sourceLabel, weightShares, type PlannerRun } from './planner'
+import { LEVER_LABELS, makingStage, SPEC_STATUS, capsText, isRunning, leverLabel, progressText, sourceLabel, weightShares, type PlannerRun } from './planner'
 
 describe('planner helpers', () => {
   it('labels every lever and falls back for unknown ones', () => {
@@ -36,5 +36,17 @@ describe('planner helpers', () => {
     expect(isRunning(run)).toBe(true)
     expect(progressText(run)).toBe('Building and checking options: 2 of 6')
     expect(isRunning({ status: 'done' })).toBe(false)
+  })
+})
+
+describe('makingStage', () => {
+  it('maps the search progress onto the five stages', () => {
+    expect(makingStage(undefined)).toBe(0)
+    expect(makingStage({ stage: 'preparing' })).toBe(0)
+    expect(makingStage({ stage: 'asking' })).toBe(1)
+    expect(makingStage({ stage: 'refining', round: 2 })).toBe(1)
+    expect(makingStage({ stage: 'solving', solved: 2, total: 6 })).toBe(2)
+    expect(makingStage({ stage: 'reviewing' })).toBe(3)
+    expect(makingStage({ stage: 'explaining' })).toBe(4)
   })
 })
