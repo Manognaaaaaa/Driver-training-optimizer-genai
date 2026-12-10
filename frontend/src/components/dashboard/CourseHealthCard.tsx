@@ -20,7 +20,6 @@ export function CourseHealthCard({ row }: { row: CourseRow }) {
       <Link
         to={`/courses/${row.course_id}`}
         className="flex h-full flex-col gap-3 rounded-xl p-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
-        aria-label={`${row.name}: ${STATUSES[status].label}. ${row.attended} of ${row.target} done.${reason ? ` ${reason}.` : ''}`}
       >
         <div className="flex items-start justify-between gap-2">
           <span className="flex items-center gap-2 text-body font-semibold text-gray-900">

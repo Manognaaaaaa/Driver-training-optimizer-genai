@@ -168,7 +168,7 @@ function UpcomingSessions({ c, onOpen }: { c: CourseDetail; onOpen: (id: number)
         title="Upcoming sessions"
         description={`${c.future_sessions} scheduled from today. Click one to see who is booked.`}
         actions={
-          <Link to={`/schedule?course=${c.course_id}`} className="inline-flex items-center gap-1 text-small font-medium text-brand-700 hover:underline">
+          <Link to={`/schedule?course=${c.course_id}`} className="inline-flex items-center gap-1 text-small font-medium text-brand-700 underline underline-offset-2 hover:text-brand-900">
             See all on the schedule
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
@@ -228,7 +228,7 @@ function OptionsUsed({ courseId }: { courseId: number }) {
               <span className="tabular-nums text-gray-700" aria-label={`Chance went from ${pct(u.before)} to ${pct(u.after)}`}>
                 {pct(u.before)} <span className="text-gray-400" aria-hidden="true">→</span> {pct(u.after)}
               </span>
-              <Link to={`/action-needed/${u.alertId}`} className="font-medium text-brand-700 hover:underline">Open the {W.problem.toLowerCase()}</Link>
+              <Link to={`/action-needed/${u.alertId}`} className="font-medium text-brand-700 underline underline-offset-2 hover:text-brand-900">Open the {W.problem.toLowerCase()}</Link>
             </li>
           ))}
         </ul>

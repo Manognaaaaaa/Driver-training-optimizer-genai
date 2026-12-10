@@ -35,6 +35,7 @@ export function ProgressRing({ value, target, tone = 'action', size = 96, captio
         className="relative"
         style={{ width: size, height: size }}
         role="progressbar"
+        aria-label="Done so far"
         aria-valuemin={0}
         aria-valuemax={target}
         aria-valuenow={value}

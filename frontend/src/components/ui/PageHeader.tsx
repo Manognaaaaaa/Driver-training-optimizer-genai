@@ -38,7 +38,7 @@ export function PageHeader({ title, description, action, actions, back, help }: 
             {help && (
               <a
                 href={help.href}
-                className="inline-flex items-center gap-1.5 rounded text-sm font-medium text-gray-600 hover:text-brand-700 hover:underline"
+                className="inline-flex items-center gap-1.5 rounded text-sm font-medium text-gray-600 hover:text-brand-700 underline underline-offset-2 hover:text-brand-900"
               >
                 <CircleHelp className="h-4 w-4" aria-hidden="true" />
                 {help.label ?? 'Help'}

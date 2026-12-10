@@ -38,7 +38,7 @@ export function Drawer({ open, onClose, title, subtitle, children, actions }: {
             </Button>
           </div>
         </header>
-        <div className="flex-1 space-y-6 overflow-y-auto px-5 py-4">{children}</div>
+        <div className="flex-1 space-y-6 overflow-y-auto px-5 py-4" tabIndex={0}>{children}</div>
       </aside>
     </div>
   )
@@ -62,7 +62,7 @@ export function Modal({ open, onClose, title, children, footer, wide }: {
         <header className="border-b border-gray-100 px-5 py-4">
           <h2 className="text-base font-semibold text-gray-900">{title}</h2>
         </header>
-        <div className="max-h-[70vh] overflow-y-auto px-5 py-4">{children}</div>
+        <div className="max-h-[70vh] overflow-y-auto px-5 py-4" tabIndex={0}>{children}</div>
         {footer && <footer className="flex justify-end gap-2 border-t border-gray-100 bg-gray-50/60 px-5 py-3 rounded-b-xl">{footer}</footer>}
       </div>
     </div>

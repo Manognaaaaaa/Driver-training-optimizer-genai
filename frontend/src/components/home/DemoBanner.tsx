@@ -22,7 +22,6 @@ export function DemoBanner({ simNow }: { simNow: string }) {
             <Link
               to={s.to}
               title={s.hint}
-              aria-label={`Step ${s.n}: ${s.title}${s.done ? ' (done)' : s === next ? ' (next)' : ''}`}
               className={cn(
                 'inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600',
                 s.done ? 'bg-ok-soft text-emerald-800 ring-emerald-200'
@@ -34,7 +33,7 @@ export function DemoBanner({ simNow }: { simNow: string }) {
                 s.done ? 'bg-ok text-white' : s === next ? 'bg-white text-brand-700' : 'bg-gray-200 text-gray-700')}>
                 {s.done ? <Check className="h-3 w-3" /> : s.n}
               </span>
-              {s.title}
+              <span className="sr-only">Step {s.n}: </span>{s.title}{s.done ? <span className="sr-only"> (done)</span> : s === next ? <span className="sr-only"> (next)</span> : null}
             </Link>
           </li>
         ))}

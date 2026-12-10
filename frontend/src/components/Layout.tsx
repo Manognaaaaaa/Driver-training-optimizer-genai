@@ -102,7 +102,7 @@ function Sidebar({ collapsed }: { collapsed: boolean }) {
                         end={path === PATHS.home}
                         data-tour={tour}
                         title={collapsed ? label : undefined}
-                        aria-label={n > 0 ? `${label}, ${n} ${what}` : collapsed ? label : undefined}
+                        aria-label={collapsed ? (n > 0 ? `${label}, ${n} ${what}` : label) : undefined}
                         className={({ isActive }) =>
                           cn(
                             'relative flex items-center gap-3 rounded-lg py-2 text-sm transition-colors',
@@ -123,10 +123,9 @@ function Sidebar({ collapsed }: { collapsed: boolean }) {
                                   'rounded-full bg-brand-700 text-center text-xs font-semibold text-white',
                                   collapsed ? 'absolute right-0.5 top-0 min-w-4 px-1 leading-4' : 'min-w-5 px-1.5 leading-5',
                                 )}
-                                aria-hidden="true"
                                 data-testid={`count-${count}`}
                               >
-                                {n}
+                                <span aria-hidden="true">{n}</span><span className="sr-only">{`, ${n} ${what}`}</span>
                               </span>
                             )}
                           </>

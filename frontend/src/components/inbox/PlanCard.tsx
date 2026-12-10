@@ -73,7 +73,7 @@ export function PlanCard({ plan, canDecide, recommended, busy, showTradeoff = tr
         {plan.actions.length > 0 && (
           <li>
             <button type="button" onClick={onShowChanges}
-              className="rounded text-small font-medium text-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600">
+              className="rounded text-small font-medium text-brand-700 underline underline-offset-2 hover:text-brand-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600">
               See every change ({plan.actions.length})
             </button>
           </li>

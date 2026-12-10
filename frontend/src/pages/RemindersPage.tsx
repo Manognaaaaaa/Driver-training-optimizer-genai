@@ -148,7 +148,7 @@ function ResultBlock({ s }: { s: ReminderSummary }) {
         </CardBody>
       </Card>
 
-      <p className="text-xs text-gray-500">
+      <p className="text-xs text-gray-600">
         In this demo the effect of a reminder is set by the demo clock: it adds {formatPoints(s.configured_effect)} to a
         reminded driver&apos;s chance of turning up. The result above measures that setting back; it is not evidence of how
         much real reminders help.

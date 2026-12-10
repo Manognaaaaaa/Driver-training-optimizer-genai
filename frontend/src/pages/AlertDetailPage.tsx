@@ -35,7 +35,7 @@ export default function AlertDetailPage() {
         description={step.current === 4
           ? 'Why this course was behind, and what was done about it.'
           : "Why this course is behind, and the AI's options to catch up. Nothing changes until you choose."}
-        actions={<Link to={`/courses/${a.course_id}`} className="text-small font-medium text-brand-700 hover:underline">Open the course</Link>}
+        actions={<Link to={`/courses/${a.course_id}`} className="text-small font-medium text-brand-700 underline underline-offset-2 hover:text-brand-900">Open the course</Link>}
       />
 
       <Card>
@@ -56,11 +56,11 @@ export default function AlertDetailPage() {
             <>
               The chance of hitting the target was {formatPercent(a.details.follows.p_hit_at_approval)} when the earlier option was chosen,
               and {formatPercent(a.details.follows.p_hit_now)} two weeks or more later.{' '}
-              <Link to={`/action-needed/${a.details.follows.alert_id}`} className="font-medium text-brand-700 hover:underline">Open the earlier problem</Link>
+              <Link to={`/action-needed/${a.details.follows.alert_id}`} className="font-medium text-brand-700 underline underline-offset-2 hover:text-brand-900">Open the earlier problem</Link>
             </>
           )}
           {a.details.followed_by && (
-            <Link to={`/action-needed/${a.details.followed_by}`} className="font-medium text-brand-700 hover:underline">Open the new problem</Link>
+            <Link to={`/action-needed/${a.details.followed_by}`} className="font-medium text-brand-700 underline underline-offset-2 hover:text-brand-900">Open the new problem</Link>
           )}
         </Callout>
       )}

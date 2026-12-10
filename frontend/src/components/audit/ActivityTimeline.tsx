@@ -52,11 +52,11 @@ export function ActivityTimeline({ days, onRun }: { days: TimelineDay[]; onRun: 
                       </span>
                       {e.time && <span>{e.time}</span>}
                       {e.runId !== null ? (
-                        <button type="button" className="font-medium text-brand-700 hover:underline" onClick={() => onRun(e.runId!)}>
+                        <button type="button" className="font-medium text-brand-700 underline underline-offset-2 hover:text-brand-900" onClick={() => onRun(e.runId!)}>
                           See how the AI made these
                         </button>
                       ) : e.link && (
-                        <Link className="font-medium text-brand-700 hover:underline" to={e.link.to}>{e.link.label}</Link>
+                        <Link className="font-medium text-brand-700 underline underline-offset-2 hover:text-brand-900" to={e.link.to}>{e.link.label}</Link>
                       )}
                     </div>
                   </div>

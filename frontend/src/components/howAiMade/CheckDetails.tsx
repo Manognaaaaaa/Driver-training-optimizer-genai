@@ -10,7 +10,7 @@ import { Badge, HelpTip } from '../ui'
 export function TileDetails({ metrics, leaks }: { metrics: Metric[]; leaks?: RaiMetrics['leakage']['stored'] }) {
   return (
     <details className="mt-3 text-xs text-gray-600" data-help-section>
-      <summary className="cursor-pointer select-none font-medium text-brand-700 hover:underline">Details</summary>
+      <summary className="cursor-pointer select-none font-medium text-brand-700 underline underline-offset-2 hover:text-brand-900">Details</summary>
       <dl className="mt-2 space-y-2">
         {metrics.map((m) => (
           <div key={m.key} className="space-y-0.5">
@@ -66,7 +66,7 @@ export function AllChecks({ metrics }: { metrics: Metric[] }) {
             <div className="flex items-center gap-2">
               <span className="font-semibold tabular-nums text-gray-900">{formatValue(m)}</span>
               <Badge tone={STATUS_TONE[m.status]}>{STATUS_LABEL[m.status]}</Badge>
-              {m.link && <Link className="text-xs text-brand-700 hover:underline" to={m.link}>See more</Link>}
+              {m.link && <Link className="text-xs text-brand-700 underline underline-offset-2 hover:text-brand-900" to={m.link}>See more</Link>}
             </div>
           </li>
         ))}

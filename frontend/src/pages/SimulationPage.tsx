@@ -216,7 +216,7 @@ function YearStrip({ now }: { now: string }) {
       <div className="relative mt-1 h-4">
         {p.months.map((m) => (
           <span key={m.label} title={m.label} className={cn('absolute overflow-hidden border-l pl-0.5 text-[11px] leading-4 sm:pl-1',
-            m.state === 'current' ? 'border-brand-700 font-semibold text-brand-800' : m.state === 'past' ? 'border-gray-300 text-gray-600' : 'border-gray-200 text-gray-400')}
+            m.state === 'current' ? 'border-brand-700 font-semibold text-brand-800' : m.state === 'past' ? 'border-gray-300 text-gray-600' : 'border-gray-200 text-gray-500')}
             style={{ left: pct(m.start), width: pct(m.width) }}>
             <span className="sm:hidden" aria-hidden="true">{m.label[0]}</span>
             <span className="hidden sm:inline">{m.label}</span>
