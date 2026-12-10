@@ -84,7 +84,8 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .animate-fade-in,
   .animate-ring-fill,
-  .animate-pulse {
+  .animate-pulse,
+  .animate-ping {
     animation: none !important;
   }
   * {

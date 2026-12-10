@@ -42,7 +42,7 @@ export function PlanCard({ plan, canDecide, recommended, busy, showTradeoff = tr
   const shown = all ? plan.actions : plan.actions.slice(0, PREVIEW)
   const titleId = `plan-${plan.id}-title`
   return (
-    <Card aria-labelledby={titleId}
+    <Card aria-labelledby={titleId} data-tour="option"
       className={cn('flex flex-col lg:row-span-5 lg:grid lg:grid-rows-subgrid lg:gap-0', plan.status === 'approved' && 'border-emerald-500 ring-1 ring-emerald-400',
         decidable && recommended && 'border-indigo-300')}>
       <div className="space-y-1 border-b border-gray-200 p-4">
