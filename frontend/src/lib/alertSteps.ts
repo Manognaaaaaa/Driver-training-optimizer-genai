@@ -4,7 +4,7 @@ import type { Alert } from './tracking'
 export type StepState = 'done' | 'current' | 'todo'
 export interface Step { label: string; state: StepState; hint?: string }
 
-const LABELS = ['Detected', 'Planning', 'Plans ready', 'Approved'] as const
+const LABELS = ['Spotted', 'Finding options', 'Options ready', 'Option in use'] as const
 
 /** Which step the alert is on (0 to 3), and a one-line hint for that step. */
 export function currentStep(a: Pick<Alert, 'status'> & { details: Record<string, unknown> }): { index: number; hint: string } {
@@ -16,8 +16,8 @@ export function currentStep(a: Pick<Alert, 'status'> & { details: Record<string,
     case 'plans_ready': return { index: 2, hint: 'Compare the options below and choose one.' }
     case 'approved': return { index: 3, hint: 'The schedule was changed. The expected total is checked again every week.' }
     case 'resolved': return a.details.approved
-      ? { index: 3, hint: 'Resolved.' }
-      : { index: 0, hint: 'Resolved: the course got back on track without a plan.' }
+      ? { index: 3, hint: 'Solved.' }
+      : { index: 0, hint: 'Solved: the course got back on track without an option.' }
   }
 }
 

@@ -276,7 +276,7 @@ function CalendarSyncCard() {
         title="Google Calendar"
         description={
           data?.mode === 'live'
-            ? 'Sessions added or changed by approved plans and manual edits are sent to the shared Google Calendar.'
+            ? 'Sessions added or changed by options you chose and by hand are sent to the shared Google Calendar.'
             : `Dry run: changes are logged here but not sent to Google${data?.reason ? `: ${dryRunReason(data.reason)}` : ''}.`
         }
         actions={
@@ -304,7 +304,7 @@ function CalendarSyncCard() {
               {data!.counts.failed > 0 && <Badge tone="danger">{data!.counts.failed} failed</Badge>}
             </div>
             {data!.items.length === 0 ? (
-              <p className="text-sm text-gray-500">Nothing queued yet. Approving a plan or editing a session adds changes here.</p>
+              <p className="text-sm text-gray-500">Nothing queued yet. Using an option or editing a session adds changes here.</p>
             ) : (
               <Table>
                 <THead>

@@ -95,7 +95,7 @@ export const STATUS_INFO: Record<DisruptionStatus, { label: string; tone: BadgeT
   parsed: { label: 'Ready to confirm', tone: 'accent' },
   needs_confirmation: { label: 'Needs your check', tone: 'warning' },
   applied: { label: 'Applied', tone: 'success' },
-  rejected: { label: 'Rejected', tone: 'neutral' },
+  rejected: { label: 'Discarded', tone: 'neutral' },
   failed: { label: 'Not understood', tone: 'danger' },
 }
 

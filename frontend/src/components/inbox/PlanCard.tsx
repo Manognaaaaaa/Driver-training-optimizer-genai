@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { actionText, chanceChange, chanceNote, fairnessText, gainText, type RankedPlan } from '../../lib/inbox'
 import { Badge, Button, Card, cn } from '../ui'
+import { W } from '../../lib/wording'
 
 const STATUS: Record<RankedPlan['status'], { label: string; tone: 'success' | 'neutral' | 'danger' | 'warning' } | null> = {
   proposed: null,
-  approved: { label: 'Approved', tone: 'success' },
-  rejected: { label: 'Rejected', tone: 'neutral' },
+  approved: { label: 'In use', tone: 'success' },
+  rejected: { label: 'Turned down', tone: 'neutral' },
   superseded: { label: 'Not chosen', tone: 'neutral' },
 }
 
@@ -47,7 +48,7 @@ export function PlanCard({ plan, canDecide, recommended, busy, showTradeoff = tr
         decidable && recommended && 'border-indigo-300')}>
       <div className="space-y-1 border-b border-gray-200 p-4">
         <div className="flex items-start justify-between gap-2">
-          <h3 id={titleId} className="text-base font-semibold text-gray-900">{plan.tag || `Plan ${plan.rank}`}</h3>
+          <h3 id={titleId} className="text-base font-semibold text-gray-900">{plan.tag || `${W.option} ${plan.rank}`}</h3>
           {status && <Badge tone={status.tone}>{status.label}</Badge>}
         </div>
         {(plan.extra_tags.length > 0 || plan.source === 'greedy') && (
@@ -72,7 +73,7 @@ export function PlanCard({ plan, canDecide, recommended, busy, showTradeoff = tr
         {showTradeoff && plan.tradeoff && <p className="text-sm text-gray-700"><span className="font-medium">Trade-off:</span> {plan.tradeoff}</p>}
       </div>
       <div className="px-4 pt-3">
-        <h4 className="text-sm font-medium text-gray-900">What this plan does</h4>
+        <h4 className="text-sm font-medium text-gray-900">What this option does</h4>
         <ul className="mt-1 max-h-72 space-y-1 overflow-y-auto text-sm text-gray-700">
           {shown.map((a, i) => <li key={i} className="border-l-2 border-gray-200 pl-2">{actionText(a)}.</li>)}
         </ul>
@@ -91,8 +92,8 @@ export function PlanCard({ plan, canDecide, recommended, busy, showTradeoff = tr
         )}
         {decidable && (
           <div className="flex items-center gap-2">
-            <Button variant={recommended ? 'primary' : 'secondary'} loading={busy} onClick={onApprove}>Approve this plan</Button>
-            <Button variant="ghost" onClick={onReject}>Reject</Button>
+            <Button variant={recommended ? 'primary' : 'secondary'} loading={busy} onClick={onApprove}>{W.useOption}</Button>
+            <Button variant="ghost" onClick={onReject}>{W.notThisOne}</Button>
           </div>
         )}
       </div>

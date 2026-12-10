@@ -80,9 +80,9 @@ export function calendarLink(a: Pick<Approved, 'new_session_ids' | 'changed_sess
 export function chanceNote(s: Pick<PlanScores, 'p_hit_before' | 'p_hit_after' | 'expected_gain'>): string | null {
   const same = Math.round(s.p_hit_before * 100) === Math.round(s.p_hit_after * 100)
   if (s.p_hit_after < 0.05 && s.expected_gain > 0) {
-    return 'The full target is still out of reach this year, but this plan closes part of the gap.'
+    return 'The full target is still out of reach this year, but this option closes part of the gap.'
   }
-  if (same && s.p_hit_after >= 0.95) return 'The target was already very likely; this plan adds a safety margin.'
+  if (same && s.p_hit_after >= 0.95) return 'The target was already very likely; this option adds a safety margin.'
   return null
 }
 

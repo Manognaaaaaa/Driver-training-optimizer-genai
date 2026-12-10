@@ -22,7 +22,7 @@ export default function MasterDataPage() {
   const [tab, setTab] = useState<TabId>('drivers')
   return (
     <div>
-      <PageHeader title={W.people} description="The drivers, trainers, rooms, courses and sessions the app plans with. Pick a tab to look something up or change it; every change is kept in the activity history." />
+      <PageHeader title={W.people} description="The drivers, trainers, rooms, courses and sessions the app schedules with. Pick a tab to look something up or change it; every change is kept in the activity history." />
       <Tabs tabs={TABS} value={tab} onChange={setTab} />
       {tab === 'drivers' && <DriversTab />}
       {tab === 'trainers' && <TrainersTab />}

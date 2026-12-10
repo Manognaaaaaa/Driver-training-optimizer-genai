@@ -8,7 +8,7 @@ import { formatDate, formatPercent } from '../lib/format'
 import {
   chartRows, formatRatio, GROUP_TYPE_LABELS, useFairness, type FairnessScope, type FairnessSummary, type GroupType,
 } from '../lib/fairness'
-import { W } from '../lib/wording'
+import { OPTION_STATUS, W, plain } from '../lib/wording'
 
 export default function FairnessPage() {
   const [scope, setScope] = useState<FairnessScope>('approved')
@@ -119,7 +119,7 @@ function Body({ data, kind, setKind }: { data: FairnessSummary; kind: GroupType;
               {data.plans.map((p) => (
                 <TR key={p.plan_id}>
                   <TD>{p.alert_id ? <Link className="text-indigo-700 hover:underline" to={`/action-needed/${p.alert_id}`}>{p.course}</Link> : p.course}</TD>
-                  <TD>{p.tag ?? '-'} <span className="text-xs text-gray-500">({p.status})</span></TD>
+                  <TD>{p.tag ?? '-'} <span className="text-xs text-gray-500">({OPTION_STATUS[p.status] ?? plain(p.status)})</span></TD>
                   <TD className="whitespace-nowrap">{p.sim_time ? formatDate(p.sim_time) : '-'}</TD>
                   <TD numeric>{p.drivers}</TD>
                   <TD numeric>{p.moves}</TD>

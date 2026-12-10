@@ -73,7 +73,7 @@ export function DisruptionCard({ d, onChange, onUseManual }: {
           </div>
         )}
         {confirm.isError && <ErrorState title="Could not apply" message={confirm.error.message} />}
-        {reject.isError && <ErrorState title="Could not reject" message={reject.error.message} />}
+        {reject.isError && <ErrorState title="Could not discard" message={reject.error.message} />}
         {(pending || d.status === 'failed') && (
           <div className="flex flex-wrap items-center gap-2 pt-1">
             {pending && (
@@ -83,7 +83,7 @@ export function DisruptionCard({ d, onChange, onUseManual }: {
             )}
             <Button variant="secondary" loading={reject.isPending}
               onClick={() => reject.mutate(d.id, { onSuccess: (out) => onChange(out) })}>
-              Reject
+              Discard
             </Button>
             {pending && <span className="text-xs text-gray-500">Nothing changes until you confirm.</span>}
           </div>

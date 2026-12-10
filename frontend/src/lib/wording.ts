@@ -94,6 +94,14 @@ export const PROBLEM_STATUS: Record<'open' | 'planning' | 'plans_ready' | 'appro
   no_valid_plans: 'No workable option',
 }
 
+/** What happened to an option (the API's plan status). */
+export const OPTION_STATUS: Record<string, string> = {
+  proposed: 'offered',
+  approved: 'in use',
+  rejected: 'turned down',
+  superseded: 'not chosen',
+}
+
 /** The 12 words a first-time user most needs, for the help panel. */
 export const GLOSSARY: { term: string; meaning: string }[] = [
   { term: W.problems, meaning: 'Courses that are falling behind their yearly target and need you to choose a fix.' },
@@ -106,7 +114,7 @@ export const GLOSSARY: { term: string; meaning: string }[] = [
   { term: 'Booking', meaning: 'A driver’s place in a training session. A completion is a booking the driver turned up for.' },
   { term: 'Show-up', meaning: 'Out of every 100 drivers booked, how many came to their session.' },
   { term: W.aiIdea, meaning: 'A general approach the AI suggests, like “use evening slots”. The scheduler turns each idea into exact bookings.' },
-  { term: 'Extra load on drivers', meaning: 'Changes a plan asks of drivers, such as a moved booking or a session on a rest day.' },
+  { term: 'Extra load on drivers', meaning: 'Changes an option asks of drivers, such as a moved booking or a session on a rest day.' },
   { term: 'Fair share', meaning: 'Whether one group of drivers carries more of the extra load than its share. 1.0 = fair.' },
 ]
 
@@ -252,6 +260,10 @@ export function plain(text: string): string {
     [/\btokens?\b/gi, 'AI text'],
     [/\bLLM\b/g, 'AI'],
     [/\bsimulat(ed|ion|or)\b/gi, 'demo'],
+    [/\bplans\b/gi, 'options'],
+    [/\bplan\b/gi, 'option'],
+    [/\bapproved\b/gi, 'chosen'],
+    [/\brejected\b/gi, 'turned down'],
   ]
   return swaps.reduce((t, [re, to]) => t.replace(re, (m) => (m[0] === m[0].toUpperCase() ? to[0].toUpperCase() + to.slice(1) : to)), text)
 }

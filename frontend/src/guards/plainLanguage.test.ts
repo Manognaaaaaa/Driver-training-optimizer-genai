@@ -16,6 +16,8 @@ const files = import.meta.glob(['../**/*.{ts,tsx}', '!../**/*.test.{ts,tsx}'], {
 const rel = (p: string) => p.replace(/^\.\.\//, '')
 const FROZEN = ['pages/LlmUsagePage.tsx', 'lib/llm.ts']
 const HOW_AI = (p: string) => p.startsWith('components/howAiMade/')
+// Exact strings that are names, not jargon: the menu group "Plan" (routes.tsx).
+const ALLOWED_TEXT = new Set(['Plan'])
 
 describe('plain language', () => {
   it('scans the app', () => {
@@ -28,6 +30,7 @@ describe('plain language', () => {
       const p = rel(path)
       if (FROZEN.includes(p) || HOW_AI(p)) continue
       for (const s of extractStrings(src)) {
+        if (ALLOWED_TEXT.has(s.text)) continue
         const words = findBanned(s.text)
         if (words.length) hits.push(`${p}:${s.line}  [${words.join(', ')}]  ${s.text}`)
       }
@@ -54,7 +57,7 @@ describe('plain language', () => {
   })
 
   it('rewrites leftover technical words in text from the server', () => {
-    const t = plain('Solver vs constraint checker: 3 enrollments, burden 1.4, forecast 20, LLM tokens per alert')
+    const t = plain('Solver vs constraint checker: 3 enrollments, burden 1.4, forecast 20, LLM tokens per alert. Three plans; plan approved, one rejected.')
     expect(findBanned(t)).toEqual([])
     expect(t).toContain('Scheduler vs rule check')
   })

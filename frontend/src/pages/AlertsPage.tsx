@@ -85,7 +85,7 @@ export default function AlertsPage() {
                       <div className="flex items-center gap-1">
                         <AlertStatusBadge status={a.status} />
                         {a.stale && <Badge tone="warning">Numbers changed</Badge>}
-                        {a.details.closed_as === 'approved_insufficient' && <Badge tone="warning">Plan not enough</Badge>}
+                        {a.details.closed_as === 'approved_insufficient' && <Badge tone="warning">Option was not enough</Badge>}
                       </div>
                     </TD>
                     <TD className="whitespace-nowrap" title={`Opened ${formatDate(a.opened_at)}`}>{ageText(a.age_days)}</TD>
@@ -133,7 +133,7 @@ function AlertBody({ a }: { a: Alert }) {
       <AlertFacts a={a} />
       <div className="flex flex-wrap gap-4 text-sm">
         <Link to={`/action-needed/${a.id}`} className="font-medium text-indigo-700 hover:underline">
-          {a.status === 'plans_ready' ? 'Review the plans' : 'Open planning'}
+          {a.status === 'plans_ready' ? 'See the options' : 'Open'}
         </Link>
         <Link to={`/courses/${a.course_id}`} className="text-indigo-700 hover:underline">Open the course</Link>
       </div>

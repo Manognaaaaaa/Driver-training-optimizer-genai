@@ -5,7 +5,7 @@ import type { Alert } from '../../lib/tracking'
 import { Badge, Button, Card, CardBody, ConfirmDialog, ErrorState, Field, LoadingState, Modal, useToast } from '../ui'
 import { ApprovalBanner } from './ApprovalBanner'
 import { PlanCard } from './PlanCard'
-import { plain } from '../../lib/wording'
+import { W, plain } from '../../lib/wording'
 
 function MessageCard({ m }: { m: AlertMessage }) {
   return (
@@ -46,8 +46,8 @@ export function DecisionPanel({ alert }: { alert: Alert }) {
   const [reason, setReason] = useState('')
   const [refused, setRefused] = useState<{ message: string; violations: string[] } | null>(null)
 
-  if (plans.isPending) return <LoadingState message="Loading the plans..." />
-  if (plans.isError) return <ErrorState title="Could not load the plans" message={plans.error.message} onRetry={() => plans.refetch()} />
+  if (plans.isPending) return <LoadingState message="Loading the options..." />
+  if (plans.isError) return <ErrorState title="Could not load the options" message={plans.error.message} onRetry={() => plans.refetch()} />
   const data = plans.data
   if (data.plans.length === 0) return null
 
@@ -59,7 +59,7 @@ export function DecisionPanel({ alert }: { alert: Alert }) {
     approve.mutate(plan.id, {
       onSuccess: (r) => {
         close()
-        toast.success(`Plan approved: ${r.sessions_created} new session${r.sessions_created === 1 ? '' : 's'}, ` +
+        toast.success(`Option in use: ${r.sessions_created} new session${r.sessions_created === 1 ? '' : 's'}, ` +
           `${r.bookings} booking${r.bookings === 1 ? '' : 's'}, ${r.moves} move${r.moves === 1 ? '' : 's'}. ` +
           `Chance of hitting target now ${chanceChange(r.p_hit_before, r.p_hit_after)}.`)
       },
@@ -78,12 +78,12 @@ export function DecisionPanel({ alert }: { alert: Alert }) {
   const doReject = () => {
     if (dialog?.kind === 'reject') {
       reject.mutate({ planId: dialog.plan.id, reason: reason.trim() }, {
-        onSuccess: () => { close(); toast.success('Plan rejected.') },
+        onSuccess: () => { close(); toast.success('Option turned down.') },
         onError: (e) => toast.error(e.message),
       })
     } else if (dialog?.kind === 'reject_all') {
       rejectAll.mutate(reason.trim(), {
-        onSuccess: () => { close(); toast.success('All plans rejected. You can generate new ones.') },
+        onSuccess: () => { close(); toast.success('All options turned down. You can ask for new ones.') },
         onError: (e) => toast.error(e.message),
       })
     }
@@ -105,17 +105,17 @@ export function DecisionPanel({ alert }: { alert: Alert }) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="text-base font-semibold text-gray-900">
-            {data.plans.length === 1 ? 'The best plan' : `The best ${data.plans.length} plans`}
+            {data.plans.length === 1 ? 'The best option' : `The best ${data.plans.length} options`}
           </h2>
           {canDecide && (
             <p className="text-sm text-gray-600">
-              Each plan is a different trade-off. Every change has been checked against the booking rules.
+              Each option is a different trade-off. Every change has passed the rule check.
               {data.plans.length > 1 && ' The first one gives the highest chance of hitting the target.'}
             </p>
           )}
         </div>
         {canDecide && (
-          <Button size="sm" variant="ghost" onClick={() => setDialog({ kind: 'reject_all' })}>Reject all</Button>
+          <Button size="sm" variant="ghost" onClick={() => setDialog({ kind: 'reject_all' })}>{W.noneOfThese}</Button>
         )}
       </div>
       <div className="grid gap-4 lg:grid-cols-3">
@@ -129,15 +129,15 @@ export function DecisionPanel({ alert }: { alert: Alert }) {
 
       <ConfirmDialog
         open={dialog?.kind === 'approve'}
-        title="Approve this plan?"
+        title={`${W.useOption}?`}
         tone="primary"
-        confirmLabel="Approve and apply"
+        confirmLabel={W.useOption}
         busy={approve.isPending}
         message={dialog?.kind === 'approve' && (
           <div className="space-y-2">
             <p><span className="font-medium">{tagLine(dialog.plan)}</span>: {dialog.plan.headline}</p>
             <p>The {dialog.plan.actions.length} changes are checked again against today's schedule and then applied at once.
-              New sessions are added to the calendar.</p>
+              New sessions are added to the schedule.</p>
           </div>
         )}
         onConfirm={() => dialog?.kind === 'approve' && doApprove(dialog.plan)}
@@ -146,12 +146,12 @@ export function DecisionPanel({ alert }: { alert: Alert }) {
       <Modal
         open={dialog?.kind === 'reject' || dialog?.kind === 'reject_all'}
         onClose={close}
-        title={dialog?.kind === 'reject_all' ? 'Reject all plans?' : 'Reject this plan?'}
+        title={dialog?.kind === 'reject_all' ? 'Turn down all the options?' : 'Turn down this option?'}
         footer={
           <>
             <Button variant="secondary" onClick={close}>Cancel</Button>
             <Button variant="danger" disabled={!reason.trim()} loading={reject.isPending || rejectAll.isPending} onClick={doReject}>
-              Reject
+              Turn down
             </Button>
           </>
         }

@@ -11,6 +11,7 @@
 //   npm run screenshots                       # -> docs/images/ui_before/
 //   npm run screenshots -- ui_after           # -> docs/images/ui_after/
 //   npm run screenshots -- --kit              # -> docs/images/ui_kit.png (the /ui-kit page only)
+//   npm run screenshots -- --ui2              # -> docs/images/ui_2/ (navigation, help panel, tour)
 //   $env:APP_URL="http://localhost:5180"; npm run screenshots
 //
 // Node 24 runs this .ts file directly (type stripping), so there is no build step.
@@ -39,6 +40,35 @@ if (process.argv[2] === '--kit') {
   await page.screenshot({ path: join(images, 'ui_kit.png'), fullPage: true })
   await browser.close()
   console.log(`Saved ${join(images, 'ui_kit.png')}`)
+  process.exit(0)
+}
+
+const TOUR_KEY = 'training-optimiser.tour.v1'
+
+// npm run screenshots -- --ui2: the UI-2 views (navigation, help panel, tour) to docs/images/ui_2/.
+if (process.argv[2] === '--ui2') {
+  const dir = join(images, 'ui_2')
+  mkdirSync(dir, { recursive: true })
+  const browser = await chromium.launch({ channel: 'chrome' })
+  const open = async (path: string, tour = false, width = 1440) => {
+    const page = await browser.newPage({ viewport: { width, height: 900 }, reducedMotion: 'reduce' })
+    if (!tour) await page.addInitScript((k) => localStorage.setItem(k, 'done'), TOUR_KEY)
+    await page.goto(base + path)
+    await page.locator('main h1').first().waitFor()
+    await page.waitForTimeout(2000)
+    return page
+  }
+  const shot = async (page: Page, name: string) => { await page.screenshot({ path: join(dir, `${name}.png`) }); console.log(`Saved ${name}.png`) }
+  const ready = (await api<ListResponse<AlertRow>>('/api/alerts?status=plans_ready&limit=1')).items[0]
+  let page = await open('/'); await shot(page, 'home'); await page.close()
+  page = await open('/', false, 1100); await shot(page, 'home_narrow_icons'); await page.close()
+  if (ready) { page = await open(`/action-needed/${ready.id}`); await shot(page, 'problem'); await page.close() }
+  page = await open('/ai-checks'); await shot(page, 'ai_checks'); await page.close()
+  page = await open('/'); await page.getByRole('button', { name: 'Help' }).click(); await page.waitForTimeout(500); await shot(page, 'help_panel'); await page.close()
+  page = await open('/', true); await page.getByText('Step 1 of 5').waitFor(); await shot(page, 'tour_step_1')
+  await page.getByRole('button', { name: 'Next' }).click(); await page.getByRole('button', { name: 'Next' }).click()
+  await page.getByText('Step 3 of 5').waitFor(); await page.waitForTimeout(2500); await shot(page, 'tour_step_3_option'); await page.close()
+  await browser.close()
   process.exit(0)
 }
 
@@ -81,20 +111,20 @@ const pages: Shot[] = [
   { name: 'dashboard', path: '/' },
   { name: 'courses', path: '/courses' },
   { name: 'course_detail', path: `/courses/${course}` },
-  { name: 'master_data', path: '/master-data', tabs: ['Drivers', 'Trainers', 'Rooms', 'Courses', 'Sessions'] },
-  { name: 'calendar', path: '/calendar' },
-  { name: 'alerts', path: '/alerts' },
-  { name: 'alert_detail', path: ready ? `/alerts/${ready.id}` : '/alerts' },
-  ...(approved ? [{ name: 'alert_approved', path: `/alerts/${approved.id}` }] : []),
+  { name: 'master_data', path: '/people', tabs: ['Drivers', 'Trainers', 'Rooms', 'Courses', 'Sessions'] },
+  { name: 'calendar', path: '/schedule' },
+  { name: 'alerts', path: '/action-needed' },
+  { name: 'alert_detail', path: ready ? `/action-needed/${ready.id}` : '/action-needed' },
+  ...(approved ? [{ name: 'alert_approved', path: `/action-needed/${approved.id}` }] : []),
   waiting
-    ? { name: 'disruptions', path: `/disruptions?open=${waiting.id}` }
-    : { name: 'disruptions', path: '/disruptions', action: readMessage },
+    ? { name: 'disruptions', path: `/report?open=${waiting.id}` }
+    : { name: 'disruptions', path: '/report', action: readMessage },
   { name: 'reminders', path: '/reminders' },
-  { name: 'responsible_ai', path: '/responsible-ai' },
-  { name: 'fairness', path: '/fairness' },
-  { name: 'audit_log', path: '/audit-log' },
-  { name: 'llm_usage', path: '/llm-usage' },
-  { name: 'simulation', path: '/simulation' },
+  { name: 'responsible_ai', path: '/ai-checks' },
+  { name: 'fairness', path: '/ai-checks?tab=fairness' },
+  { name: 'audit_log', path: '/activity' },
+  { name: 'llm_usage', path: '/ai-usage' },
+  { name: 'simulation', path: '/demo' },
 ]
 
 const browser = await chromium.launch({ channel: 'chrome' })
@@ -121,6 +151,7 @@ async function snap(page: Page, path: string) {
 
 async function shoot({ name, path, tabs, action }: Shot) {
   const page = await browser.newPage({ viewport: { width: WIDTH, height: 900 } })
+  await page.addInitScript(() => localStorage.setItem(TOUR_KEY, 'done'))   // no first-visit tour in the shots
   const started = Date.now()
   await page.goto(base + path)
   await settle(page)

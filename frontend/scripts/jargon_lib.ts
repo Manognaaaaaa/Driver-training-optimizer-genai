@@ -43,7 +43,7 @@ export const TERMS: Term[] = [
 
 /**
  * Words banned from the screen since UI-2 (checked by src/guards/plainLanguage.test.ts): the TERMS above plus the
- * system words that wording.ts replaces. "Demo controls" is the page's name, so it is allowed.
+ * system words that wording.ts replaces. "Demo controls" is the page's name, so it is allowed; so is "Plan" as the name of a menu group (see the test).
  */
 export const BANNED: Term[] = [
   ...TERMS,
@@ -55,6 +55,10 @@ export const BANNED: Term[] = [
   term('simulation', 'simulat(?:e|ed|es|ing|ion|ions|or|ors)'),
   term('checker', 'checkers?'),
   term('high risk', '(?:high|medium)\\s+risk'),
+  // wording.ts: plan -> option, approve -> use this option, reject -> not this one
+  term('plan', 'plans?'),
+  term('approve', 'approv(?:e|ed|es|ing|al|als)'),
+  term('reject', 'reject(?:s|ed|ing|ion|ions)?'),
 ]
 
 /** The banned words found in one string. */
@@ -137,7 +141,7 @@ export function extractStrings(source: string): Found[] {
     const raw = (m[1] ?? m[2]).replace(/\s+/g, ' ').trim()
     if (!raw || !/[A-Za-z]{2}/.test(raw)) continue
     if (inLiteral(m.index)) continue
-    if (/[;=`]|&&|\|\||=>|\breturn\b|\bconst\b|^\(['"]/.test(raw)) continue   // code, not text
+    if (/[;=`]|&&|\|\||=>|\breturn\b|\bconst\b|\bfunction\b|^\(['"]/.test(raw)) continue   // code, not text
     const start = m.index + m[0].indexOf(raw.split(' ')[0])
     found.push({ line: lineAt(src, start), text: raw, kind: 'jsx' })
   }

@@ -188,7 +188,7 @@ export default function UiKitPage() {
       <Section id="stats" title="Numbers" note="Big numbers count up once when they first appear. Rings fill once.">
         <div className="grid grid-cols-4 gap-4">
           <StatTile label="Completed this year" value={457} detail="of 1,058 needed by 31 Dec" icon={<CircleCheck />} />
-          <StatTile label="Courses behind" value={1} detail="First Aid needs a plan" tone="behind" icon={<BookOpen />} />
+          <StatTile label="Courses behind" value={1} detail="First Aid needs an option" tone="behind" icon={<BookOpen />} />
           <StatTile label="Worth a look" value={2} detail="Up 1 since last week" tone="watch" icon={<CalendarDays />} />
           <StatTile label="Show-up" value={82} format={(v) => `${Math.round(v)}%`} detail="72% across all courses" tone="ok" icon={<Users />} />
         </div>
@@ -202,14 +202,14 @@ export default function UiKitPage() {
         </CardBody></Card>
       </Section>
 
-      <Section id="chance" title="Chance meter" note="Red under 50%, amber 50 to 80%, green over 80%. The dark marker is now, the bar is after the plan.">
+      <Section id="chance" title="Chance meter" note="Red under 50%, amber 50 to 80%, green over 80%. The dark marker is now, the bar is after the option.">
         <Card><CardBody className="grid grid-cols-2 gap-x-10 gap-y-6">
           <ChanceMeter after={0.12} />
           <ChanceMeter after={0.65} />
           <ChanceMeter after={0.93} />
-          <ChanceMeter before={0.05} after={0.91} label="With this plan" />
-          <ChanceMeter before={0.05} after={0.54} label="With this plan" />
-          <ChanceMeter before={0} after={0} label="With this plan" />
+          <ChanceMeter before={0.05} after={0.91} label="With this option" />
+          <ChanceMeter before={0.05} after={0.54} label="With this option" />
+          <ChanceMeter before={0} after={0} label="With this option" />
         </CardBody></Card>
       </Section>
 
@@ -221,8 +221,8 @@ export default function UiKitPage() {
               current={current}
               steps={[
                 { label: 'Problem found', hint: 'At this pace the course will miss its target.' },
-                { label: 'Making plans', hint: 'This takes about half a minute.' },
-                { label: 'Your decision', hint: 'Compare the plans and approve one.' },
+                { label: 'Finding options', hint: 'This takes about half a minute.' },
+                { label: 'Your decision', hint: 'Compare the options and choose one.' },
                 { label: 'Schedule changed' },
               ]}
             />
@@ -233,9 +233,9 @@ export default function UiKitPage() {
       <Section id="callouts" title="Callouts">
         <div className="space-y-3">
           <Callout tone="info" title="The expected totals update every Saturday">Using an option updates this course's expected total straight away.</Callout>
-          <Callout tone="success" title="Plan approved" action={<Button variant="secondary" size="sm">See the calendar</Button>}>3 sessions added and 41 drivers booked.</Callout>
+          <Callout tone="success" title="Option in use" action={<Button variant="secondary" size="sm">See the calendar</Button>}>3 sessions added and 41 drivers booked.</Callout>
           <Callout tone="warning" title="Ahmed Saleh is off on Tue 26 May">No sessions are affected, but he cannot be given new ones that day.</Callout>
-          <Callout tone="danger" title="This plan can no longer be applied" action={<Button size="sm">Make new plans</Button>}>A session it uses was cancelled after the plan was made.</Callout>
+          <Callout tone="danger" title="This option can no longer be used" action={<Button size="sm">Find new options</Button>}>A session it uses was cancelled after the option was made.</Callout>
         </div>
       </Section>
 

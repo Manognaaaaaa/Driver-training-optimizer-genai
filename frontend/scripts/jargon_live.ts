@@ -64,6 +64,7 @@ for (const [name, path] of pages) {
     .split('\n')
     .map((l) => l.trim())
     .filter(Boolean)
+    .filter((l) => l.toLowerCase() !== 'plan')   // the menu group "Plan"
     .map((l) => ({ l, words: findBanned(l) }))
     .filter((h) => h.words.length)
   total += hits.length
