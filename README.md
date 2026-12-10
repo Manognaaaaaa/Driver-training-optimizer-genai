@@ -13,15 +13,17 @@ This is a Generative AI course project for Topic 5, "Dynamic Training Efficiency
 
 ## Screenshots
 
-The main loop, from a course falling behind to the change on the calendar:
+The main loop for a training manager, from a course falling behind to the change on the schedule:
 
-| 1. Dashboard: what needs you now | 2. An alert: three plans to compare |
+| 1. Home: what needs you now | 2. A problem: three options to compare |
 |---|---|
-| ![Dashboard](docs/images/after/dashboard.png) | ![Alert with three plans](docs/images/after/alert_detail.png) |
-| **3. After approval: what changed** | **4. Those sessions in the calendar** |
-| ![Approved alert](docs/images/after/alert_approved.png) | ![Calendar filtered to the plan](docs/images/after/calendar_plan.png) |
-| **Disruptions typed in plain English** | **Fairness** |
-| ![Disruptions](docs/images/after/disruptions.png) | ![Fairness](docs/images/after/fairness.png) |
+| ![Home](docs/images/ui_after/home.png) | ![A problem with three options](docs/images/ui_after/problem.png) |
+| **3. After choosing: what changed** | **4. Report a problem in your own words** |
+| ![After choosing an option](docs/images/ui_after/problem_approved.png) | ![Report a problem](docs/images/ui_after/report_problem.png) |
+| **People and rooms: add a driver** | **AI checks: a plain scorecard** |
+| ![Add a driver](docs/images/ui_after/people_add.png) | ![AI checks](docs/images/ui_after/ai_checks.png) |
+
+Every page before and after the redesign for managers, with the jargon and accessibility results: [docs/ui_redesign_report.md](docs/ui_redesign_report.md).
 
 Every page, before and after the first UI pass: [docs/ui_audit_pass1.md](docs/ui_audit_pass1.md). Audit for the redesign for managers: [docs/ui_audit.md](docs/ui_audit.md).
 
