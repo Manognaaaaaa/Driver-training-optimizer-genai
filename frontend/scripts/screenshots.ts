@@ -13,6 +13,7 @@
 //   npm run screenshots -- --kit              # -> docs/images/ui_kit.png (the /ui-kit page only)
 //   npm run screenshots -- --ui2              # -> docs/images/ui_2/ (navigation, help panel, tour)
 //   npm run screenshots -- --home             # -> docs/images/ui_after/home.png (Home only; reads, changes nothing)
+//   npm run screenshots -- --ui5              # -> docs/images/ui_after/ report_problem, report_problem_done, schedule, courses, course (reads only)
 //   npm run screenshots -- --ui4              # -> docs/images/ui_after/ action_needed, problem, problem_approved, making_options
 //                                             #    (reads only; the making-options view is staged by answering its two requests in the browser)
 //   $env:APP_URL="http://localhost:5180"; npm run screenshots
@@ -68,6 +69,55 @@ if (process.argv[2] === '--home') {
   await page.screenshot({ path: join(dir, 'home.png'), fullPage: true })
   await browser.close()
   console.log(`Saved ${join(dir, 'home.png')}`)
+  process.exit(0)
+}
+
+// npm run screenshots -- --ui5: Report a problem, the Schedule and the Course pages. It only reads: the "done" shot
+// opens a report that was already applied (from the history), and nothing is typed into the AI.
+if (process.argv[2] === '--ui5') {
+  const dir = join(images, 'ui_after')
+  mkdirSync(dir, { recursive: true })
+  const browser = await chromium.launch({ channel: 'chrome' })
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' })
+  await page.addInitScript((k) => localStorage.setItem(k, 'done'), TOUR_KEY)
+  const full = 'html, body, #root, #root > div { height: auto !important; overflow: visible !important; } main { overflow: visible !important; }'
+  const settle = async () => {
+    await page.waitForFunction(() => document.querySelectorAll('[aria-busy=true]').length === 0, undefined, { timeout: 60000 })
+    await page.waitForTimeout(1200)
+  }
+  const save = async (name: string, fullPage = true) => {
+    await page.addStyleTag({ content: full })
+    await page.screenshot({ path: join(dir, name), fullPage })
+    console.log(`Saved ${join(dir, name)}`)
+  }
+  await page.goto(base + '/report')
+  await page.getByRole('button', { name: 'Trainer Ahmed is off sick next Tuesday' }).click()
+  await settle()
+  await page.screenshot({ path: join(dir, 'report_problem.png') })
+  console.log(`Saved ${join(dir, 'report_problem.png')}`)
+  const applied = page.getByTestId('history').getByRole('button').filter({ hasText: 'Applied' }).first()
+  if (await applied.count()) {
+    await applied.click()
+    await page.getByTestId('report-card').waitFor()
+    await settle()
+    await page.getByTestId('report-card').screenshot({ path: join(dir, 'report_problem_done.png') })
+    console.log(`Saved ${join(dir, 'report_problem_done.png')}`)
+  } else console.log('No applied typed report in the history: report_problem_done.png skipped')
+  const courses = (await (await fetch(base + '/api/tracking/courses')).json()) as { course_id: number; name: string }[]
+  const firstAid = courses.find((c) => c.name === 'First Aid') ?? courses[0]
+  const sim = (await (await fetch(base + '/api/sim/state')).json()) as { now: string }
+  await page.goto(base + `/schedule?from=${sim.now.slice(0, 10)}`)
+  await page.locator('.fc-timegrid').waitFor({ timeout: 60000 })
+  await settle()
+  await page.screenshot({ path: join(dir, 'schedule.png') })
+  console.log(`Saved ${join(dir, 'schedule.png')}`)
+  await page.goto(base + '/courses')
+  await settle()
+  await save('courses.png')
+  await page.goto(base + `/courses/${firstAid.course_id}`)
+  await settle()
+  await save('course.png')
+  await browser.close()
   process.exit(0)
 }
 
