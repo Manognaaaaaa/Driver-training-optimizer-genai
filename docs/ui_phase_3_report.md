@@ -41,7 +41,7 @@ npm run jargon:live                          # banned words on screen, every pag
 The screenshot is from the demo database at **Thu 21 May 2026** (seed 42).
 
 ## Tests
-- **167 frontend tests pass** (143 before this phase).
+- **168 frontend tests pass** (143 before this phase).
   - `lib/home.test.ts`: the greeting, the summary for 0, 1 and many problems, `joinAnd`, and the all-courses range.
   - `lib/attention.test.ts`: the new order, status keys, sentences, the option count wording, and the empty list.
   - `lib/activity.test.ts`: each action's sentence, sessions grouped per day, relative days, dropping anything older than 7 days, and the 8-item limit.
@@ -49,9 +49,9 @@ The screenshot is from the demo database at **Thu 21 May 2026** (seed 42).
   - `lib/chart.test.ts`: the Today week.
   - `pages/DashboardPage.test.tsx`: renders with the fake API (no network). It checks the summary, the attention order and buttons, the course cards and reason, this week, the all-clear state, and that dismissing the demo steps is remembered.
 - The plain-language and AI usage guards pass. `npm run build` passes, and lint shows the same 14 old warnings and no new ones.
-- `npm run jargon:live`: **Home has no banned words.** One line elsewhere fails: on a problem page, an AI-written trade-off says "Same gain as plan 1". That text comes from the server and `plain()` does not rewrite "plan 1". It is not from this phase. See the gaps below.
+- `npm run jargon:live`: **no banned words on any page.** The first run caught one line on a problem page, an AI-written trade-off saying "Same gain as plan 1". The option card and the confirm dialog showed the AI's headline and trade-off without passing them through `plain()`. They do now, and a `PlanCard` test covers it.
 
 ## Known gaps for later phases
-- `plain()` should rewrite "plan N" in AI-written trade-offs to "option N" (or the prompt should stop writing it). This is the only banned word left on screen.
+- The strategist and explainer prompts still write "plan" (backend, not in scope). `plain()` rewrites it on screen.
 - The year chart still uses the indigo lines shared with the course page. They switch to the brand colours when that page is redone.
 - The Home page makes about 20 small requests on first load (6 course sparklines, 5 attention lists, 2 option counts, 4 activity calls). That is fine locally. If the hosted backend is slow on a cold start, the sparklines and option counts are the first things to drop.

@@ -66,6 +66,8 @@ describe('plain language', () => {
 describe('plain() on AI-written text', () => {
   it('reads naturally', () => {
     expect(plain('First Aid is forecast to reach 168.')).toBe('First Aid is expected to reach 168.')
+    expect(plain('Same gain as plan 1 but only 18 changes.')).toBe('Same gain as option 1 but only 18 changes.')
+    expect(plain('Plan 2 is fairer.')).toBe('Option 2 is fairer.')
     expect(plain('The forecast is 168 against a target of 260.')).toBe('The expected total is 168 against a target of 260.')
   })
 })

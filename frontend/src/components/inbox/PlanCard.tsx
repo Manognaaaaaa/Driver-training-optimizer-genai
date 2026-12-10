@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { actionText, chanceChange, chanceNote, fairnessText, gainText, type RankedPlan } from '../../lib/inbox'
 import { Badge, Button, Card, cn } from '../ui'
-import { W } from '../../lib/wording'
+import { W, plain } from '../../lib/wording'
 
 const STATUS: Record<RankedPlan['status'], { label: string; tone: 'success' | 'neutral' | 'danger' | 'warning' } | null> = {
   proposed: null,
@@ -57,7 +57,7 @@ export function PlanCard({ plan, canDecide, recommended, busy, showTradeoff = tr
             {plan.source === 'greedy' && 'Made by simply filling free seats, without the AI.'}
           </p>
         )}
-        {plan.headline && <p className="text-sm text-gray-700">{plan.headline}</p>}
+        {plan.headline && <p className="text-sm text-gray-700">{plain(plan.headline)}</p>}
       </div>
 
       <dl className="divide-y divide-gray-100 px-4 pt-3">
@@ -70,7 +70,7 @@ export function PlanCard({ plan, canDecide, recommended, busy, showTradeoff = tr
       </dl>
       <div className="space-y-2 px-4 pt-2">
         {note && <p className="text-xs text-gray-600">{note}</p>}
-        {showTradeoff && plan.tradeoff && <p className="text-sm text-gray-700"><span className="font-medium">Trade-off:</span> {plan.tradeoff}</p>}
+        {showTradeoff && plan.tradeoff && <p className="text-sm text-gray-700"><span className="font-medium">Trade-off:</span> {plain(plan.tradeoff)}</p>}
       </div>
       <div className="px-4 pt-3">
         <h4 className="text-sm font-medium text-gray-900">What this option does</h4>

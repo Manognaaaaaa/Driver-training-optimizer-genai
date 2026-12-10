@@ -135,7 +135,7 @@ export function DecisionPanel({ alert }: { alert: Alert }) {
         busy={approve.isPending}
         message={dialog?.kind === 'approve' && (
           <div className="space-y-2">
-            <p><span className="font-medium">{tagLine(dialog.plan)}</span>: {dialog.plan.headline}</p>
+            <p><span className="font-medium">{tagLine(dialog.plan)}</span>: {plain(dialog.plan.headline ?? '')}</p>
             <p>The {dialog.plan.actions.length} changes are checked again against today's schedule and then applied at once.
               New sessions are added to the schedule.</p>
           </div>
