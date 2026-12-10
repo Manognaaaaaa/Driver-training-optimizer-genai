@@ -9,7 +9,7 @@ export function MakingOptions({ progress }: { progress: PlannerRun['progress'] |
   const second = progress?.round === 2 ? ', second try' : ''
   return (
     <div aria-live="polite" className="space-y-3" data-testid="making-options">
-      <p className="text-body font-medium text-gray-900">Making options. This takes about a minute; you can leave this page.</p>
+      <p className="text-body font-medium text-gray-900">This takes about a minute. You can leave this page and come back.</p>
       <ol className="space-y-2">
         {MAKING_STAGES.map((label, i) => {
           const state = i < current ? 'done' : i === current ? 'current' : 'todo'

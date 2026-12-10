@@ -13,6 +13,8 @@
 //   npm run screenshots -- --kit              # -> docs/images/ui_kit.png (the /ui-kit page only)
 //   npm run screenshots -- --ui2              # -> docs/images/ui_2/ (navigation, help panel, tour)
 //   npm run screenshots -- --home             # -> docs/images/ui_after/home.png (Home only; reads, changes nothing)
+//   npm run screenshots -- --ui4              # -> docs/images/ui_after/ action_needed, problem, problem_approved, making_options
+//                                             #    (reads only; the making-options view is staged by answering its two requests in the browser)
 //   $env:APP_URL="http://localhost:5180"; npm run screenshots
 //
 // Node 24 runs this .ts file directly (type stripping), so there is no build step.
@@ -66,6 +68,50 @@ if (process.argv[2] === '--home') {
   await page.screenshot({ path: join(dir, 'home.png'), fullPage: true })
   await browser.close()
   console.log(`Saved ${join(dir, 'home.png')}`)
+  process.exit(0)
+}
+
+// npm run screenshots -- --ui4: Action needed and the Problem page. Needs one problem with options ready and one with an
+// option in use. It only reads the API; the making-options shot answers the two progress requests inside the browser.
+if (process.argv[2] === '--ui4') {
+  const dir = join(images, 'ui_after')
+  mkdirSync(dir, { recursive: true })
+  const browser = await chromium.launch({ channel: 'chrome' })
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' })
+  await page.addInitScript((k) => localStorage.setItem(k, 'done'), TOUR_KEY)
+  const full = 'html, body, #root, #root > div { height: auto !important; overflow: visible !important; } main { overflow: visible !important; }'
+  type Alert = { id: number; status: string }
+  const alerts = (await (await fetch(base + '/api/alerts?limit=100')).json()).items as Alert[]
+  const ready = alerts.find((a) => a.status === 'plans_ready')
+  const used = alerts.find((a) => a.status === 'approved')
+  const shoot = async (path: string, name: string, wait: string) => {
+    await page.goto(base + path)
+    await page.locator(wait).first().waitFor({ timeout: 60000 })
+    await page.waitForFunction(() => document.querySelectorAll('[aria-busy=true]').length === 0, undefined, { timeout: 60000 })
+    await page.waitForTimeout(1200)
+    await page.addStyleTag({ content: full })
+    await page.screenshot({ path: join(dir, name), fullPage: true })
+    console.log(`Saved ${join(dir, name)}`)
+  }
+  await shoot('/action-needed?show=all', 'action_needed.png', '[data-testid=problem-list]')
+  if (ready) await shoot(`/action-needed/${ready.id}`, 'problem.png', '[data-testid=option-card]')
+  else console.log('No problem with options ready: problem.png skipped')
+  if (used) await shoot(`/action-needed/${used.id}`, 'problem_approved.png', '[data-testid=approved-lines]')
+  else console.log('No problem with an option in use: problem_approved.png skipped')
+  const open = alerts.find((a) => ['open', 'plans_ready', 'rejected', 'no_valid_plans'].includes(a.status))
+  if (open) {
+    const run = { id: 9999, alert_id: open.id, course_name: null, status: 'running', error: null, created_at: '', n_rounds: 1, n_specs: 5,
+      n_plans_valid: 0, total_tokens: 0, duration_ms: null, llm_calls: 1, progress: { stage: 'solving', round: 1, solved: 3, total: 6 }, trace: [], outcome: null }
+    await page.route(`**/api/planner/runs?alert_id=${open.id}*`, (r) => r.fulfill({ json: [run] }))
+    await page.route('**/api/planner/runs/9999', (r) => r.fulfill({ json: run }))
+    await page.goto(base + `/action-needed/${open.id}`)
+    const making = page.getByTestId('making-options')
+    await making.waitFor({ timeout: 60000 })
+    await page.waitForTimeout(800)
+    await making.locator('xpath=ancestor::*[@role="region"][1]').screenshot({ path: join(dir, 'making_options.png') })
+    console.log(`Saved ${join(dir, 'making_options.png')}`)
+  }
+  await browser.close()
   process.exit(0)
 }
 

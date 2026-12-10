@@ -54,7 +54,7 @@ export function PlannerPanel({ alert, newRequest = 0 }: { alert: Alert; newReque
       <CardHeader
         icon={hasOptions ? <RefreshCw /> : <Sparkles />}
         title={<span id="planner-title">{running ? 'Making options' : label}</span>}
-        description={hasOptions
+        description={hasOptions && !running
           ? 'Not happy with these? The AI can try again with today\'s numbers. The new options replace the ones above.'
           : 'The AI suggests ways to catch up, the scheduler books the exact drivers, and every booking is checked against the rules. You get the best 3.'}
         actions={!running && plannable && (

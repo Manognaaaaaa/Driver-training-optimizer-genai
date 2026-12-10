@@ -31,7 +31,9 @@ export default function AlertDetailPage() {
       <PageHeader
         back={{ to: '/action-needed', label: `Back to ${W.problems}` }}
         title={a.course_name}
-        description="Why this course is behind, and the AI's options to catch up. Nothing changes until you choose."
+        description={step.current === 4
+          ? 'Why this course was behind, and what was done about it.'
+          : "Why this course is behind, and the AI's options to catch up. Nothing changes until you choose."}
         actions={<Link to={`/courses/${a.course_id}`} className="text-small font-medium text-brand-700 hover:underline">Open the course</Link>}
       />
 
