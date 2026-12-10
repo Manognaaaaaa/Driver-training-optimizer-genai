@@ -1,6 +1,5 @@
 import { useState, type FormEvent } from 'react'
 import {
-  Badge,
   Button,
   Checkbox,
   ConfirmDialog,
@@ -12,7 +11,6 @@ import {
   Modal,
   Pagination,
   SearchInput,
-  Select,
   SortHeader,
   Table,
   TBody,
@@ -24,7 +22,8 @@ import {
 } from '../../components/ui'
 import { useAll, useDetail, useList, useRemove, useSave, type Course, type Trainer, type TrainerDetail } from '../../lib/resources'
 import { UpcomingSessions } from './UpcomingSessions'
-import { ActiveBadge, errorText, Facts, PAGE_SIZE, Empty, Section, Toolbar, useTableState } from './shared'
+import { CourseDot } from '../../components/ui'
+import { ActiveBadge, Avatar, errorText, Facts, FilterChips, PAGE_SIZE, Empty, Section, Toolbar, useTableState } from './shared'
 
 function useCourseCodes() {
   const { data } = useAll<Course>('courses')
@@ -41,15 +40,13 @@ export function TrainersTab() {
 
   return (
     <div>
-      <Toolbar actions={<Button onClick={() => setEditing('new')}>New trainer</Button>}>
+      <Toolbar actions={<Button onClick={() => setEditing('new')}>Add trainer</Button>}>
         <SearchInput value={t.search} onChange={t.setSearch} placeholder="Search by name" />
-        <Select className="w-48" aria-label="Course" value={String(t.filters.course_id ?? '')} onChange={(e) => t.setFilter('course_id', e.target.value || undefined)}>
-          <option value="">Any course</option>
-          {courses.map((c) => (
-            <option key={c.id} value={c.id}>{c.name}</option>
-          ))}
-        </Select>
       </Toolbar>
+      <div className="mb-3">
+        <FilterChips label="Can teach" value={t.filters.course_id as number | undefined} onChange={(v) => t.setFilter('course_id', v)}
+          options={courses.map((c) => ({ value: c.id, label: c.name }))} />
+      </div>
       {isPending ? (
         <LoadingState message="Loading trainers..." />
       ) : isError ? (
@@ -60,7 +57,7 @@ export function TrainersTab() {
             <THead>
               <tr>
                 <SortHeader field="name" sort={t.sort} onSort={t.setSort}>Name</SortHeader>
-                <TH>Qualified for</TH>
+                <TH>Can teach</TH>
                 <SortHeader field="max_sessions_per_week" sort={t.sort} onSort={t.setSort}>Sessions a week</SortHeader>
                 <SortHeader field="is_active" sort={t.sort} onSort={t.setSort}>Status</SortHeader>
               </tr>
@@ -68,11 +65,11 @@ export function TrainersTab() {
             <TBody>
               {data.items.map((tr) => (
                 <TR key={tr.id} className="cursor-pointer" onClick={() => setOpenId(tr.id)}>
-                  <TD className="font-medium">{tr.name}</TD>
+                  <TD><span className="flex items-center gap-3"><Avatar name={tr.name} /><span className="font-medium text-gray-900">{tr.name}</span></span></TD>
                   <TD>
-                    <div className="flex flex-wrap gap-1">
+                    <div className="flex flex-wrap gap-x-3 gap-y-1">
                       {tr.course_ids.map((id) => (
-                        <Badge key={id}>{byId.get(id)?.name ?? id}</Badge>
+                        <span key={id} className="inline-flex items-center gap-1.5 text-xs text-gray-700"><CourseDot course={id} />{byId.get(id)?.name ?? 'Course'}</span>
                       ))}
                     </div>
                   </TD>

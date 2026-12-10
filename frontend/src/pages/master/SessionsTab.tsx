@@ -8,7 +8,6 @@ import {
   Input,
   LoadingState,
   Pagination,
-  Select,
   SortHeader,
   Table,
   TBody,
@@ -19,7 +18,7 @@ import {
 } from '../../components/ui'
 import { formatDateTime } from '../../lib/format'
 import { useAll, useList, type Course, type TrainingSession } from '../../lib/resources'
-import { PAGE_SIZE, StatusBadge, Toolbar, useTableState } from './shared'
+import { FilterChips, PAGE_SIZE, StatusBadge, Toolbar, useTableState } from './shared'
 
 export function SessionsTab() {
   const t = useTableState({ sort: 'start', order: 'asc' })
@@ -30,19 +29,7 @@ export function SessionsTab() {
 
   return (
     <div>
-      <Toolbar actions={<Button onClick={() => setEditing('new')}>New session</Button>}>
-        <Select className="w-48" aria-label="Course" value={String(t.filters.course_id ?? '')} onChange={(e) => t.setFilter('course_id', e.target.value || undefined)}>
-          <option value="">All courses</option>
-          {courses?.items.map((c) => (
-            <option key={c.id} value={c.id}>{c.name}</option>
-          ))}
-        </Select>
-        <Select className="w-36" aria-label="Status" value={String(t.filters.status ?? '')} onChange={(e) => t.setFilter('status', e.target.value || undefined)}>
-          <option value="">Any status</option>
-          <option value="scheduled">Scheduled</option>
-          <option value="completed">Completed</option>
-          <option value="cancelled">Cancelled</option>
-        </Select>
+      <Toolbar actions={<Button onClick={() => setEditing('new')}>Add session</Button>}>
         <label className="flex items-center gap-1 text-sm text-gray-600">
           From
           <Input type="date" className="w-40" value={String(t.filters.start ?? '').slice(0, 10)} onChange={(e) => t.setFilter('start', e.target.value ? `${e.target.value}T00:00:00` : undefined)} />
@@ -52,6 +39,12 @@ export function SessionsTab() {
           <Input type="date" className="w-40" value={String(t.filters.end ?? '').slice(0, 10)} onChange={(e) => t.setFilter('end', e.target.value ? `${e.target.value}T23:59:59` : undefined)} />
         </label>
       </Toolbar>
+      <div className="mb-3 flex flex-wrap gap-x-6 gap-y-2">
+        <FilterChips label="Course" value={t.filters.course_id as number | undefined} onChange={(v) => t.setFilter('course_id', v)}
+          options={(courses?.items ?? []).map((c) => ({ value: c.id, label: c.name }))} />
+        <FilterChips label="Status" value={t.filters.status as string | undefined} onChange={(v) => t.setFilter('status', v)}
+          options={[{ value: 'scheduled', label: 'Scheduled' }, { value: 'completed', label: 'Completed' }, { value: 'cancelled', label: 'Cancelled' }]} />
+      </div>
       {isPending ? (
         <LoadingState message="Loading sessions..." />
       ) : isError ? (

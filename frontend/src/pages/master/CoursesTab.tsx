@@ -34,7 +34,7 @@ export function CoursesTab() {
 
   return (
     <div>
-      <Toolbar actions={<Button onClick={() => setEditing('new')}>New course</Button>}>
+      <Toolbar actions={<Button onClick={() => setEditing('new')}>Add course</Button>}>
         <SearchInput value={t.search} onChange={t.setSearch} placeholder="Search by name or code" />
       </Toolbar>
       {isPending ? (

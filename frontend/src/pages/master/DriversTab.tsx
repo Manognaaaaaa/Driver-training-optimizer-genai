@@ -1,6 +1,8 @@
+import { BadgeCheck, Building2, CalendarDays, Clock, GraduationCap } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import {
   Button,
+  Callout,
   Checkbox,
   ConfirmDialog,
   Drawer,
@@ -13,6 +15,7 @@ import {
   SearchInput,
   Select,
   SortHeader,
+  TH,
   Table,
   TBody,
   TD,
@@ -32,41 +35,40 @@ import {
   type DriverDetail,
   type Shift,
 } from '../../lib/resources'
-import { ActiveBadge, Empty, errorText, Facts, PAGE_SIZE, Section, SHIFT_LABELS, StatusBadge, Toolbar, useTableState } from './shared'
+import { driverFormErrors, nextEmployeeCode } from '../../lib/people'
+import { shouldDeactivateInstead } from '../../lib/plainErrors'
+import { useSimState } from '../../lib/sim'
+import { ActiveBadge, Avatar, Empty, errorText, FilterChips, PAGE_SIZE, Section, SHIFT_LABELS, ShiftPill, StatusBadge, Toolbar, useTableState } from './shared'
 
 export function DriversTab() {
-  const t = useTableState({ sort: 'employee_code', order: 'asc' })
+  const t = useTableState({ sort: 'name', order: 'asc' })
   const { data, isPending, isError, error, refetch } = useList<Driver>('drivers', t.params)
   const { data: depots = [] } = useDepots()
   const [openId, setOpenId] = useState<number | null>(null)
   const [editing, setEditing] = useState<Driver | 'new' | null>(null)
+  const active = t.filters.active === undefined ? undefined : String(t.filters.active)
+
+  // A new driver: show only them (search by the new code) and open their profile, so they are easy to find.
+  const onSaved = (saved: Driver, isNew: boolean) => {
+    if (isNew) {
+      t.setSearch(saved.employee_code)
+      setOpenId(saved.id)
+    }
+  }
 
   return (
-    <div>
-      <Toolbar actions={<Button onClick={() => setEditing('new')}>New driver</Button>}>
+    <div className="space-y-3">
+      <Toolbar actions={<Button onClick={() => setEditing('new')}>Add driver</Button>}>
         <SearchInput value={t.search} onChange={t.setSearch} placeholder="Search by name or employee code" />
-        <Select className="w-40" aria-label="Depot" value={String(t.filters.depot_id ?? '')} onChange={(e) => t.setFilter('depot_id', e.target.value || undefined)}>
-          <option value="">All depots</option>
-          {depots.map((d) => (
-            <option key={d.id} value={d.id}>
-              {d.name}
-            </option>
-          ))}
-        </Select>
-        <Select className="w-36" aria-label="Shift" value={String(t.filters.shift ?? '')} onChange={(e) => t.setFilter('shift', e.target.value || undefined)}>
-          <option value="">All shifts</option>
-          {Object.entries(SHIFT_LABELS).map(([v, l]) => (
-            <option key={v} value={v}>
-              {l}
-            </option>
-          ))}
-        </Select>
-        <Select className="w-36" aria-label="Status" value={String(t.filters.active ?? '')} onChange={(e) => t.setFilter('active', e.target.value || undefined)}>
-          <option value="">Any status</option>
-          <option value="true">Active</option>
-          <option value="false">Inactive</option>
-        </Select>
       </Toolbar>
+      <div className="flex flex-wrap gap-x-6 gap-y-2">
+        <FilterChips label="Depot" value={t.filters.depot_id as number | undefined} onChange={(v) => t.setFilter('depot_id', v)}
+          options={depots.map((d) => ({ value: d.id, label: d.name }))} />
+        <FilterChips label="Shift" value={t.filters.shift as string | undefined} onChange={(v) => t.setFilter('shift', v)}
+          options={Object.entries(SHIFT_LABELS).map(([value, label]) => ({ value, label }))} />
+        <FilterChips label="Status" value={active} onChange={(v) => t.setFilter('active', v)}
+          options={[{ value: 'true', label: 'Active' }, { value: 'false', label: 'Inactive' }]} />
+      </div>
 
       {isPending ? (
         <LoadingState message="Loading drivers..." />
@@ -77,34 +79,37 @@ export function DriversTab() {
           <Table>
             <THead>
               <tr>
-                <SortHeader field="employee_code" sort={t.sort} onSort={t.setSort}>Code</SortHeader>
-                <SortHeader field="name" sort={t.sort} onSort={t.setSort}>Name</SortHeader>
-                <SortHeader field="depot" sort={t.sort} onSort={t.setSort}>Depot</SortHeader>
+                <SortHeader field="name" sort={t.sort} onSort={t.setSort}>Driver</SortHeader>
                 <SortHeader field="shift" sort={t.sort} onSort={t.setSort}>Shift</SortHeader>
+                <SortHeader field="depot" sort={t.sort} onSort={t.setSort}>Depot</SortHeader>
                 <SortHeader field="hire_date" sort={t.sort} onSort={t.setSort}>Hired</SortHeader>
-                <SortHeader field="is_active" sort={t.sort} onSort={t.setSort}>Status</SortHeader>
+                <TH>Status</TH>
               </tr>
             </THead>
             <TBody>
               {data.items.map((d) => (
                 <TR key={d.id} className="cursor-pointer" onClick={() => setOpenId(d.id)}>
-                  <TD className="font-mono text-xs">{d.employee_code}</TD>
-                  <TD className="font-medium">{d.name}</TD>
+                  <TD>
+                    <span className="flex items-center gap-3">
+                      <Avatar name={d.name} />
+                      <span><span className="block font-medium text-gray-900">{d.name}</span><span className="block font-mono text-xs text-gray-500">{d.employee_code}</span></span>
+                    </span>
+                  </TD>
+                  <TD><ShiftPill shift={d.shift} /></TD>
                   <TD>{d.depot_name}</TD>
-                  <TD>{SHIFT_LABELS[d.shift]}</TD>
                   <TD className="whitespace-nowrap">{formatDate(d.hire_date)} {d.hire_date.slice(0, 4)}</TD>
                   <TD><ActiveBadge active={d.is_active} /></TD>
                 </TR>
               ))}
             </TBody>
           </Table>
-          {data.items.length === 0 && <p className="py-6 text-center text-sm text-gray-500">No drivers match.</p>}
+          {data.items.length === 0 && <p className="py-6 text-center text-sm text-gray-500">No drivers match. Clear the search or the chips.</p>}
           <Pagination total={data.total} limit={PAGE_SIZE} offset={t.offset} onChange={t.setOffset} />
         </>
       )}
 
       <DriverDrawer id={openId} onClose={() => setOpenId(null)} onEdit={(d) => setEditing(d)} />
-      {editing && <DriverForm driver={editing === 'new' ? null : editing} onClose={() => setEditing(null)} />}
+      {editing && <DriverForm driver={editing === 'new' ? null : editing} onClose={() => setEditing(null)} onSaved={onSaved} />}
     </div>
   )
 }
@@ -116,6 +121,7 @@ function DriverDrawer({ id, onClose, onEdit }: { id: number | null; onClose: () 
   const remove = useRemove('drivers')
   const action = useAction('drivers')
   const [confirm, setConfirm] = useState<'deactivate' | 'delete' | null>(null)
+  const [keep, setKeep] = useState(false)       // delete refused because of history: suggest deactivating
   const [absence, setAbsence] = useState({ start_date: '', end_date: '', reason: '' })
 
   const toggleActive = () => {
@@ -136,7 +142,7 @@ function DriverDrawer({ id, onClose, onEdit }: { id: number | null; onClose: () 
         toast.success(`${d.name} was deleted.`)
         onClose()
       },
-      onError: (e) => toast.error(errorText(e)),
+      onError: (e) => (shouldDeactivateInstead(e) ? setKeep(true) : toast.error(errorText(e))),
       onSettled: () => setConfirm(null),
     })
   }
@@ -181,16 +187,23 @@ function DriverDrawer({ id, onClose, onEdit }: { id: number | null; onClose: () 
         <ErrorState message={error.message} />
       ) : (
         <>
-          <Facts
-            items={[
-              ['Employee code', <span key="code" className="font-mono">{d.employee_code}</span>],
-              ['Status', <ActiveBadge key="status" active={d.is_active} />],
-              ['Depot', d.depot_name],
-              ['Shift', SHIFT_LABELS[d.shift]],
-              ['Hired', `${formatDate(d.hire_date)} ${d.hire_date.slice(0, 4)}`],
-              ['Nationality', d.nationality],
-            ]}
-          />
+          <div className="flex items-center gap-3">
+            <Avatar name={d.name} className="h-12 w-12 text-base" />
+            <div className="space-y-1">
+              <p className="font-mono text-xs text-gray-600">{d.employee_code}</p>
+              <div className="flex flex-wrap gap-1.5"><ShiftPill shift={d.shift} /><ActiveBadge active={d.is_active} /></div>
+            </div>
+          </div>
+          <ul className="space-y-2 text-sm text-gray-800">
+            <li className="flex items-center gap-2"><Building2 className="h-4 w-4 text-gray-500" aria-hidden="true" />{d.depot_name} depot</li>
+            <li className="flex items-center gap-2"><Clock className="h-4 w-4 text-gray-500" aria-hidden="true" />{SHIFT_LABELS[d.shift]} shift</li>
+            <li className="flex items-center gap-2"><CalendarDays className="h-4 w-4 text-gray-500" aria-hidden="true" />Hired {formatDate(d.hire_date)} {d.hire_date.slice(0, 4)}</li>
+            <li className="flex items-center gap-2" data-testid="courses-done">
+              <GraduationCap className="h-4 w-4 text-gray-500" aria-hidden="true" />
+              {doneCount(d)} course{doneCount(d) === 1 ? '' : 's'} done this year
+            </li>
+            <li className="flex items-center gap-2 text-gray-600"><BadgeCheck className="h-4 w-4 text-gray-500" aria-hidden="true" />Nationality: {d.nationality} <span className="text-xs">(HR record only, never sent to the AI)</span></li>
+          </ul>
           {d.note && (
             <Section title="Supervisor note">
               <p className="rounded-lg bg-gray-50 px-3 py-2 text-sm text-gray-700">{d.note}</p>
@@ -260,6 +273,12 @@ function DriverDrawer({ id, onClose, onEdit }: { id: number | null; onClose: () 
               </div>
             </form>
           </Section>
+          {keep && (
+            <Callout tone="info" title={`${d.name} has training history, so the app keeps this record`}
+              action={d.is_active && <Button size="sm" variant="secondary" onClick={() => { setKeep(false); setConfirm('deactivate') }}>Deactivate</Button>}>
+              Deactivate instead: the driver stays in past results but can't be booked again.
+            </Callout>
+          )}
           <Section title="Manage">
             <div className="flex gap-2">
               <Button variant="secondary" size="sm" onClick={() => (d.is_active ? setConfirm('deactivate') : toggleActive())}>
@@ -270,7 +289,7 @@ function DriverDrawer({ id, onClose, onEdit }: { id: number | null; onClose: () 
               </Button>
             </div>
             <p className="mt-2 text-xs text-gray-500">
-              Drivers with bookings or training history cannot be deleted. Deactivate them instead, so they are not booked again.
+              Drivers with bookings or training history are kept for the records. Deactivate them instead, so they are not booked again.
             </p>
           </Section>
           <ConfirmDialog
@@ -297,27 +316,50 @@ function DriverDrawer({ id, onClose, onEdit }: { id: number | null; onClose: () 
   )
 }
 
+/** Attended courses this year, counted from the profile's history. */
+function doneCount(d: DriverDetail): number {
+  return d.completed.filter((b) => b.status === 'attended').length
+}
+
 const EMPTY_DRIVER = { employee_code: '', name: '', nationality: '', shift: 'day' as Shift, depot_id: 0, hire_date: '', is_active: true }
 
-function DriverForm({ driver, onClose }: { driver: Driver | null; onClose: () => void }) {
+const SHIFT_HELP: Record<Shift, string> = {
+  day: 'Works 06:00 to 14:00, so can only attend afternoon or evening sessions.',
+  night: "Works 22:00 to 06:00. Night shift drivers can't attend morning sessions.",
+  rotating: 'Alternates day and night each week.',
+}
+
+function DriverForm({ driver, onClose, onSaved }: { driver: Driver | null; onClose: () => void; onSaved: (d: Driver, isNew: boolean) => void }) {
   const toast = useToast()
   const { data: depots = [] } = useDepots()
+  const { data: sim } = useSimState()
+  const today = sim?.now.slice(0, 10)
+  const highest = useList<Driver>('drivers', { sort: 'employee_code', order: 'desc', limit: 1 }, driver === null)
+  const suggested = nextEmployeeCode(highest.data?.items[0]?.employee_code)
   const save = useSave<typeof EMPTY_DRIVER, Driver>('drivers')
   const [form, setForm] = useState(() =>
     driver
       ? { employee_code: driver.employee_code, name: driver.name, nationality: driver.nationality, shift: driver.shift, depot_id: driver.depot_id, hire_date: driver.hire_date, is_active: driver.is_active }
       : { ...EMPTY_DRIVER, depot_id: depots[0]?.id ?? 0 },
   )
+  const [tried, setTried] = useState(false)
   const set = (patch: Partial<typeof form>) => setForm((f) => ({ ...f, ...patch }))
+  // A new driver gets the next free code and today's demo date until the user types their own.
+  const values = driver ? form : { ...form, employee_code: form.employee_code || (highest.data ? suggested : ''), hire_date: form.hire_date || today || '' }
+  const errors = driverFormErrors(values, today)
+  const show = (k: keyof typeof errors) => (tried ? errors[k] : undefined)
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
-    const body = { ...form, depot_id: form.depot_id || depots[0]?.id }
+    setTried(true)
+    if (Object.keys(errors).length) return
+    const body = { ...values, employee_code: values.employee_code.trim(), name: values.name.trim(), depot_id: values.depot_id || depots[0]?.id }
     save.mutate(
       { id: driver?.id, body },
       {
         onSuccess: (saved) => {
           toast.success(driver ? `${saved.name} was updated.` : `${saved.name} was added.`)
+          onSaved(saved, driver === null)
           onClose()
         },
         onError: (err) => toast.error(errorText(err)),
@@ -329,7 +371,7 @@ function DriverForm({ driver, onClose }: { driver: Driver | null; onClose: () =>
     <Modal
       open
       onClose={onClose}
-      title={driver ? `Edit ${driver.name}` : 'New driver'}
+      title={driver ? `Edit ${driver.name}` : 'Add a driver'}
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>Cancel</Button>
@@ -337,36 +379,34 @@ function DriverForm({ driver, onClose }: { driver: Driver | null; onClose: () =>
         </>
       }
     >
-      <form id="driver-form" onSubmit={submit} className="grid grid-cols-2 gap-3">
-        <Field label="Employee code">
-          <Input required maxLength={20} value={form.employee_code} onChange={(e) => set({ employee_code: e.target.value })} />
+      <form id="driver-form" onSubmit={submit} noValidate className="space-y-4">
+        <Field label="Full name" error={show('name')} hint="First and last name, as on their staff card.">
+          <Input autoFocus maxLength={120} value={form.name} onChange={(e) => set({ name: e.target.value })} />
         </Field>
-        <Field label="Full name">
-          <Input required maxLength={120} value={form.name} onChange={(e) => set({ name: e.target.value })} />
+        <Field label="Employee code" error={show('employee_code')} hint={driver ? 'Codes must be unique.' : `Suggested: ${suggested}. Codes must be unique.`}>
+          <Input maxLength={20} value={values.employee_code} onChange={(e) => set({ employee_code: e.target.value })} className="font-mono" />
         </Field>
-        <Field label="Depot">
+        <Field label="Depot" hint="Where the driver is based. Sessions at other depots are still possible.">
           <Select value={form.depot_id || depots[0]?.id} onChange={(e) => set({ depot_id: Number(e.target.value) })}>
             {depots.map((d) => (
               <option key={d.id} value={d.id}>{d.name}</option>
             ))}
           </Select>
         </Field>
-        <Field label="Shift">
+        <Field label="Shift" hint={SHIFT_HELP[form.shift]}>
           <Select value={form.shift} onChange={(e) => set({ shift: e.target.value as Shift })}>
             {Object.entries(SHIFT_LABELS).map(([v, l]) => (
               <option key={v} value={v}>{l}</option>
             ))}
           </Select>
         </Field>
-        <Field label="Hire date">
-          <Input type="date" required value={form.hire_date} onChange={(e) => set({ hire_date: e.target.value })} />
+        <Field label="Hire date" error={show('hire_date')} hint={driver ? undefined : 'Set to today (demo date). Change it if they started earlier.'}>
+          <Input type="date" value={values.hire_date} max={today} onChange={(e) => set({ hire_date: e.target.value })} />
         </Field>
-        <Field label="Nationality" hint="HR record only. Never sent to the AI.">
-          <Input required maxLength={60} value={form.nationality} onChange={(e) => set({ nationality: e.target.value })} />
+        <Field label="Nationality" error={show('nationality')} hint="HR record only. Never sent to the AI.">
+          <Input maxLength={60} value={form.nationality} onChange={(e) => set({ nationality: e.target.value })} />
         </Field>
-        <div className="col-span-2">
-          <Checkbox label="Active" checked={form.is_active} onChange={(e) => set({ is_active: e.target.checked })} />
-        </div>
+        {driver && <Checkbox label="Active (can be booked on sessions)" checked={form.is_active} onChange={(e) => set({ is_active: e.target.checked })} />}
       </form>
     </Modal>
   )
