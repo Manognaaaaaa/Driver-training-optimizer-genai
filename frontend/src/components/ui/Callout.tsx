@@ -23,11 +23,14 @@ export function Callout({ tone = 'info', title, children, action, className }: {
   return (
     <div className={cn('flex gap-3 rounded-xl border px-4 py-3.5', t.box, className)} role={t.role} data-tone={tone}>
       <t.Icon className={cn('mt-0.5 h-5 w-5 shrink-0', t.icon)} aria-hidden="true" />
-      <div className="min-w-0 flex-1">
-        <p className="text-body font-medium text-gray-900">{title}</p>
-        {children && <div className="mt-0.5 text-sm text-gray-700">{children}</div>}
+      {/* On a narrow screen the action wraps under the text instead of squeezing it. */}
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-2">
+        <div className="min-w-0 flex-1 basis-52">
+          <p className="text-body font-medium text-gray-900">{title}</p>
+          {children && <div className="mt-0.5 text-sm text-gray-700">{children}</div>}
+        </div>
+        {action && <div className="shrink-0">{action}</div>}
       </div>
-      {action && <div className="shrink-0 self-center">{action}</div>}
     </div>
   )
 }

@@ -92,7 +92,7 @@ export function DecisionPanel({ alert }: { alert: Alert }) {
   const [dialog, setDialog] = useState<Dialog>(null)
   const [changes, setChanges] = useState<RankedPlan | null>(null)
   const [reason, setReason] = useState('')
-  const [refused, setRefused] = useState<{ message: string; violations: string[] } | null>(null)
+  const [refused, setRefused] = useState<{ violations: string[] } | null>(null)
 
   if (plans.isPending) return <SkeletonCard />
   if (plans.isError) return <ErrorState title="Could not load the options" message={plans.error.message} onRetry={() => plans.refetch()} />
@@ -112,13 +112,14 @@ export function DecisionPanel({ alert }: { alert: Alert }) {
         close()
         const added = [r.sessions_created && plural(r.sessions_created, 'session'), r.bookings && plural(r.bookings, 'booking')].filter(Boolean).join(' and ')
         toast.success(`Option used.${added ? ` ${added} added.` : ''}`)
-        window.scrollTo({ top: 0, behavior: 'smooth' })
+        // The page scrolls inside <main>, so bring the success message at the top into view.
+        document.querySelector('main')?.scrollTo({ top: 0, behavior: 'smooth' })
       },
       onError: (e) => {
         close()
         if (e instanceof ApiError && e.code === 'plan_stale') {
           const vs = (e.data.violations as { message: string }[] | undefined) ?? []
-          setRefused({ message: e.message, violations: vs.map((x) => x.message) })
+          setRefused({ violations: vs.map((x) => x.message) })
         } else {
           toast.error(e.message)
         }
@@ -144,8 +145,9 @@ export function DecisionPanel({ alert }: { alert: Alert }) {
     <div className="space-y-4">
       {data.message && <MessageCard m={data.message} />}
       {refused && (
-        <Callout tone="warning" title={refused.message}>
-          {refused.violations.length > 0 && <ul className="list-disc pl-5">{refused.violations.slice(0, 5).map((x, i) => <li key={i}>{x}</li>)}</ul>}
+        <Callout tone="warning" title="That option no longer fits the schedule, so nothing was changed">
+          <p>Something it needs was booked after the options were made. Choose another option, or make new ones below.</p>
+          {refused.violations.length > 0 && <ul className="mt-1 list-disc pl-5">{refused.violations.slice(0, 5).map((x, i) => <li key={i}>{plain(x)}</li>)}</ul>}
         </Callout>
       )}
 

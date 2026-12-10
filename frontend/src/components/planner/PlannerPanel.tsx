@@ -44,6 +44,10 @@ export function PlannerPanel({ alert, newRequest = 0 }: { alert: Alert; newReque
   }, [newRequest, canStart])
 
   const done = run.data && !isRunning(run.data) ? run.data : null
+  // Once an option is in use there is nothing to ask for: only show how the options were made.
+  if (!plannable && !running) {
+    return done && done.status !== 'failed' ? <Card><CardBody><HowAiMadeThese run={done} /></CardBody></Card> : null
+  }
   const label = hasOptions || runId ? W.makeOptions : 'Find options'
   return (
     <Card role="region" aria-labelledby="planner-title">

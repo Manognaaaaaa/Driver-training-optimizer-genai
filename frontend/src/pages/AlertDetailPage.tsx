@@ -36,8 +36,11 @@ export default function AlertDetailPage() {
       />
 
       <Card>
-        <nav aria-label="Where this problem is" className="space-y-3 overflow-x-auto px-5 py-4">
-          <StepBar steps={PROBLEM_STEPS.map((label) => ({ label }))} current={step.current} />
+        <nav aria-label="Where this problem is" className="space-y-3 px-5 py-4">
+          <StepBar steps={PROBLEM_STEPS.map((label) => ({ label }))} current={step.current} className="max-sm:hidden" />
+          <p className="text-small font-semibold text-gray-900 sm:hidden">
+            Step {step.current} of {PROBLEM_STEPS.length}: {PROBLEM_STEPS[Math.min(step.current, PROBLEM_STEPS.length) - 1]}
+          </p>
           <p className="text-small text-gray-700" data-testid="step-hint">{step.hint}</p>
         </nav>
       </Card>
