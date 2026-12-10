@@ -1,20 +1,25 @@
 import type { HTMLAttributes, KeyboardEvent, TdHTMLAttributes, ThHTMLAttributes } from 'react'
 import { cn } from './cn'
 
+/**
+ * Plain tables: no zebra stripes, a light hover on rows, a header that stays in view while the table scrolls
+ * (inside a scrolling page or a `max-h-*` wrapper), and right-aligned number columns (`numeric`).
+ * For a table built from data, DataTable wraps these with an empty state and loading skeleton.
+ */
 export function Table({ className, ...rest }: HTMLAttributes<HTMLTableElement>) {
   return (
-    <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white">
-      <table className={cn('min-w-full divide-y divide-gray-200 text-sm', className)} {...rest} />
+    <div className="overflow-x-auto rounded-xl bg-white ring-1 ring-gray-900/5">
+      <table className={cn('min-w-full text-sm', className)} {...rest} />
     </div>
   )
 }
 
 export function THead(props: HTMLAttributes<HTMLTableSectionElement>) {
-  return <thead className="bg-gray-50" {...props} />
+  return <thead className="sticky top-0 z-10 bg-gray-50/95 backdrop-blur" {...props} />
 }
 
 export function TBody(props: HTMLAttributes<HTMLTableSectionElement>) {
-  return <tbody className="divide-y divide-gray-100" {...props} />
+  return <tbody className="divide-y divide-gray-100 border-t border-gray-100" {...props} />
 }
 
 /** A row with onClick is also reachable and usable by keyboard: Tab to it, Enter or Space opens it. */
@@ -33,7 +38,11 @@ export function TR({ className, onClick, onKeyDown, ...rest }: HTMLAttributes<HT
     : { onKeyDown }
   return (
     <tr
-      className={cn('hover:bg-gray-50', onClick && 'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-indigo-600', className)}
+      className={cn(
+        'transition-colors hover:bg-brand-50/50',
+        onClick && 'cursor-pointer focus-visible:bg-brand-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600',
+        className,
+      )}
       onClick={onClick}
       {...keys}
       {...rest}
@@ -43,9 +52,9 @@ export function TR({ className, onClick, onKeyDown, ...rest }: HTMLAttributes<HT
 
 /** numeric: right aligned, for columns of numbers (the header and every cell of the column). */
 export function TH({ className, numeric, ...rest }: ThHTMLAttributes<HTMLTableCellElement> & { numeric?: boolean }) {
-  return <th scope="col" className={cn('px-4 py-2 text-left text-xs font-semibold uppercase tracking-wide text-gray-600', numeric && 'text-right', className)} {...rest} />
+  return <th scope="col" className={cn('px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-gray-600', numeric && 'text-right', className)} {...rest} />
 }
 
 export function TD({ className, numeric, ...rest }: TdHTMLAttributes<HTMLTableCellElement> & { numeric?: boolean }) {
-  return <td className={cn('px-4 py-2 text-gray-800', numeric && 'text-right tabular-nums', className)} {...rest} />
+  return <td className={cn('px-4 py-3 text-gray-800', numeric && 'text-right tabular-nums', className)} {...rest} />
 }

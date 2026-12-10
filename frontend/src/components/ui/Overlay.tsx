@@ -24,9 +24,9 @@ export function Drawer({ open, onClose, title, subtitle, children, actions }: {
   if (!open) return null
   return (
     <div className="fixed inset-0 z-40 flex justify-end" role="dialog" aria-modal="true" aria-label={typeof title === 'string' ? title : undefined}>
-      <div className="absolute inset-0 bg-gray-900/30" onClick={onClose} aria-hidden="true" />
+      <div className="absolute inset-0 bg-gray-900/30 backdrop-blur-[1px]" onClick={onClose} aria-hidden="true" />
       <aside className="relative flex h-full w-full max-w-xl flex-col bg-white shadow-xl">
-        <header className="flex items-start justify-between gap-4 border-b border-gray-200 px-5 py-4">
+        <header className="flex items-start justify-between gap-4 border-b border-gray-100 px-5 py-4">
           <div className="min-w-0">
             <h2 className="truncate text-base font-semibold text-gray-900">{title}</h2>
             {subtitle && <p className="mt-0.5 text-sm text-gray-500">{subtitle}</p>}
@@ -57,13 +57,13 @@ export function Modal({ open, onClose, title, children, footer, wide }: {
   if (!open) return null
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label={typeof title === 'string' ? title : undefined}>
-      <div className="absolute inset-0 bg-gray-900/40" onClick={onClose} aria-hidden="true" />
-      <div className={cn('relative w-full rounded-lg bg-white shadow-xl', wide ? 'max-w-2xl' : 'max-w-lg')}>
-        <header className="border-b border-gray-200 px-5 py-3">
+      <div className="absolute inset-0 bg-gray-900/40 backdrop-blur-[1px]" onClick={onClose} aria-hidden="true" />
+      <div className={cn('relative w-full animate-fade-in rounded-xl bg-white shadow-xl', wide ? 'max-w-2xl' : 'max-w-lg')}>
+        <header className="border-b border-gray-100 px-5 py-4">
           <h2 className="text-base font-semibold text-gray-900">{title}</h2>
         </header>
         <div className="max-h-[70vh] overflow-y-auto px-5 py-4">{children}</div>
-        {footer && <footer className="flex justify-end gap-2 border-t border-gray-200 px-5 py-3">{footer}</footer>}
+        {footer && <footer className="flex justify-end gap-2 border-t border-gray-100 bg-gray-50/60 px-5 py-3 rounded-b-xl">{footer}</footer>}
       </div>
     </div>
   )

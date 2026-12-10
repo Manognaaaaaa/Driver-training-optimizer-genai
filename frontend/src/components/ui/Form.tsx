@@ -2,8 +2,8 @@ import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from 'react
 import { cn } from './cn'
 
 const control =
-  'block rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-900 shadow-xs ' +
-  'focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 disabled:bg-gray-50 disabled:text-gray-500'
+  'block h-10 rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-xs ' +
+  'focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 disabled:bg-gray-50 disabled:text-gray-500'
 
 /** Full width unless the caller gives a width class (cn does not merge conflicting classes). */
 function width(className?: string) {
@@ -13,7 +13,7 @@ function width(className?: string) {
 export function Field({ label, hint, children, className }: { label: string; hint?: ReactNode; children: ReactNode; className?: string }) {
   return (
     <label className={cn('block space-y-1', className)}>
-      <span className="text-xs font-medium text-gray-700">{label}</span>
+      <span className="text-small font-medium text-gray-700">{label}</span>
       {children}
       {hint && <span className="block text-xs text-gray-500">{hint}</span>}
     </label>
@@ -35,7 +35,7 @@ export function Select({ className, children, ...rest }: SelectHTMLAttributes<HT
 export function Checkbox({ label, ...rest }: InputHTMLAttributes<HTMLInputElement> & { label: string }) {
   return (
     <label className="inline-flex items-center gap-2 text-sm text-gray-700">
-      <input type="checkbox" className="h-4 w-4 rounded border-gray-300 text-indigo-700 focus:ring-indigo-500" {...rest} />
+      <input type="checkbox" className="h-4 w-4 rounded border-gray-300 text-brand-700 focus:ring-brand-500 accent-brand-700" {...rest} />
       {label}
     </label>
   )

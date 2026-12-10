@@ -38,8 +38,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             key={t.id}
             role={t.tone === 'error' ? 'alert' : 'status'}
             className={cn(
-              'pointer-events-auto rounded-lg border px-4 py-3 text-sm shadow-lg',
-              t.tone === 'success' ? 'border-green-200 bg-green-50 text-green-800' : 'border-red-200 bg-red-50 text-red-800',
+              'pointer-events-auto animate-fade-in rounded-xl border px-4 py-3 text-sm shadow-lg',
+              t.tone === 'success' ? 'border-emerald-200 bg-emerald-50 text-emerald-900' : 'border-red-200 bg-red-50 text-red-800',
             )}
           >
             {t.message}
