@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { ApprovalBanner } from '../components/inbox/ApprovalBanner'
 import { DecisionPanel } from '../components/inbox/DecisionPanel'
 import { PlannerPanel } from '../components/planner/PlannerPanel'
 import { OutOfDate } from '../components/problem/OutOfDate'
@@ -7,6 +8,7 @@ import { ProblemSummary } from '../components/problem/ProblemSummary'
 import { Callout, Card, ErrorState, PageHeader, SkeletonCard, StepBar } from '../components/ui'
 import { followedByText, followsText } from '../lib/alertChain'
 import { PROBLEM_STEPS, problemStep } from '../lib/alertSteps'
+import { useAlertPlans } from '../lib/inbox'
 import { useAlert } from '../lib/tracking'
 import { W } from '../lib/wording'
 
@@ -16,6 +18,7 @@ export default function AlertDetailPage() {
   const { data: a, isPending, isError, error, refetch } = useAlert(Number.isFinite(id) ? id : null)
   // Bumped by "Make new options" anywhere on the page; the planner panel asks for confirmation and starts.
   const [newRequest, setNewRequest] = useState(0)
+  const plans = useAlertPlans(id, Number.isFinite(id))
 
   if (isPending) return <div className="space-y-6" aria-busy="true" aria-label="Loading the problem"><SkeletonCard /><SkeletonCard /></div>
   if (isError) return <ErrorState title="Could not load the problem" message={error.message} onRetry={() => refetch()} />
@@ -38,6 +41,8 @@ export default function AlertDetailPage() {
           <p className="text-small text-gray-700" data-testid="step-hint">{step.hint}</p>
         </nav>
       </Card>
+
+      {plans.data?.approved && <ApprovalBanner approved={plans.data.approved} />}
 
       {(follows || followedBy) && (
         <Callout tone="info" title={follows ? `${follows}.` : `${followedBy}.`}>
