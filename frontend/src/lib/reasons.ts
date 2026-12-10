@@ -30,3 +30,48 @@ export function reasonText(r: Reason): string {
       return r.code.replace(/_/g, ' ')
   }
 }
+
+const pct = (r: Reason, key: string) => formatPercent(n(r, key))
+
+/** The reason codes that explain each kind of shortfall, best first. */
+const FOR_SHORTFALL: Record<string, string[]> = {
+  capacity_gap: ['seats_short', 'low_fill'],
+  attendance_gap: ['low_show_up'],
+  pool_gap: ['pool_short', 'pool_tight'],
+}
+
+/** Used when the course has no shortfall: the reason that says the most, in this order. */
+const GENERAL = ['achieved', 'few_sessions', 'seats_short', 'pool_short', 'pool_tight', 'low_show_up', 'low_fill', 'behind_pace', 'ahead_of_pace', 'projected_short']
+
+/** One reason as a short line for a course card: "Not enough seats: 40 left for 52 still needed". */
+export function shortReason(r: Reason): string {
+  switch (r.code) {
+    case 'achieved':
+      return `Target met: ${n(r, 'attended')} done against ${n(r, 'target')}`
+    case 'few_sessions':
+      return `Too early to tell: only ${n(r, 'completed')} sessions finished so far`
+    case 'seats_short':
+      return `Not enough seats: ${n(r, 'seats_left')} left for ${n(r, 'gap')} still needed`
+    case 'pool_short':
+    case 'pool_tight':
+      return `Running out of drivers: ${n(r, 'pool_left')} left to train for ${n(r, 'gap')} still needed`
+    case 'low_show_up':
+      return `Drivers are missing sessions: ${pct(r, 'value')} turn up, ${pct(r, 'fleet')} usual`
+    case 'low_fill':
+      return `Seats stay empty: only ${pct(r, 'value')} get booked`
+    case 'behind_pace':
+      return `Behind pace: ${n(r, 'attended')} done, ${n(r, 'pace')} expected by now`
+    case 'ahead_of_pace':
+      return `Ahead of pace: ${n(r, 'attended')} done, ${n(r, 'pace')} expected by now`
+    default:
+      return reasonText(r)
+  }
+}
+
+/** The main reason a course is where it is, as one short line: the one that matches its shortfall first. Null when there is none. */
+export function topReason(row: { reasons: Reason[]; shortfall_type: string | null }): string | null {
+  if (row.reasons.length === 0) return null
+  const order = [...(row.shortfall_type ? FOR_SHORTFALL[row.shortfall_type] ?? [] : []), ...GENERAL]
+  const best = order.map((code) => row.reasons.find((r) => r.code === code)).find(Boolean) ?? row.reasons[0]
+  return shortReason(best)
+}
