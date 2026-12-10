@@ -13,6 +13,7 @@ import MasterDataPage from './pages/MasterDataPage'
 import RemindersPage from './pages/RemindersPage'
 import ResponsibleAiPage from './pages/ResponsibleAiPage'
 import SimulationPage from './pages/SimulationPage'
+import UiKitPage from './pages/UiKitPage'
 
 export const NAV_GROUPS = ['Daily work', 'Data', 'AI and checks', 'Demo'] as const
 export type NavGroup = (typeof NAV_GROUPS)[number]
@@ -43,4 +44,6 @@ export const APP_ROUTES: AppRoute[] = [
   { path: '/llm-usage', label: 'LLM usage', Component: LlmUsagePage, group: 'AI and checks' },
   { path: '/audit-log', label: 'Audit log', Component: AuditLogPage, group: 'AI and checks' },
   { path: '/simulation', label: 'Simulation', Component: SimulationPage, group: 'Demo' },
+  // Hidden: the design system preview for the team (no group, so not in the sidebar).
+  { path: '/ui-kit', label: 'UI kit', Component: UiKitPage },
 ]
