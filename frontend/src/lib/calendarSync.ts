@@ -43,13 +43,10 @@ export const ACTION_LABELS: Record<OutboxRow['action'], string> = {
 export function outboxStatusText(r: Pick<OutboxRow, 'status' | 'note' | 'attempts' | 'error'>): string {
   if (r.status === 'pending') return 'Waiting to send'
   if (r.status === 'failed') return `Failed after ${r.attempts} ${r.attempts === 1 ? 'try' : 'tries'}${r.error ? `: ${r.error}` : ''}`
-  if (r.note === 'dry_run') return 'Dry run: logged, not sent'
+  if (r.note === 'dry_run') return 'Practice mode: logged, not sent'
   if (r.note?.startsWith('skipped')) return 'Skipped: the session was cancelled'
   return r.attempts > 1 ? `Sent after ${r.attempts} tries` : 'Sent'
 }
-
-/** "every 3 s": the autoplay speeds offered on the Simulation page. */
-export const AUTOPLAY_SPEEDS = [1, 3, 5] as const
 
 export function useOutbox() {
   return useQuery({
