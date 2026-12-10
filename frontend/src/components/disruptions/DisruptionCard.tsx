@@ -1,4 +1,5 @@
 import { BookX, CalendarClock, CalendarX, CircleCheck, DoorClosed, Info, UserMinus, UserX, Users, type LucideIcon } from 'lucide-react'
+import { reportDiscardedToast } from '../../lib/toasts'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ApiError } from '../../lib/api'
@@ -86,7 +87,7 @@ export function DisruptionCard({ d, onChange, onUseManual }: {
                 {confirm.isPending ? 'Applying...' : 'Confirm and apply'}
               </Button>
             )}
-            <Button variant="ghost" loading={reject.isPending} onClick={() => reject.mutate(d.id, { onSuccess: (out) => onChange(out) })}>
+            <Button variant="ghost" loading={reject.isPending} onClick={() => reject.mutate(d.id, { onSuccess: (out) => { toast.success(reportDiscardedToast); onChange(out) } })}>
               Discard
             </Button>
             {pending && (

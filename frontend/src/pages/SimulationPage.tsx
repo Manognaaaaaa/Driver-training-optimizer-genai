@@ -1,3 +1,4 @@
+import { demoReadyToast } from '../lib/toasts'
 import {
   CalendarSync, ChevronRight, ChevronsRight, CircleCheck, CircleDashed, FastForward, Gauge, OctagonAlert, Pause, Play, RotateCcw,
   type LucideIcon,
@@ -64,12 +65,13 @@ export default function SimulationPage() {
 
 function NotSeeded() {
   const reset = useReset()
+  const toast = useToast()
   return (
     <EmptyState
       title="The demo has not been set up yet"
       message="Create the starting data for 1 January. This takes a few seconds."
       action={
-        <Button onClick={() => reset.mutate(undefined)} loading={reset.isPending}>
+        <Button onClick={() => reset.mutate(undefined, { onSuccess: () => toast.success(demoReadyToast) })} loading={reset.isPending}>
           {reset.isPending ? 'Setting up...' : 'Set up the demo'}
         </Button>
       }
@@ -179,7 +181,7 @@ function ClockCard({ now, seed }: { now: string; seed: number }) {
                 disabled={busy}
                 onClick={() => reset.mutate(seed, {
                   onSettled: () => setConfirming(false),
-                  onSuccess: () => toast.success('Back to 1 January with fresh data.'),
+                  onSuccess: () => toast.success(demoReadyToast),
                 })}
               >
                 Yes, start over

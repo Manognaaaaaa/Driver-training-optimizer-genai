@@ -1,7 +1,8 @@
 import { Sparkles } from 'lucide-react'
+import { optionUsedToast } from '../../lib/toasts'
 import { useState } from 'react'
 import { ApiError } from '../../lib/api'
-import { plural, useAlertPlans, useDecisions, type AlertMessage, type RankedPlan } from '../../lib/inbox'
+import { useAlertPlans, useDecisions, type AlertMessage, type RankedPlan } from '../../lib/inbox'
 import { optionTitle, recommendedOption, verdict } from '../../lib/options'
 import type { Alert } from '../../lib/tracking'
 import { W, plain } from '../../lib/wording'
@@ -110,8 +111,7 @@ export function DecisionPanel({ alert }: { alert: Alert }) {
     approve.mutate(plan.id, {
       onSuccess: (r) => {
         close()
-        const added = [r.sessions_created && plural(r.sessions_created, 'session'), r.bookings && plural(r.bookings, 'booking')].filter(Boolean).join(' and ')
-        toast.success(`Option used.${added ? ` ${added} added.` : ''}`)
+        toast.success(optionUsedToast(r))
         // The page scrolls inside <main>, so bring the success message at the top into view.
         document.querySelector('main')?.scrollTo({ top: 0, behavior: 'smooth' })
       },
