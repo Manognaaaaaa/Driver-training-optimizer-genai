@@ -30,7 +30,7 @@ Goal: a warm, modern look with a clear hierarchy, built as shared parts that the
 - **Render tests use `react-dom/server`**, so no jsdom or Testing Library was added.
 
 ## Tests
-- New `components/ui/designSystem.test.tsx` (22 tests): every status has a label, colour and icon, and labels are unique; ChanceMeter bands (under 50 red, 50 to 80 amber, over 80 green, boundaries included), before and after markers; StepBar done, current and upcoming states.
+- New `components/ui/designSystem.test.tsx` (29 tests): every status has a label, colour and icon, and labels are unique; ChanceMeter bands (under 50 red, 50 to 80 amber, over 80 green, boundaries included), before and after markers; StepBar done, current and upcoming states.
 - All 112 frontend tests pass, including the LLM usage guard. `npm run build` passes. Lint shows warnings only (the same "fast refresh" kind as before).
 
 ## Known gaps for later phases
