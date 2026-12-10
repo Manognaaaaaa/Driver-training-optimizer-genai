@@ -25,6 +25,50 @@ The main loop, from a course falling behind to the change on the calendar:
 
 Every page, before and after the first UI pass: [docs/ui_audit_pass1.md](docs/ui_audit_pass1.md). Audit for the redesign for managers: [docs/ui_audit.md](docs/ui_audit.md).
 
+## Using the app
+
+This part is for the people who run the training: managers and trainers. No technical knowledge is needed.
+
+### The menu
+
+**Today**
+- **Home**: one page that tells you if the year is going well, which courses are behind and what needs you right now.
+- **Action needed**: every course problem the app has spotted, each with a few options to fix it, waiting for you to choose.
+- **Report a problem**: tell the app in your own words that something has changed, for example "Ahmed is sick next Tuesday", and it works out which sessions are affected.
+
+**Plan**
+- **Schedule**: the training calendar, week by week, coloured by course, with how full each session is.
+- **Courses**: each course's progress against this year's target, what it is expected to reach by 31 December, and why it is ahead or behind.
+- **People and rooms**: the lists of drivers, trainers, rooms, courses and sessions, where you add or change anyone or anything.
+- **Reminders**: the friendly messages sent to drivers who might miss a session, and whether they help more drivers turn up.
+
+**Trust**
+- **AI checks**: a simple scorecard showing whether the AI keeps to the booking rules and keeps personal details private, and whether its suggestions share the extra work fairly.
+- **Activity history**: a diary of everything that happened, and who did it: you, the AI, the app or the demo clock.
+- **AI usage**: behind-the-scenes figures on the AI services; this page is for the technical team, and you can ignore it.
+
+**Demo**
+- **Demo controls**: move the demo year forward to watch training happen, problems appear and the AI respond.
+
+### How a problem gets fixed
+
+1. **A course falls behind.** As the weeks go by, the app checks each course. If a course is not expected to reach its target by 31 December, it opens a problem. A problem you report yourself (a sick trainer, a closed room) can open one too.
+2. **You see it.** The course turns to "Behind" on Home, and the problem appears under "Needs your attention" on Home and in **Action needed**.
+3. **You compare the options and choose one.** Open the problem. The AI suggests up to three options, each with the chance of reaching the target, what it changes and whether it shares the extra load fairly. Click **See every change** to check the details, then **Use this option** on the one you want.
+4. **The schedule updates.** The sessions and bookings change on the **Schedule**, and the same changes go to the Google Calendar.
+5. **It is written down.** The change, and who chose it, appears in **Activity history**.
+
+**Nothing changes until a person chooses.** The AI only suggests; it never changes the schedule by itself. If you do not like any option, click **Not this one**, or **Make new options** for fresh ones.
+
+### Moving the demo year
+
+The app runs on a made-up year, 2026, so you can see a whole year of training in a few minutes. Open **Demo controls** and:
+- press **Play** to let the days run by themselves (choose Slow, Normal or Fast), and **Pause** to stop;
+- or step forward with **Next day**, **Next week** or **Jump 4 weeks**;
+- **Start over** takes the year back to 1 January (it asks first).
+
+Every page updates as the date moves, so new problems can appear on Home while you watch.
+
 ## Results
 
 From [docs/evaluation.md](docs/evaluation.md): a full simulated year, 5 seeds, each variant on its own database. The table shows the mean over seeds.
