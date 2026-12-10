@@ -23,7 +23,7 @@ The main loop, from a course falling behind to the change on the calendar:
 | **Disruptions typed in plain English** | **Fairness** |
 | ![Disruptions](docs/images/after/disruptions.png) | ![Fairness](docs/images/after/fairness.png) |
 
-Every page, before and after the UI pass: [docs/ui_audit.md](docs/ui_audit.md).
+Every page, before and after the first UI pass: [docs/ui_audit_pass1.md](docs/ui_audit_pass1.md). Audit for the redesign for managers: [docs/ui_audit.md](docs/ui_audit.md).
 
 ## Results
 
