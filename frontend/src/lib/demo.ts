@@ -39,3 +39,32 @@ export function demoSteps(simNow: string, alerts: Alert[]): DemoStep[] {
       to: '/schedule', done: false },
   ]
 }
+
+// The demo banner on Home: hidden once dismissed, remembered in localStorage, shown again from Help.
+export const DEMO_BANNER_KEY = 'training-optimiser.demoBanner.v1'
+const CHANGE = 'training-optimiser:demo-banner'
+
+function storage(): Storage | null {
+  try { return typeof window === 'undefined' ? null : window.localStorage } catch { return null }
+}
+
+export function demoBannerHidden(): boolean {
+  return storage()?.getItem(DEMO_BANNER_KEY) === 'hidden'
+}
+
+export function setDemoBannerHidden(hidden: boolean): void {
+  const s = storage()
+  if (hidden) s?.setItem(DEMO_BANNER_KEY, 'hidden')
+  else s?.removeItem(DEMO_BANNER_KEY)
+  window.dispatchEvent(new Event(CHANGE))
+}
+
+/** For useSyncExternalStore: re-render when the banner is hidden or shown anywhere in the app. */
+export function subscribeDemoBanner(onChange: () => void): () => void {
+  window.addEventListener(CHANGE, onChange)
+  window.addEventListener('storage', onChange)
+  return () => {
+    window.removeEventListener(CHANGE, onChange)
+    window.removeEventListener('storage', onChange)
+  }
+}
