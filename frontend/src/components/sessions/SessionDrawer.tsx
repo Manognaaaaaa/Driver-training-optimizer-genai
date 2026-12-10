@@ -1,11 +1,13 @@
-import { useState } from 'react'
-import { errorText, Facts, Section, SHIFT_LABELS, StatusBadge } from '../../pages/master/shared'
+import { Clock, DoorOpen, MapPin, Moon, Repeat, Sun, UserRound, type LucideIcon } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
+import { errorText, Section, SHIFT_LABELS, StatusBadge } from '../../pages/master/shared'
 import { formatDateTime, formatTime } from '../../lib/format'
 import { useAction, useDetail, useList, useRemove, type Driver, type SessionDetail, type TrainingSession } from '../../lib/resources'
 import { useSimState } from '../../lib/sim'
-import { Badge, Button, ConfirmDialog, Drawer, ErrorState, FillBar, Input, LoadingState, useToast } from '../ui'
+import { Button, ConfirmDialog, CourseDot, Drawer, ErrorState, FillBar, Input, LoadingState, cn, courseAccent, useToast } from '../ui'
 
 const SOURCE_LABELS: Record<string, string> = { seed: 'Original schedule', plan: 'Added by an option', manual: 'Added by hand' }
+const SHIFT_ICONS: Record<string, LucideIcon> = { day: Sun, night: Moon, rotating: Repeat }
 
 export function SessionDrawer({ id, onClose, onEdit }: { id: number | null; onClose: () => void; onEdit: (s: TrainingSession) => void }) {
   const toast = useToast()
@@ -36,7 +38,7 @@ export function SessionDrawer({ id, onClose, onEdit }: { id: number | null; onCl
       onClose={onClose}
       title={s?.course_name ?? 'Session'}
       subtitle={s ? `${formatDateTime(s.start)} to ${formatTime(s.end)} · ${s.room_name}` : undefined}
-      actions={upcoming && s && <Button variant="secondary" size="sm" onClick={() => onEdit(s)}>Edit</Button>}
+      actions={upcoming && s && <Button variant="secondary" size="sm" onClick={() => onEdit(s)}>Edit session</Button>}
     >
       {isPending ? (
         <LoadingState />
@@ -44,33 +46,48 @@ export function SessionDrawer({ id, onClose, onEdit }: { id: number | null; onCl
         <ErrorState message={error.message} />
       ) : (
         <>
-          <Facts
-            items={[
-              ['Trainer', s.trainer_name],
-              ['Room', `${s.room_name}, ${s.depot_name}`],
-              ['Status', <StatusBadge key="status" status={s.status} />],
-              ['Source', SOURCE_LABELS[s.source] ?? s.source],
-            ]}
-          />
-          <Section title="Seats filled">
+          <div className={cn('space-y-2.5 rounded-xl border border-l-4 border-gray-200 bg-gray-50/60 px-4 py-3', courseAccent(s.course_id).border)}>
+            <p className="flex items-center justify-between gap-3">
+              <span className="flex min-w-0 items-center gap-2 font-semibold text-gray-900">
+                <CourseDot course={s.course_id} className="h-3 w-3" />
+                <span className="truncate">{s.course_name}</span>
+              </span>
+              <StatusBadge status={s.status} />
+            </p>
+            <IconRow icon={Clock} label="When">{formatDateTime(s.start)} to {formatTime(s.end)}</IconRow>
+            <IconRow icon={UserRound} label="Trainer">{s.trainer_name}</IconRow>
+            <IconRow icon={DoorOpen} label="Room">{s.room_name}</IconRow>
+            <IconRow icon={MapPin} label="Depot">{s.depot_name}</IconRow>
+            <p className="text-xs text-gray-500">{SOURCE_LABELS[s.source] ?? s.source}</p>
+          </div>
+          <Section title="Seats">
+            <p className="mb-1.5 text-sm text-gray-900">
+              <span className="font-semibold tabular-nums">{s.booked} of {s.capacity}</span> booked
+              {s.status === 'scheduled' && (
+                <span className="text-gray-500"> · {s.booked >= s.capacity ? 'full' : `${s.capacity - s.booked} seat${s.capacity - s.booked === 1 ? '' : 's'} left`}</span>
+              )}
+            </p>
             <FillBar booked={s.booked} capacity={s.capacity} status={s.status} />
           </Section>
-          <Section title={`Roster (${s.roster.length})`}>
+          <Section title={`Who is booked (${s.roster.length})`}>
             {s.roster.length === 0 ? (
               <p className="text-sm text-gray-500">Nobody is booked yet.</p>
             ) : (
               <ul className="divide-y divide-gray-100 text-sm">
                 {s.roster.map((r) => (
-                  <li key={r.enrollment_id} className="flex items-center justify-between gap-3 py-1.5">
-                    <span className="min-w-0">
-                      <span className="font-medium">{r.driver_name}</span>
-                      <span className="text-gray-500"> · {r.employee_code} · {SHIFT_LABELS[r.shift]}</span>
+                  <li key={r.enrollment_id} className="flex items-center justify-between gap-3 py-2">
+                    <span className="flex min-w-0 items-center gap-2">
+                      <span className="min-w-0 truncate">
+                        <span className="font-medium text-gray-900">{r.driver_name}</span>
+                        <span className="text-gray-500"> · {r.employee_code}</span>
+                      </span>
+                      <ShiftChip shift={r.shift} />
                     </span>
                     <span className="flex shrink-0 items-center gap-2">
                       <StatusBadge status={r.status} />
                       {upcoming && r.status === 'booked' && (
                         <Button variant="ghost" size="sm" onClick={() => cancelBooking(r.enrollment_id, r.driver_name)} disabled={booking.isPending}>
-                          Cancel
+                          Cancel booking
                         </Button>
                       )}
                     </span>
@@ -81,13 +98,13 @@ export function SessionDrawer({ id, onClose, onEdit }: { id: number | null; onCl
           </Section>
           {upcoming && <BookDriver sessionId={s.id} full={s.booked >= s.capacity} />}
           {upcoming && (
-            <Section title="Manage">
-              <Button variant="danger" size="sm" onClick={() => setConfirm(true)}>Cancel session</Button>
+            <Section title="Cancel">
+              <Button variant="danger" size="sm" onClick={() => setConfirm(true)}>Cancel this session</Button>
               <ConfirmDialog
                 open={confirm}
                 title="Cancel this session?"
                 message={`All ${s.booked} bookings on it will be cancelled. This cannot be undone.`}
-                confirmLabel="Cancel session"
+                confirmLabel="Cancel this session"
                 busy={cancelSession.isPending}
                 onConfirm={doCancel}
                 onCancel={() => setConfirm(false)}
@@ -133,7 +150,7 @@ function BookDriver({ sessionId, full }: { sessionId: number; full: boolean }) {
                 <li key={d.id} className="flex items-center justify-between gap-3 px-3 py-1.5">
                   <span>
                     <span className="font-medium">{d.name}</span>
-                    <span className="text-gray-500"> · {d.employee_code} · {d.depot_name}</span> <Badge>{SHIFT_LABELS[d.shift]}</Badge>
+                    <span className="text-gray-500"> · {d.employee_code} · {d.depot_name}</span> <ShiftChip shift={d.shift} />
                   </span>
                   <Button size="sm" variant="secondary" onClick={() => doBook(d)} disabled={book.isPending}>
                     Book
@@ -146,5 +163,27 @@ function BookDriver({ sessionId, full }: { sessionId: number; full: boolean }) {
         </>
       )}
     </Section>
+  )
+}
+
+/** One fact about the session, with an icon. The label is for screen readers; the icon says it on screen. */
+function IconRow({ icon: Icon, label, children }: { icon: LucideIcon; label: string; children: ReactNode }) {
+  return (
+    <p className="flex items-center gap-2.5 text-sm text-gray-800">
+      <Icon className="h-4 w-4 shrink-0 text-gray-500" aria-hidden="true" />
+      <span className="sr-only">{label}: </span>
+      {children}
+    </p>
+  )
+}
+
+/** The driver's shift as a small chip: Day, Night or Rotating. */
+function ShiftChip({ shift }: { shift: string }) {
+  const Icon = SHIFT_ICONS[shift] ?? Repeat
+  return (
+    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-700">
+      <Icon className="h-3 w-3" aria-hidden="true" />
+      {SHIFT_LABELS[shift] ?? shift}
+    </span>
   )
 }
