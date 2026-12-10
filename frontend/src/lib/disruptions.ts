@@ -89,7 +89,11 @@ export interface ManualInput {
   note?: string
 }
 
-// ---- labels -----------------------------------------------------------------------------------
+// ---- labels
+
+/** Clicking one fills the box, so a first-time user sees what kind of message works. */
+export const EXAMPLES = ['Trainer Ahmed is off sick next Tuesday', 'Room 2 at Al Quoz is closed on Thursday',
+  'Cancel the First Aid session on Monday at 9', 'Ravi Kumar is on leave until the 20th']
 
 export const STATUS_INFO: Record<DisruptionStatus, { label: string; tone: BadgeTone }> = {
   parsed: { label: 'Ready to confirm', tone: 'accent' },

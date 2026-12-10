@@ -4,26 +4,22 @@ import { DisruptionCard } from '../components/disruptions/DisruptionCard'
 import { ManualForm } from '../components/disruptions/ManualForm'
 import { PageHeader } from '../components/PageHeader'
 import {
-  Badge, Button, Card, CardBody, CardHeader, ErrorState, LoadingState, Pagination, Select, Table, TBody, TD, TH, THead,
-  TR, Tabs, cn,
+  Badge, Button, Card, CardBody, CardHeader, ErrorState, LoadingState, Pagination, Select, Tabs, cn,
 } from '../components/ui'
 import {
-  STATUS_INFO, disruptionSummary, fetchDisruption, sourceLabel, useDisruptions, useParse, type Disruption, type DisruptionStatus,
+  EXAMPLES, STATUS_INFO, disruptionSummary, fetchDisruption, sourceLabel, useDisruptions, useParse, type Disruption, type DisruptionStatus,
 } from '../lib/disruptions'
-import { formatWhen } from '../lib/format'
+import { formatDate } from '../lib/format'
 import { flashClass, useChangedRows } from '../hooks/useChangedRows'
 import { UpdatedAt } from '../components/ui/UpdatedAt'
 import { W } from '../lib/wording'
 
 type Tab = 'describe' | 'manual'
 const PAGE_SIZE = 15
-const EXAMPLES = ['Ahmed is off sick from next Sunday to Wednesday', 'Quoz A room is closed this Thursday',
-  'Cancel the First Aid session next Monday at 09:00']
-
 export default function DisruptionsPage() {
   const [tab, setTab] = useState<Tab>('describe')
   const [current, setCurrent] = useState<Disruption | null>(null)
-  // ?open=<id> (from the Dashboard's "Needs your attention") opens that disruption's check card.
+  // ?open=<id> (from Home's "Needs your attention") opens that report.
   const [params, setParams] = useSearchParams()
   const openId = Number(params.get('open'))
   useEffect(() => {
@@ -38,12 +34,12 @@ export default function DisruptionsPage() {
     <div className="space-y-6">
       <PageHeader
         title={W.reportAProblem}
-        description="Trainer sick or room closed? Type what happened in your own words. The app shows what would change, and nothing changes until you confirm."
+        description="Trainer sick or room closed? Say what happened in your own words. The app shows what would change, and nothing changes until you confirm."
       />
       <Card>
         <CardBody>
           <Tabs<Tab>
-            tabs={[{ id: 'describe', label: 'Describe what happened' }, { id: 'manual', label: 'Manual form' }]}
+            tabs={[{ id: 'describe', label: 'Describe it' }, { id: 'manual', label: 'Fill in a form instead' }]}
             value={tab}
             onChange={setTab}
           />
@@ -58,7 +54,7 @@ export default function DisruptionsPage() {
   )
 }
 
-/** quiet: a check card is open below, so its Confirm button is this screen's main action. */
+/** quiet: a report is open below, so its Confirm button is this screen's main action. */
 function DescribeBox({ onParsed, quiet }: { onParsed: (d: Disruption) => void; quiet: boolean }) {
   const [text, setText] = useState('')
   const parse = useParse()
@@ -68,23 +64,33 @@ function DescribeBox({ onParsed, quiet }: { onParsed: (d: Disruption) => void; q
   }
   return (
     <form className="space-y-3" onSubmit={submit}>
-      <label className="block space-y-1">
-        <span className="text-xs font-medium text-gray-700">Message</span>
+      <label className="block space-y-2">
+        <span className="text-title text-gray-900">What happened?</span>
         <textarea
-          className="block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-xs focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+          className={cn('block w-full rounded-xl border border-gray-300 px-4 py-3 text-body shadow-xs focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20',
+            parse.isPending && 'animate-pulse motion-reduce:animate-none')}
           rows={3}
           maxLength={2000}
           value={text}
+          readOnly={parse.isPending}
           onChange={(e) => setText(e.target.value)}
-          placeholder="For example: Ahmed is off sick from next Sunday to Wednesday"
+          placeholder="For example: Trainer Ahmed is off sick next Tuesday"
         />
       </label>
-      <div className="flex flex-wrap items-center gap-2">
-        <Button type="submit" variant={quiet ? 'secondary' : 'primary'} disabled={!text.trim()} loading={parse.isPending}>{parse.isPending ? 'Reading...' : 'Read message'}</Button>
-        <span className="text-xs text-gray-500">Try:</span>
+      <div className="flex flex-wrap items-center gap-2" aria-label="Examples">
+        <span className="text-xs text-gray-600">Try one:</span>
         {EXAMPLES.map((x) => (
-          <button key={x} type="button" className="text-xs text-indigo-700 hover:underline" onClick={() => setText(x)}>{x}</button>
+          <button key={x} type="button" onClick={() => setText(x)}
+            className="rounded-full bg-white px-3 py-1 text-xs text-gray-800 ring-1 ring-inset ring-gray-300 hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-brand-600">
+            {x}
+          </button>
         ))}
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="submit" variant={quiet ? 'secondary' : 'primary'} disabled={!text.trim()} loading={parse.isPending}>
+          {parse.isPending ? 'Reading your message...' : 'Read my message'}
+        </Button>
+        {parse.isPending && <span className="text-small text-gray-600" aria-live="polite">Reading your message... this takes a few seconds.</span>}
       </div>
       {parse.isError && <ErrorState title="Could not read the message" message={parse.error.message} />}
     </form>
@@ -103,7 +109,7 @@ function History({ onOpen }: { onOpen: (d: Disruption) => void }) {
     <Card>
       <CardHeader
         title="History"
-        description="Every problem report: typed by you, entered by hand, or made by the demo clock. Click a row that needs a check to open it."
+        description="Every problem report: typed by you, filled in with the form, or made by the demo clock. Click one to open it."
         actions={
           <div className="flex items-center gap-2">
             <UpdatedAt at={dataUpdatedAt} />
@@ -126,28 +132,35 @@ function History({ onOpen }: { onOpen: (d: Disruption) => void }) {
           <ErrorState title="Could not load problem reports" message={error.message} onRetry={() => refetch()} />
         ) : (
           <>
-            <Table>
-              <THead>
-                <tr><TH>Reported</TH><TH>Source</TH><TH>What happened</TH><TH>Status</TH></tr>
-              </THead>
-              <TBody>
-                {data.items.map((d) => {
-                  const info = STATUS_INFO[d.status]
-                  const open = d.status === 'parsed' || d.status === 'needs_confirmation' || d.source === 'typed'
-                  return (
-                    <TR key={d.id} className={cn(open && 'cursor-pointer', flashClass(flash, d.id))} onClick={open ? () => onOpen(d) : undefined}>
-                      <TD className="whitespace-nowrap">{d.sim_time ? formatWhen(d.sim_time) : '-'}</TD>
-                      <TD>{sourceLabel(d)}</TD>
-                      <TD className="max-w-xl">
-                        {d.raw_text && <p className="text-xs text-gray-500">"{d.raw_text}"</p>}
-                        <p>{disruptionSummary(d)}</p>
-                      </TD>
-                      <TD><Badge tone={info.tone}>{info.label}</Badge></TD>
-                    </TR>
-                  )
-                })}
-              </TBody>
-            </Table>
+            <ol className="divide-y divide-gray-100" data-testid="history">
+              {data.items.map((d) => {
+                const info = STATUS_INFO[d.status]
+                const open = d.status === 'parsed' || d.status === 'needs_confirmation' || d.source === 'typed'
+                const body = (
+                  <>
+                    <span className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full bg-gray-300 ring-4 ring-white" aria-hidden="true" />
+                    <span className="min-w-0 flex-1 space-y-0.5">
+                      <span className="flex flex-wrap items-center gap-2 text-xs text-gray-600">
+                        {d.sim_time ? formatDate(d.sim_time) : 'Earlier'}
+                        <span className="rounded-full bg-gray-100 px-2 py-0.5">{sourceLabel(d)}</span>
+                      </span>
+                      {d.raw_text && <span className="block text-small text-gray-800">"{d.raw_text}"</span>}
+                      <span className="block text-small text-gray-600">{disruptionSummary(d)}</span>
+                    </span>
+                    <Badge tone={info.tone}>{info.label}</Badge>
+                  </>
+                )
+                return (
+                  <li key={d.id} className={flashClass(flash, d.id)}>
+                    {open ? (
+                      <button type="button" onClick={() => onOpen(d)} className="flex w-full items-start gap-3 px-5 py-3 text-left hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-brand-600">{body}</button>
+                    ) : (
+                      <div className="flex items-start gap-3 px-5 py-3">{body}</div>
+                    )}
+                  </li>
+                )
+              })}
+            </ol>
             {data.items.length === 0 && <p className="py-6 text-center text-sm text-gray-500">No problem reports yet.</p>}
             <div className="px-4 pb-3">
               <Pagination total={data.total} limit={PAGE_SIZE} offset={offset} onChange={setOffset} />
