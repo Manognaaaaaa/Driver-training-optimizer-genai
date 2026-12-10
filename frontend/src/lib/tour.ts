@@ -14,7 +14,7 @@ export const TOUR_STEPS: TourStep[] = [
   { target: 'home', title: W.home, text: 'Home shows what needs you today and how every course is doing against its yearly target.' },
   { target: 'problems', title: W.problems, text: 'Courses that are falling behind wait here until you choose how to fix them.' },
   { target: 'option', title: 'An option', text: `Each option is one way to fix a problem; pick the one you like and press “${W.useOption}”.` },
-  { target: 'report', title: W.reportAProblem, text: 'Trainer sick or room closed? Tell the app here in your own words and it works out what changes.' },
+  { target: 'report', title: W.reportAProblem, text: 'If a trainer is sick or a room is closed, tell the app here in your own words and it works out what changes.' },
   { target: 'demo', title: W.demo, text: 'Move the demo date forward to watch the year unfold and new problems appear.' },
 ]
 
